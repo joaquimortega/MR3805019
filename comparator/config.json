@@ -10,6 +10,8 @@
   "RealSampling.theorem4_density",
   "RealSampling.theorem5",
   "RealSampling.theorem5_general",
+  "RealSampling.exists_equilibrium_bounds",
+  "RealSampling.exists_equilibrium_bounds_convex",
   "RealSampling.IsSampling.liminfGE",
   "RealSampling.proposition7",
   "RealSampling.lemma8",

@@ -12,6 +12,9 @@ public import RealSampling.Tube.Majorant
 
 Theorem 10 and Lemma 8 of the paper, in terms of the volume of the complexification `X`. See
 `blueprint/M08_Tube.md`.
+The estimates in `L^q` are for `k ≥ k₀`: for small `k` the tube can contain singular points of `X`.
+The polynomials are real; the estimates for complex polynomials follow, with another constant, from
+`p = p₁ + i p₂`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -48,7 +51,7 @@ theorem theorem10 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
 
 /-- **Theorem 10**, `q = ∞`. -/
 theorem theorem10_sup (hM : IsCompact M) (h : IsNonsingularVariety n M) :
-    ∃ (C : ℝ) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree ≤ k →
+    ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree ≤ k →
       ∀ B : ℝ, (∀ x, |polyFun M p x| ≤ B) → ∀ z ∈ complexTube M (1 / k), ‖cEval p z‖ ≤ C * B := by
   sorry
 

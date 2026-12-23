@@ -15,9 +15,9 @@ The `.lean` files of `RealSampling/` are the source of the statements; the docum
 | M08 | `Tube/BernsteinWalsh`, `/Majorant`, `/Complexification` | Theorem 10, Lemma 8, (2.7) | M06, M07 |
 | M09 | `Estimates/Bernstein`, `/Peak`, `/Kernel` | Theorem 9, (1.4), (2.4) | M03, M08 |
 | M10 | `Estimates/Converse` | Theorem 11 | M07 |
-| M11 | `Estimates/Carleson`, `/Separation`, `/Nets` | Prop. 12, Cor. 13, Prop. 14–16, Theorem 3 | M09, M10 |
-| M12 | `Convex/Interval`, `/Ball`, `/Domain` | Theorem 4 | M02, M04, M06 |
-| M13 | `Extremal/LowerBound`, `/Siciak` (+ vendored `Extremal/Hormander`) | Proposition 7 | M08 |
+| M11 | `Estimates/Carleson`, `/Separation`, `/Nets` | Prop. 12, Cor. 13, Prop. 14–16, Theorem 3 | M02, M09, M10 |
+| M12 | `Convex/Interval`, `/Ball`, `/Domain` | Theorem 4 | M01, M02, M04, M06 |
+| M13 | `Extremal/LowerBound`, `/Siciak` (+ vendored `Extremal/Hormander`) | Proposition 7 | M07, M08 |
 | M14 | `OneVariable/OrthogonalPolynomials` | Section 3.4 | M02 |
 | M15 | `Examples/Circle`, `/Oval` | Example 6; a remark on Theorem 3 | M01 |
 | M16 | `Main` | Theorems 1–5 | all |

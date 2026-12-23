@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import RealSampling.Geometry.Volume
+public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 
 /-!
 # A submanifold with a Bernstein inequality is algebraic
@@ -21,16 +22,6 @@ open scoped ENNReal NNReal ContDiff
 namespace RealSampling
 
 variable {m n : ℕ} {M : Set (Rn m)}
-
-/-- The Poincaré inequality on a cube, for continuously differentiable functions. -/
-theorem integral_sub_average_rpow_le {F : Rn n → ℝ} {a : Rn n} {s : ℝ} (hs : 0 < s)
-    (hF : ∃ V : Set (Rn n), IsOpen V ∧ {u | ∀ i, |u i - a i| ≤ s} ⊆ V ∧ ContDiffOn ℝ 1 F V)
-    {q : ℝ} (hq : 1 ≤ q) :
-    ∫ u in {u : Rn n | ∀ i, |u i - a i| ≤ s},
-        |F u - ⨍ v in {v : Rn n | ∀ i, |v i - a i| ≤ s}, F v| ^ q ≤
-      2 ^ n * (2 * √n * s) ^ q *
-        ∫ u in {u : Rn n | ∀ i, |u i - a i| ≤ s}, ‖fderiv ℝ F u‖ ^ q := by
-  sorry
 
 /-- **Theorem 11**: a compact submanifold with a Bernstein inequality in some `L^q`, `1 ≤ q ≤ ∞`,
 is algebraic. -/

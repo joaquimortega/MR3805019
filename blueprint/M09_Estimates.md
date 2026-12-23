@@ -1,8 +1,8 @@
 # M09 `Estimates/Bernstein`, `Estimates/Peak`, `Estimates/Kernel`
 **Theorem 9.** Let `p` have degree `d`. `d=0`: the gradient is `0`. `d≥1`, `k=d`, `S` a majorant for `q<∞`. For `y∈M`: `|∇_tp(y)|^q≤(2k)^qS(y)`: with a chart at `y`, `|D(p∘g)(0)w|=lim|p(g(tw))-p(y)|/t≤k·2|w|·S(y)^{1/q}` (`diff` with `x'=y`, `dist(g(tw),y)≤2t|w|`), then `norm_tangentialGradient_le`.
-Integrate: `‖∇_tp‖_q≤2kC‖p‖_q` with `C` independent of `q`. (`eLpNorm` for `q<∞`: `eLpNorm_eq_lintegral_rpow_enorm`; measurability of the gradient is not needed for the upper bound: `lintegral_mono`.) *`q=∞`*: `|p|≤B` everywhere (a.e. bound and continuity). For all finite `q`: `S(y)≤` … use `value`/`diff` in the ball:
+Integrate: `‖∇_tp‖_q≤2kC‖p‖_q` with `C` independent of `q`. (`eLpNorm` for `q<∞`: `eLpNorm_eq_lintegral_rpow_eNorm_toReal`; in this Mathlib `eLpNorm f=∞` if `f` is not a.e. strongly measurable: use `continuous_tangentialGradient`.) *`q=∞`*: `|p|≤B` everywhere (a.e. bound and continuity). For all finite `q`: `S(y)≤` … use `value`/`diff` in the ball:
 integrate `|∇_tp(y)|^q≤(2k)^qS(y)`; this is an integral of `S`, not a pointwise bound, so go through a ball: for `x,x'∈B(y,1/(2k))` and all `z∈B(y,1/(2k))`: `|p(x)-p(x')|^q≤(k|x-x'|)^qS(z)`; average over `z`: `≤(k|x-x'|)^qC^q vol(M)B^q/vol(B(y,1/(2k)))`. Take `q`-th roots and `q→∞`: `|p(x)-p(x')|≤CBk|x-x'|`.
-Export this as a private lemma `abs_sub_le_sup`; it is also used in M11.
+This is the public lemma `exists_abs_sub_le_sup` (with `y=x`: for `z∈B(x,1/(2k))` both distances to `z` are `≤1/k`), which is also used in M11.
 **`exists_sq_le_mul_integral`.** `q=2`: `f(x)²≤S(y)` for `y∈B(x,1/k)`; average: `f(x)²vol(B(x,1/k))≤∫S≤C²∫f²`, and `vol(B)≥ck^{-n}`.
 **`exists_peak_polySpace`.** `M⊂B(x,R)` for every `x∈M`, `R=diam M+1`. `N` with `4N>n`, say `N=n+1`; `k'=⌊k/2⌋`. If `k'=0` (`k=1`) take `f=1`. `f(y)=Q(|y-x|²/R²)`, `Q` from `exists_peak N` with degree `≤k'`; `f` is a polynomial of degree `≤2k'≤k`. `f≥1/2` for `|y-x|≤cR/k'`.
 `∫f²≤C²∫(1+k'|y-x|/R)^{-4N}dV(y)`; dyadic shells: `B(x,R/k')` and `2^jR/k'≤|y-x|<2^{j+1}R/k'`: `≤CΣ_j2^{-4Nj}(2^{j+1}R/k')^n≤C'k'^{-n}≤C''k^{-n}`. (Or layer cake.)

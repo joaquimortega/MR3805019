@@ -65,6 +65,16 @@ theorem exists_complexChart (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
       IsComplexChart M a ρ P g G := by
   sorry
 
+/-- The projection of a complex chart: the formula of `IsGraphChart.proj` holds in the polydisc. -/
+theorem IsComplexChart.proj_complex {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n} {g : Rn n → Rn m}
+    {G : Cn n → Cn m} (h : IsComplexChart M a ρ P g G) {z : Cn n} (hz : z ∈ polydisc n ρ)
+    (i : Fin n) : ∑ j, (P (EuclideanSpace.single j 1) i : ℂ) * (G z j - a j) = z i := by
+  sorry
+
+theorem continuous_tangentialGradient (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
+    (p : MvPolynomial (Fin m) ℝ) : Continuous (tangentialGradient M p) := by
+  sorry
+
 /-- The tangential gradient at the centre of a chart is at most the gradient in the chart. -/
 theorem IsGraphChart.norm_tangentialGradient_le {a : M} {ρ : ℝ} (hρ : 0 < ρ)
     {P : Rn m →L[ℝ] Rn n} {g : Rn n → Rn m} (h : IsGraphChart M a ρ P g)

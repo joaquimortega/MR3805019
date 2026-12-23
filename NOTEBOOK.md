@@ -14,12 +14,17 @@ The main theorems are correct with the readings of items 1–3. The names in par
 4. **Proposition 16, p. 810, and Theorem 3 for all `q`: interpolation.** The inequality `∫|p|^q ≤ C k⁻ⁿ ∑|p(λ)|^q` is proved for `q = 1` and `q = ∞`, and "by interpolation" for the other `q`. It is an estimate for the inverse of the restriction operator, which is defined only on a subspace of `ℓ^q`, so the interpolation theorem does not apply directly.
    *Fix*: the proof for `q = 1` works for each `q` with constants of the form `C^q`, and then `ε₀` does not depend on `q` (`proposition16`).
 5. **The definition of `ε`-net, p. 807 and p. 809.** The constant `C_M` must be fixed before `ε`: in Proposition 16, `ε₀` depends on it.
-6. **Lemma 8, p. 803: the neighbourhood `U_k`.** The set of all points of `X` with `|y| ≤ 1/k` need not be a small neighbourhood of `M`, not even bounded, because `X` can approach `ℝᵐ` at infinity. *Fix*: `U_k = {z ∈ X : d(z, M) < 1/k}`, as in the proof of Theorem 9 (`lemma8`).
+6. **Lemma 8, p. 803: the neighbourhood `U_k`.** The set of all points of `X` with `|y| ≤ 1/k` need not be a small neighbourhood of `M`, not even bounded, because `X` can approach `ℝᵐ` at infinity (example: `w²(1+z⁴) = 1-z²`, where `w ~ ±i/z` for real `z → ±∞`). *Fix*: `U_k = {z ∈ X : d(z, M) < 1/k}`, as in the proof of Theorem 9 (`lemma8`).
 7. **Section 3.4, p. 819: the zeros of the orthogonal polynomials.** They are contained in the convex hull of the support of `μ`, not in the support: for `μ` symmetric on `[-2,-1] ∪ [1,2]`, the polynomial of degree one is `x`. Also, the points must be the `k+1` zeros of `q_{k+1}`, the orthogonal polynomial of degree `k+1` (printed: "the set of `k+1` zeros of `q_k`", "`q_{k+1}` is the `k`th orthogonal polynomial").
    (`IsOrthogonalSeq.card_roots`.)
 8. **Theorem 1, proof, p. 813.** The constants satisfy `0 ≤ c_λ ≤ 1`, not `c_λ < 1` (for an orthonormal basis they are `1`). This is what the claim of p. 814 proves, and it is enough.
 9. **Theorem 4, p. 817–818.** The upper bound for the ball is written only for `n = 2`. In all dimensions: the space spanned by `ρʲ Y(ω)`, `j ≤ k`, `Y` a polynomial of degree `≤ k` on the sphere; the kernel of the sphere is constant by invariance, of size `k^{n-1}`. For the points with `|x| ≤ 1/2` one compares with a cube centred at `x`.
 10. **(1.5) and `n`.** Theorem 4 needs `n ≥ 1`; the bound `k/√d` holds up to the end points only in the form `min(k/√d, k²)`. The estimates of the Christoffel function of the interval, quoted from Nevai, are proved (`exists_sq_eval_le_interval`, `exists_peak_interval`).
+
+11. **Theorem 9, p. 803.** "The others follow by interpolation": the operator `p ↦ ∇ₜp` is defined only on polynomials, so interpolation between `q = 1` and `q = ∞` is not immediate. The proof for `q = 1` works for all `q` (`theorem9`).
+12. **Theorem 4, p. 817, lower bound.** `B_Q ≃ ∏ B_I(x_i)` is the kernel of the polynomials of degree `≤ k` in each variable, a space larger than the one of total degree `≤ k`. For a lower bound one must take degree `⌊k/n⌋` in each variable (`exists_peak_cube`).
+13. **(1.8), p. 795 and p. 813.** The theorem of Berman, Boucksom and Witt Nyström is stated in [2] for compact complex manifolds, and it is used here on the projective closure of `X`, which can be singular or reducible (two disjoint circles in Theorem 2). The extension (resolution of singularities; the components) is not discussed. In the formalization the convergence, in the generality used in the paper, is the hypothesis `BermanBoucksomWittNystrom`.
+14. **Proposition 7.** "`M` is non-pluripolar and regular" is used only near `M`. We prove (2.3) and the local uniform boundedness of the envelope in a neighbourhood of `M` (`proposition7`), and (2.4) from (1.4) and (1.8) (`exists_equilibrium_bounds`). The regularity on all of `X` (`v^* = v`) is not formalized.
 
 ## 2. What is proved in another way, and why
 
@@ -41,13 +46,14 @@ The main theorems are correct with the readings of items 1–3. The names in par
 
 1. p. 792, (1.3) and p. 794: `#N_k` must be `N_k` (it is a number).
 2. p. 803: in "`∫_M|p_k|²dV_M ≤ C' k⁻ⁿ ∫_X |p_k|² e^{-kv_M^ε} dV_X`" the factor must be `kⁿ`, because `Vol(U_k) ≃ k⁻ⁿ`; so in "`B_k ≥ (kⁿ/C') B_{kv_M^ε}`" the factor must be `k⁻ⁿ/C'`, as in (ii), p. 800.
-3. p. 800: "set `φ := log|z|²` when `|z| > 2`" must be `ψ := log|z|²`.
-4. p. 806: `u(R) ≤ (C + log‖p‖)k` must be `u(R) ≤ Ck + log‖p‖`.
-5. p. 812, first formula, and p. 813: the sign. `½∬|K_k|²(f(x)-f(y))² = Tr T_{f²} - Tr T_f²`, as the claim says; printed: `Tr T_f² - Tr T_{f²}`.
-6. p. 812, claim: in the triple integral `K(x,w) K(y,w) K(y,w) f(y) f(w)` one of the two factors `K(y,w)` must be `K(x,y)`. In the line below, `dim V_k = H_k(M) - O(k^{n-1})` must be `dim V_k = dim H_k(M) - O(k^{n-1})`.
-7. p. 795: "integrating `B_k` with respect to `dV`" must be "with respect to `dμ`".
-8. pp. 814–815: the kernels are normalized with `√B_k(λ)`; with a weight `φ` the norm is `√K_k(λ,λ)`, as in (1.1). p. 817: in the display, the denominator `K_k(x,x)` must be `K_k(λ,λ)`.
-9. p. 809 and p. 817: "Proposition 13" is Corollary 13; p. 803: "Theorem 7" is Proposition 7.
+3. p. 803, proof of Lemma 8: "if we integrate over `x ∈ X`" must be `x ∈ M`.
+4. p. 800: "set `φ := log|z|²` when `|z| > 2`" must be `ψ := log|z|²`.
+5. p. 806: `u(R) ≤ (C + log‖p‖)k` must be `u(R) ≤ Ck + log‖p‖`.
+6. p. 812, first formula, and p. 813: the sign. `½∬|K_k|²(f(x)-f(y))² = Tr T_{f²} - Tr T_f²`, as the claim says; printed: `Tr T_f² - Tr T_{f²}`.
+7. p. 812, claim: in the triple integral `K(x,w) K(y,w) K(y,w) f(y) f(w)` one of the two factors `K(y,w)` must be `K(x,y)`. In the line below, `dim V_k = H_k(M) - O(k^{n-1})` must be `dim V_k = dim H_k(M) - O(k^{n-1})`.
+8. p. 795: "integrating `B_k` with respect to `dV`" must be "with respect to `dμ`".
+9. pp. 814–815: the kernels are normalized with `√B_k(λ)`; with a weight `φ` the norm is `√K_k(λ,λ)`, as in (1.1). p. 817: in the display, the denominator `K_k(x,x)` must be `K_k(λ,λ)`.
+10. p. 809 and p. 817: "Proposition 13" is Corollary 13; p. 803: "Theorem 7" is Proposition 7.
 
 ## 5. Differences between the printed version and the TeX
 

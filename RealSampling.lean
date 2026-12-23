@@ -21,7 +21,6 @@ public import RealSampling.Extremal.Hormander.Defs
 public import RealSampling.Extremal.Hormander.Duality
 public import RealSampling.Extremal.Hormander.Estimate
 public import RealSampling.Extremal.Hormander.Levi
-public import RealSampling.Extremal.Hormander.LogNorm
 public import RealSampling.Extremal.Hormander.Mollify
 public import RealSampling.Extremal.Hormander.Solution
 public import RealSampling.Extremal.Hormander.WeaklyHolomorphic

@@ -95,7 +95,8 @@ structure IsNonsingularVariety (n : ℕ) (M : Set (Rn m)) : Prop where
   rank_eq : ∀ x ∈ M, Module.finrank ℝ (Submodule.span ℝ {v : Rn m | ∃ p ∈ idealOf M,
     v = gradient (fun y : Rn m ↦ MvPolynomial.eval (fun i ↦ y i) p) x}) + n = m
 
-/-- The volume `dV_M` of an `n`-dimensional submanifold: the Hausdorff measure of dimension `n`. -/
+/-- The volume `dV_M` of an `n`-dimensional submanifold: the Hausdorff measure of dimension `n`,
+which is the Riemannian volume up to a constant factor that depends only on `n`. -/
 def vol (n : ℕ) (M : Set (Rn m)) : Measure M := Measure.hausdorffMeasure n
 
 /-- The tangent space of `M` at `x`, spanned by the tangent cone. -/

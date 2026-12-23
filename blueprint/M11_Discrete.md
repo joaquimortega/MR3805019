@@ -1,4 +1,5 @@
 # M11 `Estimates/Carleson`, `Estimates/Separation`, `Estimates/Nets`
+Separated sets in Mathlib: `Metric.IsSeparated`, `Metric.IsCover.of_maximal_isSeparated` (cover with `≤ε`), `Metric.maximalSeparatedSet`.
 `B_y=ball y (1/k)`; `ck^{-n}≤vol(B_y)≤Ck^{-n}` (M07).
 **`exists_lintegral_rpow_le`.** `S` a majorant of `|f|^q`. For every `x`: `|f(x)|^q≤⨍_{B_x}S dV≤c⁻¹k^n∫S(y)1_{d(x,y)<1/k}dV(y)`. Integrate in `ν` and Tonelli: `≤c⁻¹k^n∫S(y)ν(B_y)dV(y)≤c⁻¹B∫S≤c⁻¹C^qB∫|f|^q`. (`ν` is finite because `M` is covered by finitely many balls.) The paper does this with the volume of the complexification.
 **Prop. 12.** `⇐`: `q=2`. `⇒`: test with the peak function `f` of `exists_peak_polySpace` at `x`: `¼ν_k(ball x (c/k))≤∫f²dν_k≤C∫f²dV≤C'k^{-n}`. A ball of radius `1/k` is covered by a bounded number of balls of radius `c/k` with centres in `M` (maximal `c/k`-separated set in `B_x`; volumes). The paper uses normalized reproducing kernels and Bernstein's inequality; the peak functions are simpler and equivalent.
@@ -12,7 +13,7 @@
 **Card.** Disjoint balls `ball a (ε'/(2k))`, `ε'=min(ε,1)`: `#Λ_k·c(ε'/(2k))^n≤vol(M)`.
 **Prop. 16.** `ε<1/2`. `M=∪_aB(a,ε/k)`. `∫|f|^q≤Σ_a∫_{B(a,ε/k)}|f|^q≤2^{q-1}Σ_a(vol(B(a,ε/k))|f(a)|^q+∫_{B(a,ε/k)}|f-f(a)|^q)`, `|f(x)-f(a)|^q≤ε^qS(x)` (`y=x`), overlaps `≤C`: `Σ_a∫…≤ε^qC∫S≤C(C_Mε)^q∫|f|^q`. For all `q≥1`: `2^{q-1}C(C_Mε)^q≤C·(2C_Mε)^q≤C·2C_Mε≤1/2` if `ε₀=1/(4C_M(C+1))`. So
 `∫|f|^q≤2^qC'(ε/k)^nΣ|f(a)|^q`. The other inequality: `exists_lintegral_rpow_le` with `ν=k^{-n}Σδ_a`. The constant of `IsMZ` may depend on `q`, `ε`. The paper does `q=1`, quotes `q=∞` and interpolates; NOTEBOOK: the inequality `∫|p|^q≤C k^{-n}Σ|p(λ)|^q` is a bound for the inverse of the restriction operator, defined only on a subspace of `ℓ^q`; interpolation is not immediate.
-`proposition16_sup`: `|f(x)|≤|f(a)|+C ε sup|f|` (`abs_sub_le_sup` of M09).
+`proposition16_sup`: `|f(x)|≤|f(a)|+C ε sup|f|` (`exists_abs_sub_le_sup` of M09).
 **`IsMZ.hasAlgebraicDimLE`.** `f∈H_k`, `f=0` on `Λ_k` ⟹ `∫|f|^q=0` ⟹ `f=0`. So `N_k≤#Λ_k≤Ck^n` for `k≥1`; `hasAlgebraicDimLE_iff`.
 **Theorem 3** (in `Main`): (1)⟹(3) Theorem 9; (3)⟹(2) trivial; (2)⟹(1) Theorem 11; (1)⟹(5) `exists_isNet`, Prop. 16 with `ε<ε₀` depending on the net constant; (5)⟹(4) `q=1`; (4)⟹(1).
 NOTEBOOK: "M is algebraic" must mean "contained in an algebraic set of the same dimension": see M15, `Oval`.

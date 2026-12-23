@@ -100,8 +100,12 @@ structure IsRegularChart (X : Set (Cn m)) (W : Set (Cn n)) (F : Cn n → Cn m) (
 
 /-- `ν` is the equilibrium measure of the weighted set `(K, φ)`, `K ⊆ M`: the Monge–Ampère measure
 `(dd^c v^*)ⁿ` of the regularized extremal function on the regular part of the `n`-dimensional
-variety `X`, without mass on the singular part. The set `K` is not pluripolar in `X`: the
-functions of the envelope are locally uniformly bounded on `X`. -/
+variety `X`, without mass on the singular part. The set `K` is not pluripolar in `X`: the functions
+of the envelope are locally uniformly bounded on `X`.
+
+These conditions determine `ν`: near each point a plurisubharmonic function is the decreasing limit
+of its convolutions, so `isMongeAmpere` fixes `ν` on the regular part, and `singular` fixes the
+rest. The existence of `ν` is the theorem of Bedford and Taylor, which is not proved here. -/
 structure IsEquilibriumMeasure (n : ℕ) (M : Set (Rn m)) (K : Set M) (φ : M → ℝ) (ν : Measure M) :
     Prop where
   isFiniteMeasure : IsFiniteMeasure ν
@@ -123,14 +127,15 @@ def BergmanConvergence (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ) (K : �
     Tendsto (fun k ↦ (dimPoly M k : ℝ)⁻¹ * ∫ x, f x * K k x x ∂weightedMeasure μ φ k) atTop
       (𝓝 (∫ x, f x ∂μeq))
 
-/-- **Theorem of Berman, Boucksom and Witt Nyström** (Acta Math. 207 (2011), 1–27), for the weighted
-measure `(μ, φ)` on the `n`-dimensional variety `M`: under the Bernstein–Markov property, the
-normalized Bergman measures `N_k⁻¹ B_k μ` converge to the normalized equilibrium measure. This is
-the only result of the literature that is not proved here; it is a hypothesis of the main
-theorems. -/
+/-- **Theorem of Berman, Boucksom and Witt Nyström** (Acta Math. 207 (2011), 1–27), for the
+weighted measure `(μ, φ)` on the `n`-dimensional variety `M`: under the Bernstein–Markov property,
+the normalized Bergman measures `N_k⁻¹ B_k μ` converge to the normalized equilibrium measure. This
+is the only result of the literature that is not proved here; it is a hypothesis of the main
+theorems. In the reference the ambient space is a compact complex manifold; the paper uses the
+theorem, as here, on the projective closure of `X`, which may be singular or reducible. -/
 def BermanBoucksomWittNystrom (n : ℕ) (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ)
     (K : ℕ → M → M → ℝ) : Prop :=
-  BernsteinMarkov μ φ K → ∀ ν, IsEquilibriumMeasure n M μ.support φ ν →
-    BergmanConvergence M μ φ K ((ν univ)⁻¹ • ν)
+  HasAlgebraicDimLE n M → IsWeightedMeasure M μ φ → IsPolyKernel M μ φ K → BernsteinMarkov μ φ K →
+    ∀ ν, IsEquilibriumMeasure n M μ.support φ ν → BergmanConvergence M μ φ K ((ν univ)⁻¹ • ν)
 
 end RealSampling

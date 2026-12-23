@@ -34,4 +34,11 @@ theorem exists_sq_le_mul_integral (hM : IsCompact M) (hs : IsSmoothSubmanifold n
       f x ^ 2 ≤ C * (k : ℝ) ^ n * ∫ y, f y ^ 2 ∂vol n M := by
   sorry
 
+/-- The Bernstein inequality in `L^∞` in the form of a Lipschitz estimate. -/
+theorem exists_abs_sub_le_sup (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
+    (ha : HasAlgebraicDimLE n M) :
+    ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k → ∀ f ∈ polySpace M k, ∀ B : ℝ, (∀ x, |f x| ≤ B) →
+      ∀ x x', dist x x' ≤ 1 / (2 * k) → |f x - f x'| ≤ C * B * (k * dist x x') := by
+  sorry
+
 end RealSampling
