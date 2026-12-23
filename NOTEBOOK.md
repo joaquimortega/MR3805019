@@ -39,8 +39,13 @@ The main theorems are correct with the readings of items 1–3. The names in par
 ## 3. Simplifications
 
 1. Theorem 1 does not need the moderate growth (item 1.2).
-2. In Theorem 11, cubes in charts can replace the net and the Poincaré inequality on `M`.
-3. In Proposition 12, the peak polynomials of item 2.3 can replace the normalized reproducing kernels and Bernstein's inequality.
+2. In Theorem 11, cubes in charts can replace the net and the Poincaré inequality on `M`. The formalization does this, because the Poincaré inequality on small balls of a submanifold would have to be deduced from the one in charts.
+3. In Proposition 12, the peak polynomials of item 2.3 can replace the normalized reproducing kernels and Bernstein's inequality. The formalization does this: the peak polynomials are needed anyway.
+4. **Theorem 5 without Propositions 13 and 15.** The argument of item 1.3 (the decomposition `H_k = H_{k-1} ⊕ W_k`) is shorter than the one of the paper and holds for all weighted measures with the Bernstein–Markov property. The paper's argument is formalized for its statement (`theorem5`), the short one for the general statement (`theorem5_general`, `IsInterpolating.exists_abs_le`).
+5. **The counting of points in balls.** Corollary 13, Propositions 14 and 16 and the existence of nets follow from one packing bound: a `δ`-separated set in a ball of radius `R` has at most `C((R+δ)/δ)ⁿ` points (`exists_card_le_of_separated`).
+6. **Theorem 4, kernel of the sphere.** Its size needs only the bound `dim H_k(S^{n-1}) ≤ 2(k+1)^{n-1}`, which follows from the spanning family `x'^α x_n^ε`, `α_i ≤ k`, `ε ≤ 1`; no spherical harmonics (`exists_sq_le_sphere`).
+7. **Section 3.4.** The equality `∑ f(x)²/K_k(x,x) = ∫f² dμ` on the zeros needs no orthonormal basis: `f - ∑ (f(x)/K_k(x,x)) K_k(x,·)` has degree `≤ k` and `k+1` zeros, so it is zero.
+8. **Theorem 9.** The three cases of the Bernstein inequality (`q = 1`, `1 < q < ∞`, `q = ∞`) follow from one pointwise fact: a Lipschitz bound `L` of `p` near `y` bounds `|∇ₜp(y)|` by `2L`.
 
 ## 4. Misprints
 
