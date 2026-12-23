@@ -662,38 +662,6 @@ end
 end
 
 run_cmd do
-  let source := `RealSampling.Hilbert.Sampling
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Filter Topology
-
-open scoped ENNReal NNReal ContDiff
-
-@[expose] public noncomputable section
-
-namespace RealSampling
-
-variable {m : ℕ} {M : Set (Rn m)} {μ : Measure M} {φ : M → ℝ} {K : ℕ → M → M → ℝ}
-  {Λ : ℕ → Finset M}
-
-/-- **Theorem 1**, for a weak limit `μeq` of the Bergman measures `N_k⁻¹ B_k μ`, without the
-theorem that identifies it with the equilibrium measure. -/
-theorem IsSampling.liminfGE (hM : IsClosed M) (hμ : IsWeightedMeasure M μ φ)
-    (hK : IsPolyKernel M μ φ K) (hΛ : IsSampling M μ φ K Λ) {μeq : Measure M}
-    [IsProbabilityMeasure μeq] (hlim : BergmanConvergence M μ φ K μeq) :
-    LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) μeq := by
-  sorry
-
-end RealSampling
-
-end
-
-end
-
-run_cmd do
   let source := `RealSampling.Convex.Domain
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -840,7 +808,7 @@ open scoped ENNReal NNReal ContDiff
 
 namespace RealSampling
 
-variable {m n : ℕ} {M : Set (Rn m)}
+variable {m n : ℕ} {M : Set (Rn m)} {ρ : ℝ} {a : Rn m} {P : Rn m →L[ℝ] Rn n} {g : Rn n → Rn m}
 
 /-- **Theorem 11**: a compact submanifold with a Bernstein inequality in some `L^q`, `1 ≤ q ≤ ∞`,
 is algebraic. -/
@@ -988,15 +956,21 @@ open scoped ENNReal NNReal ContDiff
 
 namespace RealSampling
 
+/-- The oval, the bounded component of the cubic `y² = x³ - x`, is compact. -/
 theorem isCompact_oval : IsCompact oval := by
   sorry
 
+/-- The oval is a smooth submanifold of dimension one of the plane. -/
 theorem isSmoothSubmanifold_oval : IsSmoothSubmanifold 1 oval := by
   sorry
 
+/-- The dimension of the space of polynomials of degree `≤ k` on the oval is `O(k)`: the oval has
+algebraic dimension at most one. -/
 theorem hasAlgebraicDimLE_oval : HasAlgebraicDimLE 1 oval := by
   sorry
 
+/-- The oval is not the zero set of a family of polynomials: a polynomial that vanishes on it
+vanishes on the whole cubic. -/
 theorem not_isAlgebraicSet_oval : ¬ IsAlgebraicSet oval := by
   sorry
 
@@ -1040,9 +1014,10 @@ theorem theorem10_sup (hM : IsCompact M) (h : IsNonsingularVariety n M) :
   sorry
 
 /-- **Lemma 8**: the integral of `|p|²` on `M` is at most a constant times its mean in the tube of
-radius `1 / k`. -/
+radius `1 / k`. The degree of `p` plays no role: only the volume of the tube and the subharmonicity
+of `|p|²` are used. -/
 theorem lemma8 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
-    ∃ (C : ℝ≥0) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree ≤ k →
+    ∃ (C : ℝ≥0) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ,
       Measure.hausdorffMeasure (2 * n) (complexTube M (1 / k)) *
           ∫⁻ x, ENNReal.ofReal (polyFun M p x ^ 2) ∂vol n M ≤
         C * ∫⁻ z in complexTube M (1 / k), ENNReal.ofReal (‖cEval p z‖ ^ 2)
@@ -1056,7 +1031,7 @@ end
 end
 
 run_cmd do
-  let source := `RealSampling.Extremal.Siciak
+  let source := `RealSampling.Extremal.Proposition7
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -1079,6 +1054,38 @@ theorem proposition7 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
       BddAbove ((fun u ↦ u z) '' lelongBelow (univ : Set M) fun _ ↦ 0) ∧
         C⁻¹ * ‖imPart z‖ ≤ extremal (univ : Set M) (fun _ ↦ 0) z ∧
         extremal (univ : Set M) (fun _ ↦ 0) z ≤ C * ‖imPart z‖ := by
+  sorry
+
+end RealSampling
+
+end
+
+end
+
+run_cmd do
+  let source := `RealSampling.Hilbert.Sampling
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff
+
+@[expose] public noncomputable section
+
+namespace RealSampling
+
+variable {m : ℕ} {M : Set (Rn m)} {μ : Measure M} {φ : M → ℝ} {K : ℕ → M → M → ℝ}
+  {Λ : ℕ → Finset M}
+
+/-- **Theorem 1**, for a weak limit `μeq` of the Bergman measures `N_k⁻¹ B_k μ`, without the
+theorem that identifies it with the equilibrium measure. -/
+theorem IsSampling.liminfGE (hM : IsClosed M) (hμ : IsWeightedMeasure M μ φ)
+    (hK : IsPolyKernel M μ φ K) (hΛ : IsSampling M μ φ K Λ) {μeq : Measure M}
+    [IsProbabilityMeasure μeq] (hlim : BergmanConvergence M μ φ K μeq) :
+    LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) μeq := by
   sorry
 
 end RealSampling
@@ -1253,7 +1260,9 @@ open scoped ENNReal NNReal ContDiff
 
 namespace RealSampling
 
-variable {μ : Measure ℝ} [IsFiniteMeasure μ] {q : ℕ → Polynomial ℝ}
+variable {μ : Measure ℝ}
+
+variable [IsFiniteMeasure μ] {q : ℕ → Polynomial ℝ}
 
 /-- The `k + 1` zeros of `q_{k+1}` are real and distinct, and they are contained in the convex
 hull of the support of `μ`. -/
