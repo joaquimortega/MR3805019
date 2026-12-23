@@ -1,0 +1,368 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Sampling of real multivariate polynomials and pluripotential theory (Berman–Ortega-Cerdà 2018)"
+  description: >-
+    A Lean 4 / Mathlib formalization of R. J. Berman, J. Ortega-Cerdà, "Sampling of real multivariate
+    polynomials and pluripotential theory", Amer. J. Math. 140 (2018), 789–820 (MR3805019).
+
+    Setting. The polynomials of degree at most k on a real algebraic variety, with the norm of a weighted
+    measure; sampling and interpolating sequences of finite sets; the equilibrium measure.
+
+    Main results formalized: Theorem 1 (density of sampling sequences), Theorem 2 (compact smooth
+    varieties), Theorem 3 (a submanifold is algebraic iff it satisfies a Bernstein inequality iff it has
+    sampling sequences), Theorem 4 (convex domains), Theorem 5 (density of interpolating sequences), and
+    the results of Sections 2 and 3: Propositions 7, 12, 14, 15, 16, Lemma 8, Theorems 9, 10, 11, 17,
+    Corollary 13, and the sampling equality at the zeros of orthogonal polynomials.
+
+    Techniques. Reproducing kernels, frames and Riesz sequences; transport plans; Hilbert–Serre theorem
+    and Krull dimension; analytic charts and Bernstein's inequality on horizontal lines; Jackson kernels;
+    Hörmander's theorem in C^m and Siciak's approximation of functions of the Lelong class.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records the
+    errors and gaps, the misprints, and the simplifications; a corrected version of the paper is
+    fixed/sampling_real_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Sampling of real multivariate polynomials and pluripotential theory"
+    authors: ["Robert J. Berman", "Joaquim Ortega-Cerdà"]
+    id: "Amer. J. Math. 140 (2018), no. 3, 789–820; MR3805019"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The gaps and errors found, and how they are repaired, are in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Dependency (v0.3.0, private); it fixes the versions of Mathlib and Tau Ceti."
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Dependency (commit b1f62893): Hilbert–Serre theorem, Krull dimension of polynomial rings, Poincaré
+      inequality on convex sets, complexification of real analytic maps, Levi forms.
+
+classification:
+  arxiv: ["math.CV", "math.CA"]
+  msc2020: ["32U15", "41A17", "42C15"]
+
+status:
+  scope: >-
+    40 main theorems, without sorry. The statements that contain the equilibrium measure have one
+    explicit hypothesis from the literature, the theorem of Berman, Boucksom and Witt Nyström on the
+    convergence of the Bergman measures. 44 files, 5473 lines.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "RealSampling.theorem1"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "RealSampling.theorem2_kernel"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.theorem2_density"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "RealSampling.theorem3"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.theorem4_kernel"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.theorem4_density"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "RealSampling.theorem5"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "RealSampling.theorem5_general"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "RealSampling.exists_equilibrium_bounds"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "RealSampling.exists_equilibrium_bounds_convex"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "RealSampling.IsSampling.liminfGE"
+      file: "RealSampling/Hilbert/Sampling.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.proposition7"
+      file: "RealSampling/Extremal/Siciak.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.lemma8"
+      file: "RealSampling/Tube/Complexification.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.theorem9"
+      file: "RealSampling/Estimates/Bernstein.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.theorem10"
+      file: "RealSampling/Tube/Complexification.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.theorem10_sup"
+      file: "RealSampling/Tube/Complexification.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.theorem11"
+      file: "RealSampling/Estimates/Converse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.proposition12"
+      file: "RealSampling/Estimates/Carleson.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.corollary13"
+      file: "RealSampling/Estimates/Carleson.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.proposition14"
+      file: "RealSampling/Estimates/Separation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.proposition15"
+      file: "RealSampling/Estimates/Separation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.exists_isNet"
+      file: "RealSampling/Estimates/Nets.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.proposition16"
+      file: "RealSampling/Estimates/Nets.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.proposition16_sup"
+      file: "RealSampling/Estimates/Nets.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.IsKernel.integral_sub_sq_mul_sq"
+      file: "RealSampling/Hilbert/OffDiagonal.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.theorem17"
+      file: "RealSampling/Hilbert/OffDiagonal.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.IsL2Space.exists_dual_frame"
+      file: "RealSampling/Hilbert/Kernel.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.IsKernel.isGreatest_diag"
+      file: "RealSampling/Hilbert/Kernel.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.IsVolumeForm.exists_limit_bounds"
+      file: "RealSampling/Estimates/Kernel.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.IsSmoothConvexDomain.exists_limit_bounds"
+      file: "RealSampling/Convex/Domain.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.exists_isPolyKernel"
+      file: "RealSampling/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.IsOrthogonalSeq.card_roots"
+      file: "RealSampling/OneVariable/OrthogonalPolynomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.IsOrthogonalSeq.integral_sq_eq"
+      file: "RealSampling/OneVariable/OrthogonalPolynomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.IsOrthogonalSeq.tendsto_sub"
+      file: "RealSampling/OneVariable/OrthogonalPolynomials.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.mem_polySpace_circle_iff"
+      file: "RealSampling/Examples/Circle.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.bijOn_complexification_circle"
+      file: "RealSampling/Examples/Circle.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.isCompact_oval"
+      file: "RealSampling/Examples/Oval.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.isSmoothSubmanifold_oval"
+      file: "RealSampling/Examples/Oval.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.hasAlgebraicDimLE_oval"
+      file: "RealSampling/Examples/Oval.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "RealSampling.not_isAlgebraicSet_oval"
+      file: "RealSampling/Examples/Oval.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: definitions, statements, a proof document per module, merging, the
+        corrected paper. Four independent referee agents reviewed the statements and the proof
+        documents. Each agent worked in its own git worktree with a memory-capped build wrapper; a
+        script listed at every merge the statements that had changed.
+      cost:
+        wall_time: "@@TIME@@"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents, and the quality pass (blueprint/QUALITY_PASS.md)."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    "Algebraic" means contained in a real algebraic set of the same dimension (Krull dimension of the
+    coordinate ring), because with "set of zeros of polynomials" Theorem 3 is false
+    (not_isAlgebraicSet_oval). Theorem 1 does not assume the moderate growth of the kernels, which the
+    proof of the paper uses at points where it is not assumed. Theorem 5 is proved for smooth compact M, as
+    in the proof of the paper, and also in general (theorem5_general). In Lemma 8 the neighbourhood of M is
+    {d(z, M) < 1/k}. The volume of a submanifold is its Hausdorff measure. The equilibrium measure is
+    characterized by the Monge–Ampère measure on the regular points of the complexification; its existence
+    is not proved. Theorem 10 is proved with charts and Bernstein's inequality instead of the theorems of
+    Guillemin–Stenzel and Demailly, and it is stated for k ≥ k₀ if q is finite. The regularity of the
+    extremal function outside a neighbourhood of M (Proposition 7) is not formalized.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent referee agents (reviews/rv1, rv2, rv3, rv4)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    Definitions, statements and proof documents were reviewed before the implementation. The few statements
+    added or strengthened in answer to the reviews were not reviewed again. The main statements are checked
+    by lake comparator against the self-contained RealSamplingChallenge.lean.
+
+alignment:
+  namespace: "RealSampling"
+  note: "Definitions: RealSampling/Defs.lean, RealSampling/Equilibrium.lean, and complexTube in Tube/Complexification.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.
