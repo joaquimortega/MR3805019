@@ -22,3 +22,12 @@ at `b-dν=x`: `1≤K(x,x)·C(√d/k^n+1/k^{n+1})`, and `1/(√d/k^n+1/k^{n+1})�
 **`exists_limit_bounds`.** `N_k=binom(k+n,n)≃k^n`. For `f≥0` continuous with compact support: `N_k⁻¹∫_ΩfK_k≤C∫_Ωf/√d`, limit `≤`; `≥c∫_Ωf min(1/√d,k)→c∫_Ωf/√d` (monotone convergence). `boundaryMeasure Ω` is finite (from the lower bound with `f=1` near `closure Ω`: `c∫_Ω1/√d≤1`). Then compare measures as in M09.
 `HasAlgebraicDimLE n univ`: from `hasAlgebraicDimLE_iff`.
 **Theorem 4, density.** Theorem 1 and `LiminfGE.measure_le_of_frontier`; `domainMeasure Ω (∂A)=0 ⟹ μeq(∂A)=0` by the upper bound.
+## Implementation notes
+* Interval, upper bound: `(*)` is proved for the complex polynomial `q(e^{iθ})` of degree `≤4k+2` (Parseval and Cauchy–Schwarz); no real trigonometric polynomials are used.
+* Interval, peak: `Q(cos(θ-θ₀))+Q(cos(θ+θ₀))` is written as a polynomial in `cos θ` with the recursion for `(a+y)ʲ+(a-y)ʲ`, not with Chebyshev polynomials.
+* Sphere: SIMPLIFICATION. `dim H_k(S^{n-1}) ≤ 2(k+1)^{n-1}`, since the restrictions of `x'^α x_n^ε`, `α_i≤k`, `ε≤1`, span.
+* Interior ball: the point `x=b-dν` is found without Lagrange multipliers (if `ν≠(b-x)/d` some direction enters `B(x,d)` and increases `ρ`). Convexity is not used.
+* Lower bound in (1.5): the supporting hyperplane is from the geometric Hahn–Banach theorem.
+* `exists_limit_bounds`: `(k/n)ⁿ≤N_k≤(k+1)ⁿ` is proved directly (M01 is not needed), and the measures are compared on open sets through compactly supported functions.
+* NOTEBOOK (p. 817): in the lower bound for the cube, `ΠB_I(x_i)` is the kernel of the tensor product, which is larger than the space of total degree `≤k`. One takes degree `⌊k/n⌋` in each variable, and `k<n` separately.
+* NOTEBOOK (p. 818): in the upper bound for the ball, the estimate of `B_J` covers `x>1/2`; the points near the centre need another argument (a cube inside the ball).
