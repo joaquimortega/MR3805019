@@ -9,3 +9,7 @@ Then `K_k(x,y)=0` for another zero `x`, because `r(x)=0`.
 **Weak limits.** `v_x=g_x=κ_x` in `abs_sum_sub_integral_le`: `Σκ_x(y)²=K(y,y)`. `Σ_x∫(y-x)²κ_x(y)²dμ(y)`: by the formula, `(y-x)K_k(y,x)=q_{k+1}(y)/∫r_x`; and `K_k(x,x)=r_x(x)/∫r_x=q_{k+1}'(x)/∫r_x`. With leading coefficients: write `r_x=γq_k+…`: `⟨r_x,q_k⟩=q_k(x)∫r_x` and `⟨r_x,q_k⟩=(l_{k+1}/l_k)h_k`, `l_j` the leading coefficient of `q_j`. So `1/∫r_x=q_k(x)l_k/(l_{k+1}h_k)` and
 `Σ_x∫(y-x)²κ_x²=h_{k+1}(l_k/(l_{k+1}h_k))²Σ_xq_k(x)²/K_k(x,x)=h_{k+1}(l_k/l_{k+1})²/h_k` by the sampling equality for `q_k`. This is `≤R²`, `R=sup_{supp}|x|`: `h_{k+1}/l_{k+1}²` is the minimal norm of monic polynomials of degree `k+1`, `≤∫(x q_k/l_k)²≤R²h_k/l_k²`. So the error for Lipschitz `f` is `≤L√(R²(k+1))/(k+1)→0`. For continuous `f`: only the values on the compact convex hull matter;
 approximate `f` uniformly there by a polynomial (Weierstrass), whose restriction to `[α,β]` is extended to a Lipschitz function on `ℝ` (`LipschitzOnWith.extend_real`); both averages have total mass `1`.
+
+## Implementation notes
+* SIMPLIFICATION (zeros): no irreducible factors. `Polynomial.exists_prod_multiset_X_sub_C_mul` gives `q = s g` with `g` without real root, so of constant sign; if `g` is not constant, `deg s ≤ k` and `0 = ∫ s q = ∫ s² g`.
+* SIMPLIFICATION (sampling equality): no orthonormal basis; `f - ∑ (f(x)/K(x,x)) K(x,·)` has degree `≤ k` and `k+1` zeros.

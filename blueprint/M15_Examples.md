@@ -6,3 +6,6 @@
 NOTEBOOK: with "algebraic"="zero set of polynomials", Theorem 3 is false: the oval satisfies the Bernstein inequality by Theorem 9.
 **M16 `Main`.** Assembly. Theorem 1: `(ν univ)⁻¹•ν` is a probability measure (`ne_zero`, finite); `hBBW ha hμ hK hBM ν hν` gives `BergmanConvergence`; `IsSampling.liminfGE`; an algebraic set is closed. Theorem 2 density: `μ.support=univ`; `ν(∂Ω)=0` by (2.4); `countingMeasure N S Ω=#(S∩Ω)/N`. Theorem 5: `exists_sum_le_succ`, `exists_abs_le_of_bessel`, `limsupLE_of_abs_le`.
 `exists_equilibrium_bounds`: `BergmanConvergence` and `IsVolumeForm.exists_limit_bounds`; `exists_equilibrium_bounds_convex` in the same way.
+
+## Implementation notes (`Examples/Circle`, `Examples/Oval`)
+* SIMPLIFICATION (oval, dimension): the spanning family `x^i y^j`, `i ≤ 2`, `i + j ≤ k`, and a strong induction on the exponent of `x` with `x³ = y² + x`; the separate degree bounds of `a, b, c` are not needed.
