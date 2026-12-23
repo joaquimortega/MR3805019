@@ -62,6 +62,17 @@ APPROVED: dict[str, str] = {
     "liminfGE_of_lipschitz": "instances moved from the section variables",
     "limsupLE_of_lipschitz": "instances moved from the section variables",
     "LimsupLE.measure_le_of_frontier": "instances moved from the section variables",
+    # Vendored file `Extremal/Hormander/Levi`: lemmas that this project does not use.
+    "levi_re_eq_zero": "unused vendored lemma removed",
+    "levi_log_norm_eq_zero": "unused vendored lemma removed",
+    "levi_nonpos_of_isLocalMax": "unused vendored lemma removed",
+    "exists_smooth_eq_one_nhds": "unused vendored lemma removed",
+    "levi_eq_zero_of_notMem_tsupport": "unused vendored lemma removed",
+    "hasCompactSupport_levi_apply": "unused vendored lemma removed",
+    "integral_mul_fderiv_fderiv": "unused vendored lemma removed",
+    "integral_mul_levi": "unused vendored lemma removed",
+    "weighted_le_of_circle": "unused vendored lemma removed",
+    "integral_comp_smul_of_norm_eq_one": "private lemma made public, same statement",
 }
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for
