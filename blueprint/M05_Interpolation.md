@@ -9,5 +9,6 @@ First marginal: `⟨κ_a,g_a⟩=1`. So the difference in the statement is `N_k�
  * `Σ_a‖β_a‖²=Σ_aΣ_{w}⟨κ_a,w⟩²≤C dim W=C(N_k-N_{k-1})≤C'N_k/k`, `w` an orthonormal basis of `W`, by (3.2).
  * `Σ_a∫|a-x|²α_a(x)²dν_k=∫Σ_iΣ_a((a_i-x_i)K'(a,x))²/K_k(a,a)`; now `(y_i-x_i)K'(y,x)∈H_k`, so (3.2) gives `≤C∬|y-x|²K'(y,x)²dν_kdν_k≤C(N_{k-1}-N_{k-2})≤C'N_k/k` (`integral_dist_sq_mul_sq_le` for the measure `ν_k` and degree `k-1`).
  * `|Σ_a∫(f(a)-f(x))α_ag_a|≤L(…)^{1/2}(CN_k)^{1/2}`, `|Σ_a∫(f(a)-f(x))β_ag_a|≤2B(Σ‖β_a‖²)^{1/2}(CN_k)^{1/2}`. Divide by `N_k`.
-**Theorem 5 (`limsupLE_of_abs_le`).** By `limsupLE_of_lipschitz` take `0≤f≤B` Lipschitz. `N_k⁻¹Σf(a)≤N_k⁻¹∫fκ dν_k+C(L+B)/√k≤N_k⁻¹∫fB_kdμ+C(L+B)/√k`. `f` has no compact support but the measures live on the compact `S`: replace `f` by `fη`, `η` a cut-off equal to `1` on a neighbourhood of `S`;
+(If `M=∅` both sides are `0`; choose all the constants `≥0`.)
+**Theorem 5 (`limsupLE_of_abs_le`).** (`C` may be replaced by `max C 0`.) By `limsupLE_of_lipschitz` take `0≤f≤B` Lipschitz. `N_k⁻¹Σf(a)≤N_k⁻¹∫fκ dν_k+C(L+B)/√k≤N_k⁻¹∫fB_kdμ+C(L+B)/√k`. `f` has no compact support but the measures live on the compact `S`: replace `f` by `fη`, `η` a cut-off equal to `1` on a neighbourhood of `S`;
 `∫f dμeq≥∫fη dμeq`. So the limsup is `≤∫fη dμeq≤∫f dμeq`.

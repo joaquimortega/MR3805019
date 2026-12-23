@@ -45,7 +45,9 @@ The main theorems are correct with the readings of items 1–3. The names in par
 4. p. 806: `u(R) ≤ (C + log‖p‖)k` must be `u(R) ≤ Ck + log‖p‖`.
 5. p. 812, first formula, and p. 813: the sign. `½∬|K_k|²(f(x)-f(y))² = Tr T_{f²} - Tr T_f²`, as the claim says; printed: `Tr T_f² - Tr T_{f²}`.
 6. p. 812, claim: in the triple integral `K(x,w) K(y,w) K(y,w) f(y) f(w)` one of the two factors `K(y,w)` must be `K(x,y)`. In the line below, `dim V_k = H_k(M) - O(k^{n-1})` must be `dim V_k = dim H_k(M) - O(k^{n-1})`.
-7. p. 809 and p. 817: "Proposition 13" is Corollary 13; p. 803: "Theorem 7" is Proposition 7.
+7. p. 795: "integrating `B_k` with respect to `dV`" must be "with respect to `dμ`".
+8. pp. 814–815: the kernels are normalized with `√B_k(λ)`; with a weight `φ` the norm is `√K_k(λ,λ)`, as in (1.1). p. 817: in the display, the denominator `K_k(x,x)` must be `K_k(λ,λ)`.
+9. p. 809 and p. 817: "Proposition 13" is Corollary 13; p. 803: "Theorem 7" is Proposition 7.
 
 ## 5. Differences between the printed version and the TeX
 

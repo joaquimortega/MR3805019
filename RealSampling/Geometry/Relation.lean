@@ -11,7 +11,7 @@ public import RealSampling.Algebra.HilbertFunction
 # Algebraic relations on a variety of dimension `n`
 
 Every polynomial on `M` is algebraic over `n` linear functions, with control of the degrees. See
-`blueprint/M07_Geometry.md`.
+`blueprint/M01_Hilbert.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology

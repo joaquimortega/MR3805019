@@ -11,7 +11,7 @@ public import RealSampling.Hilbert.Kernel
 # Transport plans and weak limits
 
 The estimate of a transport plan of the form `∑ δ_a × v_a g_a`, and the passage from Lipschitz
-functions to `LiminfGE` and `LimsupLE`. See `blueprint/M04_Sampling.md`.
+functions to `LiminfGE` and `LimsupLE`. See `blueprint/M02_Kernel.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology

@@ -28,7 +28,7 @@ variable {X : Type*} [MeasurableSpace X] {V W : Submodule ℝ (X → ℝ)} {ν :
 
 /-- The claim on p. 812, in terms of an orthonormal basis: `½ ∬ |f(x) - f(y)|² K(x, y)²` is the
 trace of `T_{f²} - T_f²`, where `T_f` is the Toeplitz operator with symbol `f`. -/
-theorem IsKernel.integral_sub_sq_mul_sq [SFinite ν] (hV : IsL2Space V ν) (hK : IsKernel V ν K)
+theorem IsKernel.integral_sub_sq_mul_sq (hV : IsL2Space V ν) (hK : IsKernel V ν K)
     {ι : Type*} [Fintype ι] [DecidableEq ι] {e : ι → X → ℝ} (he : IsONB V ν e) {f : X → ℝ}
     (hf : AEStronglyMeasurable f ν) {B : ℝ} (hB : ∀ᵐ x ∂ν, |f x| ≤ B) :
     ∫ x, ∫ y, (f x - f y) ^ 2 * K x y ^ 2 ∂ν ∂ν =
@@ -37,7 +37,7 @@ theorem IsKernel.integral_sub_sq_mul_sq [SFinite ν] (hV : IsL2Space V ν) (hK :
 
 /-- The estimate behind Theorem 17: if multiplication by `f` maps `W ≤ V` to `V`, the integral of
 `|f(x) - f(y)|² K(x, y)²` is at most `2 sup |f|² (dim V - dim W)`. -/
-theorem IsKernel.integral_sub_sq_mul_sq_le [SFinite ν] (hV : IsL2Space V ν) (hK : IsKernel V ν K)
+theorem IsKernel.integral_sub_sq_mul_sq_le (hV : IsL2Space V ν) (hK : IsKernel V ν K)
     (hW : W ≤ V) {f : X → ℝ} (hf : AEStronglyMeasurable f ν) {B : ℝ} (hB : ∀ᵐ x ∂ν, |f x| ≤ B)
     (hfW : ∀ g ∈ W, f * g ∈ V) :
     ∫ x, ∫ y, (f x - f y) ^ 2 * K x y ^ 2 ∂ν ∂ν ≤
