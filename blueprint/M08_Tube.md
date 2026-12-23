@@ -25,3 +25,12 @@ For `k` large (`1/k≤θρ/16`): `S(y)=C_1^qk^{2n}Σ_i1_{B(a_i,θρ/8)}(y)∫_{w
 **`theorem10_sup`.** For `z=G_i(w)` as above, `|p(z)|^q≤C^qk^{2n}∫_{tube(θρ,2,k)}|p∘G_i|^q≤C^qk^nvol(M)B^q` for every `q≥1`; take the `q`-th root and `q→∞` with `k` fixed. Here the polydisc of radius `1/k` about `w` must be in `tube(θρ,2,k)`: take `s_i≤θρ/4`, `1/k≤θρ/8`. This is for `k≥k₀`. For each of the finitely many `1≤k<k₀`: the tube is bounded, `sup_M|p|` is a norm on `H_k(M)` (finite-dimensional), `p=0` on `M` implies `p=0` on `complexification M`, so the supremum on the tube is a seminorm on `H_k(M)`, hence `≤C sup_M|p|`. (`M=∅`: the tube is empty.)
 **`lemma8`.** The volume of the tube is `≤Ck^{-n}` (`theorem10` with `p=1`, `q=1`). `∫_M|p|²dV≤C k^n∫_{tube}|p|²`: for `x=g_i(u)`, `|p(x)|²≤Ck^{2n}∫_{|w-u|<c/k}|p∘G_i|²`, integrate in `u` and use Fubini; `G_i(w)∈complexTube` if `|w-u|<c/k`, `c=1/(4(n+1))`; and `μH[2n](G_i(E))≥c|E|` because `P_ℂ` is Lipschitz.
 NOTEBOOK: in the paper `U_k={z∈X:|y|≤1/k}`; this set can be unbounded even if `M` is compact, so the neighbourhood must be `{d(z,M)<1/k}`.
+
+## Implementation notes
+* New file `Tube/Polydisc`: retraction onto the polydisc, slices, identity theorem from the real cube, sub-mean-value inequality for `‖F‖^q` on polydiscs, the two Fubini/Cauchy estimates.
+* `exists_norm_le_of_relation` (SIMPLIFICATION): no decomposition `z=(z_i,z')` is needed. The slice bound holds where one coefficient `A_j ≠ 0` does not vanish, and such points are dense along segments. `F` is composed with the
+  retraction onto the polydisc, so that all integrands are continuous on `ℂⁿ`. The iteration over the variables uses `MeasureTheory.lmarginal`.
+* The differences in `exists_isMajorant` (SIMPLIFICATION): Cauchy's estimate is applied to `t ↦ F(u+t(u'-u))`, without gradient.
+* `exists_complexTube_subset`: injectivity of `Ψ` comes from the strict derivative and an antilipschitz constant; no inverse function theorem.
+* `theorem10_sup`: for `k<k₀` finitely many points of `M` separate `H_k(M)`; a basis of `H_k(M)` is bounded on the tube.
+* Unused hypotheses of frozen statements (harmless, statements unchanged): `ρ ≤ 1` in `exists_norm_chart_le`, `p.totalDegree ≤ k` in `lemma8`.

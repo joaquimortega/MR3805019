@@ -56,3 +56,4 @@ public import RealSampling.OneVariable.Tube
 public import RealSampling.Tube.BernsteinWalsh
 public import RealSampling.Tube.Complexification
 public import RealSampling.Tube.Majorant
+public import RealSampling.Tube.Polydisc
