@@ -31,6 +31,13 @@ public import RealSampling.Extremal.LowerBound
 public import RealSampling.Extremal.Siciak
 public import RealSampling.Extremal.SiciakAux
 public import RealSampling.Geometry.Analyticity
+public import RealSampling.Geometry.Analyticity.Algebra
+public import RealSampling.Geometry.Analyticity.Implicit
+public import RealSampling.Geometry.Analyticity.Laurent
+public import RealSampling.Geometry.Analyticity.OneVariable
+public import RealSampling.Geometry.Analyticity.Poly
+public import RealSampling.Geometry.Analyticity.Several
+public import RealSampling.Geometry.Analyticity.Tools
 public import RealSampling.Geometry.Charts
 public import RealSampling.Geometry.Relation
 public import RealSampling.Geometry.Volume
