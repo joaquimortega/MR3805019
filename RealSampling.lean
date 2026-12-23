@@ -3,8 +3,13 @@ module
 public import RealSampling.Algebra.HilbertFunction
 public import RealSampling.Algebra.PolySpace
 public import RealSampling.Convex.Ball
+public import RealSampling.Convex.Cube
 public import RealSampling.Convex.Domain
+public import RealSampling.Convex.DomainGeometry
 public import RealSampling.Convex.Interval
+public import RealSampling.Convex.KernelBounds
+public import RealSampling.Convex.Sphere
+public import RealSampling.Convex.Substitution
 public import RealSampling.Defs
 public import RealSampling.Equilibrium
 public import RealSampling.Estimates.Bernstein

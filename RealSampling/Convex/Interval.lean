@@ -11,7 +11,10 @@ public import RealSampling.OneVariable.Jackson
 # The Christoffel function of an interval
 
 Upper and lower bounds for the kernel of the polynomials of degree `k` on `[-1, 1]` with Lebesgue
-measure, which the paper quotes from Nevai. See `blueprint/M12_Convex.md`.
+measure, which the paper (Berman and Ortega-Cerdà, proof of Theorem 4) quotes from Nevai. The upper
+bound `exists_sq_eval_le_interval` uses Parseval's identity on the circle, the peak functions of
+`exists_jackson` and Bernstein's inequality; the lower bound `exists_peak_interval` uses a
+symmetrised peak function. See `blueprint/M12_Convex.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -169,6 +172,51 @@ private lemma abs_sin_add_le {θ₀ : ℝ} (h₀ : 0 ≤ Real.sin θ₀) (s : �
     exact (mul_le_of_le_one_left (abs_nonneg _) (Real.abs_cos_le_one _)).trans
       Real.abs_sin_le_abs
 
+/-- The supremum of `|sin θ| J(θ - θ₀)²` for the peak function `J(θ) = Q(cos θ)`. -/
+private lemma abs_sin_mul_sq_eval_sub_le {Q : ℝ[X]} {k : ℕ} (hk : 1 ≤ k) {c : ℝ}
+    (hQb : ∀ θ : ℝ, 0 ≤ Q.eval (Real.cos θ) ∧ Q.eval (Real.cos θ) ≤ 1 ∧
+      (|θ| ≤ Real.pi → Q.eval (Real.cos θ) ≤ c * ((1 + k * |θ|) ^ 2)⁻¹))
+    {θ₀ : ℝ} (h₀ : 0 ≤ Real.sin θ₀) (θ : ℝ) :
+    |Real.sin θ| * Q.eval (Real.cos (θ - θ₀)) ^ 2 ≤ Real.sin θ₀ + c / k := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  set S := Real.sin θ₀ + c / k
+  set s := toIocMod Real.two_pi_pos (-Real.pi) (θ - θ₀) with hs
+  have hsmem := toIocMod_mem_Ioc Real.two_pi_pos (-Real.pi) (θ - θ₀)
+  rw [← hs] at hsmem
+  have hsabs : |s| ≤ Real.pi := abs_le.2 ⟨hsmem.1.le, by linarith [hsmem.2]⟩
+  have hθ : θ = (θ₀ + s) +
+      (toIocDiv Real.two_pi_pos (-Real.pi) (θ - θ₀) : ℤ) * (2 * Real.pi) := by
+    have := toIocMod_add_toIocDiv_zsmul Real.two_pi_pos (-Real.pi) (θ - θ₀)
+    rw [zsmul_eq_mul, ← hs] at this
+    linarith
+  have hsin : Real.sin θ = Real.sin (θ₀ + s) := by
+    conv_lhs => rw [hθ]
+    rw [Real.sin_add_int_mul_two_pi]
+  have hcos : Real.cos (θ - θ₀) = Real.cos s := by
+    have : θ - θ₀ = s +
+        (toIocDiv Real.two_pi_pos (-Real.pi) (θ - θ₀) : ℤ) * (2 * Real.pi) := by linarith
+    conv_lhs => rw [this]
+    rw [Real.cos_add_int_mul_two_pi]
+  rw [hsin, hcos]
+  obtain ⟨hJ0, hJ1, hJ⟩ := hQb s
+  set J := Q.eval (Real.cos s)
+  have hsJ : |s| * J ^ 2 ≤ c / k := by
+    have h1 : J * (1 + k * |s|) ^ 2 ≤ c := by
+      have := hJ hsabs
+      rwa [← div_eq_mul_inv, le_div_iff₀ (by positivity)] at this
+    rw [le_div_iff₀ hk0]
+    have h2 : k * |s| ≤ (1 + k * |s|) ^ 2 := by
+      have : (0 : ℝ) ≤ k * |s| := by positivity
+      nlinarith
+    calc |s| * J ^ 2 * k = J * J * (k * |s|) := by ring
+      _ ≤ J * 1 * (1 + k * |s|) ^ 2 := by gcongr
+      _ ≤ c := by rwa [mul_one]
+  calc |Real.sin (θ₀ + s)| * J ^ 2 ≤ (Real.sin θ₀ + |s|) * J ^ 2 := by
+        gcongr
+        exact abs_sin_add_le h₀ s
+    _ = Real.sin θ₀ * J ^ 2 + |s| * J ^ 2 := by ring
+    _ ≤ S := add_le_add (mul_le_of_le_one_right h₀ (pow_le_one₀ hJ0 hJ1)) hsJ
+
 /-- The key inequality for the upper bound. -/
 private lemma sq_sin_mul_sq_eval_le {p Q : ℝ[X]} {k : ℕ} (hk : 1 ≤ k) (hp : p.natDegree ≤ k)
     (hQ : Q.natDegree ≤ k) (hQ1 : Q.eval 1 = 1) {c : ℝ} (hc : 1 ≤ c)
@@ -183,45 +231,8 @@ private lemma sq_sin_mul_sq_eval_le {p Q : ℝ[X]} {k : ℕ} (hk : 1 ≤ k) (hp 
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
   set S := Real.sin θ₀ + c / k with hS
   have : 0 ≤ S := by positivity
-  -- the supremum of `|sin θ| J(θ - θ₀)²`
-  have hsup : ∀ θ : ℝ, |Real.sin θ| * Q.eval (Real.cos (θ - θ₀)) ^ 2 ≤ S := by
-    intro θ
-    set s := toIocMod Real.two_pi_pos (-Real.pi) (θ - θ₀) with hs
-    have hsmem := toIocMod_mem_Ioc Real.two_pi_pos (-Real.pi) (θ - θ₀)
-    rw [← hs] at hsmem
-    have hsabs : |s| ≤ Real.pi := abs_le.2 ⟨hsmem.1.le, by linarith [hsmem.2]⟩
-    have hθ : θ = (θ₀ + s) +
-        (toIocDiv Real.two_pi_pos (-Real.pi) (θ - θ₀) : ℤ) * (2 * Real.pi) := by
-      have := toIocMod_add_toIocDiv_zsmul Real.two_pi_pos (-Real.pi) (θ - θ₀)
-      rw [zsmul_eq_mul, ← hs] at this
-      linarith
-    have hsin : Real.sin θ = Real.sin (θ₀ + s) := by
-      conv_lhs => rw [hθ]
-      rw [Real.sin_add_int_mul_two_pi]
-    have hcos : Real.cos (θ - θ₀) = Real.cos s := by
-      have : θ - θ₀ = s +
-          (toIocDiv Real.two_pi_pos (-Real.pi) (θ - θ₀) : ℤ) * (2 * Real.pi) := by linarith
-      conv_lhs => rw [this]
-      rw [Real.cos_add_int_mul_two_pi]
-    rw [hsin, hcos]
-    obtain ⟨hJ0, hJ1, hJ⟩ := hQb s
-    set J := Q.eval (Real.cos s)
-    have hsJ : |s| * J ^ 2 ≤ c / k := by
-      have h1 : J * (1 + k * |s|) ^ 2 ≤ c := by
-        have := hJ hsabs
-        rwa [← div_eq_mul_inv, le_div_iff₀ (by positivity)] at this
-      rw [le_div_iff₀ hk0]
-      have h2 : k * |s| ≤ (1 + k * |s|) ^ 2 := by
-        have : (0 : ℝ) ≤ k * |s| := by positivity
-        nlinarith
-      calc |s| * J ^ 2 * k = J * J * (k * |s|) := by ring
-        _ ≤ J * 1 * (1 + k * |s|) ^ 2 := by gcongr
-        _ ≤ c := by rwa [mul_one]
-    calc |Real.sin (θ₀ + s)| * J ^ 2 ≤ (Real.sin θ₀ + |s|) * J ^ 2 := by
-          gcongr
-          exact abs_sin_add_le h₀ s
-      _ = Real.sin θ₀ * J ^ 2 + |s| * J ^ 2 := by ring
-      _ ≤ S := add_le_add (mul_le_of_le_one_right h₀ (pow_le_one₀ hJ0 hJ1)) hsJ
+  have hsup : ∀ θ : ℝ, |Real.sin θ| * Q.eval (Real.cos (θ - θ₀)) ^ 2 ≤ S :=
+    abs_sin_mul_sq_eval_sub_le hk hQb h₀
   set g : ℝ → ℝ := fun t ↦
     (Real.sin t * p.eval (Real.cos t) * Q.eval (Real.cos (t - θ₀))) ^ 2 with hg
   have hgc : Continuous g := by fun_prop
@@ -315,62 +326,52 @@ private lemma abs_sub_eval_cos_le {p : ℝ[X]} {k : ℕ} (hp : p.natDegree ≤ k
     (fun θ _ ↦ (hder θ).hasDerivWithinAt) (fun θ _ ↦ hbound θ) (mem_univ a) (mem_univ b)
   rwa [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs] at h
 
-/-- Upper bound. Both `k / √(1 - t²)` and `k²` bound the kernel. -/
-theorem exists_sq_eval_le_interval :
-    ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k → ∀ p : Polynomial ℝ, p.natDegree ≤ k → ∀ t ∈ Icc (-1 : ℝ) 1,
-      √(1 - t ^ 2) * p.eval t ^ 2 ≤ C * k * ∫ s in (-1 : ℝ)..1, p.eval s ^ 2 ∧
-        p.eval t ^ 2 ≤ C * (k : ℝ) ^ 2 * ∫ s in (-1 : ℝ)..1, p.eval s ^ 2 := by
-  obtain ⟨c, hc, hJ⟩ := exists_jackson 1
-  refine ⟨1320 * c, by positivity, fun k hk p hp t ht ↦ ?_⟩
-  obtain ⟨Q, hQ, hQ1, hQb⟩ := hJ k hk
-  simp only [mul_one] at hQb
+/-- The upper bound at the points `cos θ` where `sin θ` is not small. -/
+private lemma sq_eval_cos_le_of_le_sin {p Q : ℝ[X]} {k : ℕ} (hk : 1 ≤ k) (hp : p.natDegree ≤ k)
+    (hQ : Q.natDegree ≤ k) (hQ1 : Q.eval 1 = 1) {c : ℝ} (hc : 1 ≤ c)
+    (hQb : ∀ θ : ℝ, 0 ≤ Q.eval (Real.cos θ) ∧ Q.eval (Real.cos θ) ≤ 1 ∧
+      (|θ| ≤ Real.pi → Q.eval (Real.cos θ) ≤ c * ((1 + k * |θ|) ^ 2)⁻¹))
+    {θ : ℝ} (hθ : 1 / (10 * k) ≤ Real.sin θ) :
+    Real.sin θ * p.eval (Real.cos θ) ^ 2 ≤ 33 * c * k * ∫ s in (-1 : ℝ)..1, p.eval s ^ 2 ∧
+      p.eval (Real.cos θ) ^ 2 ≤ 330 * c * k ^ 2 * ∫ s in (-1 : ℝ)..1, p.eval s ^ 2 := by
   set A := ∫ s in (-1 : ℝ)..1, p.eval s ^ 2 with hA
   have hA0 : 0 ≤ A := intervalIntegral.integral_nonneg (by norm_num) fun _ _ ↦ sq_nonneg _
   have : (0 : ℝ) < k := by exact_mod_cast hk
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have : (0 : ℝ) < c := lt_of_lt_of_le one_pos hc
-  -- the case where `sin θ` is not small
-  have big : ∀ θ : ℝ, 1 / (10 * k) ≤ Real.sin θ →
-      Real.sin θ * p.eval (Real.cos θ) ^ 2 ≤ 33 * c * k * A ∧
-        p.eval (Real.cos θ) ^ 2 ≤ 330 * c * k ^ 2 * A := by
-    intro θ hθ
-    have hs : 0 < Real.sin θ := lt_of_lt_of_le (by positivity) hθ
-    have h := sq_sin_mul_sq_eval_le hk hp hQ hQ1 hc hQb hs.le
-    rw [← hA] at h
-    have h10 : 1 / (k : ℝ) ≤ 10 * Real.sin θ := by
-      have := mul_le_mul_of_nonneg_left hθ (by norm_num : (0 : ℝ) ≤ 10)
-      calc 1 / (k : ℝ) = 10 * (1 / (10 * k)) := by ring
-        _ ≤ 10 * Real.sin θ := this
-    have h1 : Real.sin θ * p.eval (Real.cos θ) ^ 2 ≤ 33 * c * k * A := by
-      refine le_of_mul_le_mul_left ?_ hs
-      calc Real.sin θ * (Real.sin θ * p.eval (Real.cos θ) ^ 2)
-          = Real.sin θ ^ 2 * p.eval (Real.cos θ) ^ 2 := by ring
-        _ ≤ 3 * c * k * (Real.sin θ + 1 / k) * A := h
-        _ ≤ 3 * c * k * (11 * Real.sin θ) * A := by
-            gcongr
-            linarith
-        _ = Real.sin θ * (33 * c * k * A) := by ring
-    refine ⟨h1, ?_⟩
-    have h2 : 1 ≤ 10 * k * Real.sin θ := by
-      rw [div_le_iff₀ (by positivity)] at hθ
-      linarith
-    calc p.eval (Real.cos θ) ^ 2 ≤ (10 * k * Real.sin θ) * p.eval (Real.cos θ) ^ 2 :=
-          le_mul_of_one_le_left (sq_nonneg _) h2
-      _ = 10 * k * (Real.sin θ * p.eval (Real.cos θ) ^ 2) := by ring
-      _ ≤ 10 * k * (33 * c * k * A) := by gcongr
-      _ = 330 * c * k ^ 2 * A := by ring
-  have hcos : Real.cos (Real.arccos t) = t := Real.cos_arccos ht.1 ht.2
-  have hsin : Real.sin (Real.arccos t) = √(1 - t ^ 2) := Real.sin_arccos t
-  have : 0 ≤ √(1 - t ^ 2) := Real.sqrt_nonneg _
-  have hcka : 0 ≤ c * k * A := by positivity
-  have hck2a : 0 ≤ c * k ^ 2 * A := by positivity
-  by_cases hcase : 1 / (10 * k) ≤ √(1 - t ^ 2)
-  · have h := big (Real.arccos t) (hsin ▸ hcase)
-    rw [hcos, hsin] at h
-    constructor <;> nlinarith [h.1, h.2]
-  -- the case where `sin θ` is small: use Bernstein's inequality
-  obtain ⟨u, hu, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 (by norm_num : (-1 : ℝ) ≤ 1))
-    (f := fun s ↦ |p.eval s|) (by fun_prop)
+  have hs : 0 < Real.sin θ := lt_of_lt_of_le (by positivity) hθ
+  have h := sq_sin_mul_sq_eval_le hk hp hQ hQ1 hc hQb hs.le
+  rw [← hA] at h
+  have h10 : 1 / (k : ℝ) ≤ 10 * Real.sin θ := by
+    have := mul_le_mul_of_nonneg_left hθ (by norm_num : (0 : ℝ) ≤ 10)
+    calc 1 / (k : ℝ) = 10 * (1 / (10 * k)) := by ring
+      _ ≤ 10 * Real.sin θ := this
+  have h1 : Real.sin θ * p.eval (Real.cos θ) ^ 2 ≤ 33 * c * k * A := by
+    refine le_of_mul_le_mul_left ?_ hs
+    calc Real.sin θ * (Real.sin θ * p.eval (Real.cos θ) ^ 2)
+        = Real.sin θ ^ 2 * p.eval (Real.cos θ) ^ 2 := by ring
+      _ ≤ 3 * c * k * (Real.sin θ + 1 / k) * A := h
+      _ ≤ 3 * c * k * (11 * Real.sin θ) * A := by
+          gcongr
+          linarith
+      _ = Real.sin θ * (33 * c * k * A) := by ring
+  refine ⟨h1, ?_⟩
+  have h2 : 1 ≤ 10 * k * Real.sin θ := by
+    rw [div_le_iff₀ (by positivity)] at hθ
+    linarith
+  calc p.eval (Real.cos θ) ^ 2 ≤ (10 * k * Real.sin θ) * p.eval (Real.cos θ) ^ 2 :=
+        le_mul_of_one_le_left (sq_nonneg _) h2
+    _ = 10 * k * (Real.sin θ * p.eval (Real.cos θ) ^ 2) := by ring
+    _ ≤ 10 * k * (33 * c * k * A) := by gcongr
+    _ = 330 * c * k ^ 2 * A := by ring
+
+/-- Bernstein's inequality transfers a bound at the points `cos θ` with `sin θ` not small to the
+maximum of `|p|` on `[-1, 1]`. -/
+private lemma sq_max_le_of_forall_sin {p : ℝ[X]} {k : ℕ} (hk : 1 ≤ k) (hp : p.natDegree ≤ k)
+    {u : ℝ} (hu : u ∈ Icc (-1 : ℝ) 1) (hmax : IsMaxOn (fun s ↦ |p.eval s|) (Icc (-1) 1) u)
+    {B : ℝ} (big : ∀ θ : ℝ, 1 / (10 * k) ≤ Real.sin θ → p.eval (Real.cos θ) ^ 2 ≤ B) :
+    |p.eval u| ^ 2 ≤ 4 * B := by
+  have : (0 : ℝ) < k := by exact_mod_cast hk
+  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
   set M := |p.eval u|
   have hM : ∀ θ : ℝ, |p.eval (Real.cos θ)| ≤ M := fun θ ↦ hmax (Real.cos_mem_Icc θ)
   set θ₁ := Real.arccos u
@@ -410,11 +411,43 @@ theorem exists_sq_eval_le_interval :
     rw [h1] at h
     have := abs_sub_abs_le_abs_sub (p.eval u) (p.eval (Real.cos θ))
     linarith
-  have hM2 : M ^ 2 ≤ 1320 * c * k ^ 2 * A := by
-    have h1 := pow_le_pow_left₀ (by positivity : 0 ≤ M / 2) hhalf 2
-    rw [sq_abs] at h1
-    have h2 := (big θ hsinθ).2
-    nlinarith
+  have h1 := pow_le_pow_left₀ (by positivity : 0 ≤ M / 2) hhalf 2
+  rw [sq_abs] at h1
+  have h2 := big θ hsinθ
+  linarith
+
+/-- Upper bound. Both `k / √(1 - t²)` and `k²` bound the kernel. -/
+theorem exists_sq_eval_le_interval :
+    ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k → ∀ p : Polynomial ℝ, p.natDegree ≤ k → ∀ t ∈ Icc (-1 : ℝ) 1,
+      √(1 - t ^ 2) * p.eval t ^ 2 ≤ C * k * ∫ s in (-1 : ℝ)..1, p.eval s ^ 2 ∧
+        p.eval t ^ 2 ≤ C * (k : ℝ) ^ 2 * ∫ s in (-1 : ℝ)..1, p.eval s ^ 2 := by
+  obtain ⟨c, hc, hJ⟩ := exists_jackson 1
+  refine ⟨1320 * c, by positivity, fun k hk p hp t ht ↦ ?_⟩
+  obtain ⟨Q, hQ, hQ1, hQb⟩ := hJ k hk
+  simp only [mul_one] at hQb
+  set A := ∫ s in (-1 : ℝ)..1, p.eval s ^ 2
+  have hA0 : 0 ≤ A := intervalIntegral.integral_nonneg (by norm_num) fun _ _ ↦ sq_nonneg _
+  have : (0 : ℝ) < k := by exact_mod_cast hk
+  have : (0 : ℝ) < c := lt_of_lt_of_le one_pos hc
+  have big : ∀ θ : ℝ, 1 / (10 * k) ≤ Real.sin θ →
+      Real.sin θ * p.eval (Real.cos θ) ^ 2 ≤ 33 * c * k * A ∧
+        p.eval (Real.cos θ) ^ 2 ≤ 330 * c * k ^ 2 * A :=
+    fun θ hθ ↦ sq_eval_cos_le_of_le_sin hk hp hQ hQ1 hc hQb hθ
+  have hcos : Real.cos (Real.arccos t) = t := Real.cos_arccos ht.1 ht.2
+  have hsin : Real.sin (Real.arccos t) = √(1 - t ^ 2) := Real.sin_arccos t
+  have : 0 ≤ √(1 - t ^ 2) := Real.sqrt_nonneg _
+  have hcka : 0 ≤ c * k * A := by positivity
+  have hck2a : 0 ≤ c * k ^ 2 * A := by positivity
+  by_cases hcase : 1 / (10 * k) ≤ √(1 - t ^ 2)
+  · have h := big (Real.arccos t) (hsin ▸ hcase)
+    rw [hcos, hsin] at h
+    constructor <;> nlinarith [h.1, h.2]
+  -- the case where `sin θ` is small: use Bernstein's inequality
+  obtain ⟨u, hu, hmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 (by norm_num : (-1 : ℝ) ≤ 1))
+    (f := fun s ↦ |p.eval s|) (by fun_prop)
+  set M := |p.eval u|
+  have hM2 : M ^ 2 ≤ 1320 * c * k ^ 2 * A :=
+    (sq_max_le_of_forall_sin hk hp hu hmax fun θ hθ ↦ (big θ hθ).2).trans_eq (by ring)
   have htM : p.eval t ^ 2 ≤ M ^ 2 := by
     rw [← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) (hmax ht) 2
@@ -453,10 +486,10 @@ private lemma eval_symPow {c₀ s x y : ℝ} (h1 : c₀ ^ 2 + s ^ 2 = 1)
     (n : ℕ) : (symPow c₀ s n).eval x = (x * c₀ + y) ^ n + (x * c₀ - y) ^ n := by
   induction n using Nat.twoStepInduction with
   | zero =>
-    simp [symPow]
+    simp only [symPow, eval_ofNat, pow_zero]
     norm_num
   | one =>
-    simp [symPow]
+    simp only [symPow, eval_mul, eval_C, eval_X, pow_one]
     ring
   | more n h0 h1' =>
     have h3 : x ^ 2 - s ^ 2 = (x * c₀ + y) * (x * c₀ - y) := by
@@ -531,6 +564,82 @@ private lemma integral_weight_le {k s₀ : ℝ} (hk : 0 < k) (hs : 0 ≤ s₀) {
   simp only [hF, mul_zero, add_zero, one_pow, inv_one, mul_one]
   linarith
 
+/-- The weighted `L²` norm of a translate of the peak function `J(θ) = Q(cos θ)`. -/
+private lemma integral_sq_shift_mul_abs_sin_le {Q : ℝ[X]} {k : ℕ} (hk : 1 ≤ k) {c θ₀ : ℝ}
+    (hs0 : 0 ≤ Real.sin θ₀) (hJ0 : ∀ θ : ℝ, 0 ≤ Q.eval (Real.cos θ))
+    (hQb : ∀ θ : ℝ, |θ| ≤ Real.pi → Q.eval (Real.cos θ) ≤ c * ((1 + k * |θ|) ^ 2)⁻¹) :
+    ∫ θ in -Real.pi..Real.pi, Q.eval (Real.cos (θ - θ₀)) ^ 2 * |Real.sin θ| ≤
+      c ^ 2 * (Real.sin θ₀ / k + 1 / (k : ℝ) ^ 2) := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  set J : ℝ → ℝ := fun θ ↦ Q.eval (Real.cos θ) with hJdef
+  have hJc : Continuous J := by fun_prop
+  set g : ℝ → ℝ := fun θ ↦ J (θ - θ₀) ^ 2 * |Real.sin θ| with hg
+  change ∫ θ in -Real.pi..Real.pi, g θ ≤ _
+  -- translation by `θ₀`
+  set h : ℝ → ℝ := fun s ↦ J s ^ 2 * |Real.sin (θ₀ + s)| with hh
+  have hhc : Continuous h := by fun_prop
+  have h2 : ∫ θ in -Real.pi..Real.pi, g θ = ∫ s in -Real.pi..Real.pi, h s := by
+    have hper : Function.Periodic h (2 * Real.pi) := by
+      intro s
+      simp [hh, hJdef, Real.cos_add_two_pi, ← add_assoc, Real.sin_add_two_pi]
+    have h3 : ∫ θ in -Real.pi..Real.pi, g θ = ∫ s in (-Real.pi - θ₀)..(Real.pi - θ₀), h s := by
+      rw [← intervalIntegral.integral_comp_sub_right h θ₀]
+      simp [hg, hh]
+    have h4 := hper.intervalIntegral_add_eq (-Real.pi - θ₀) (-Real.pi)
+    rw [show -Real.pi - θ₀ + 2 * Real.pi = Real.pi - θ₀ by ring,
+      show -Real.pi + 2 * Real.pi = Real.pi by ring] at h4
+    rw [h3, h4]
+  set w : ℝ → ℝ := fun s ↦ J s ^ 2 * (Real.sin θ₀ + |s|) with hw
+  have hwc : Continuous w := by fun_prop
+  have h3 : ∫ s in -Real.pi..Real.pi, h s ≤ ∫ s in -Real.pi..Real.pi, w s :=
+    intervalIntegral.integral_mono_on (by linarith [Real.pi_pos]) (hhc.intervalIntegrable _ _)
+      (hwc.intervalIntegrable _ _) fun s _ ↦
+      mul_le_mul_of_nonneg_left (abs_sin_add_le hs0 s) (sq_nonneg _)
+  have h4 : ∫ s in -Real.pi..Real.pi, w s = 2 * ∫ s in (0 : ℝ)..Real.pi, w s := by
+    have h5 : ∫ s in -Real.pi..0, w s = ∫ s in (0 : ℝ)..Real.pi, w s := by
+      have := intervalIntegral.integral_comp_neg (a := 0) (b := Real.pi) w
+      rw [neg_zero] at this
+      rw [← this]
+      simp [hw, hJdef]
+    rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
+      (hwc.intervalIntegrable _ _) (hwc.intervalIntegrable _ _), h5, two_mul]
+  have h5 : ∫ s in (0 : ℝ)..Real.pi, w s ≤
+      c ^ 2 * (Real.sin θ₀ / (3 * k) + 1 / (2 * (k : ℝ) ^ 2)) := by
+    have h6 : ∫ s in (0 : ℝ)..Real.pi, w s ≤
+        ∫ s in (0 : ℝ)..Real.pi, c ^ 2 * ((Real.sin θ₀ + s) * ((1 + k * s) ^ 4)⁻¹) := by
+      refine intervalIntegral.integral_mono_on Real.pi_pos.le (hwc.intervalIntegrable _ _)
+        ?_ fun s hs ↦ ?_
+      · refine ContinuousOn.intervalIntegrable (ContinuousOn.mul continuousOn_const
+          (ContinuousOn.mul (by fun_prop) (ContinuousOn.inv₀ (by fun_prop) fun s hs ↦ ?_)))
+        rw [uIcc_of_le Real.pi_pos.le] at hs
+        have := mul_nonneg hk0.le hs.1
+        exact pow_ne_zero _ (by linarith)
+      have hs' : |s| = s := abs_of_nonneg hs.1
+      have h7 := hQb s (hs'.le.trans hs.2)
+      rw [hs'] at h7
+      have h8 := pow_le_pow_left₀ (hJ0 s) h7 2
+      rw [mul_pow, inv_pow, ← pow_mul] at h8
+      simp only [hw, hs']
+      refine (mul_le_mul_of_nonneg_right h8 (add_nonneg hs0 hs.1)).trans (le_of_eq ?_)
+      ring
+    refine h6.trans ?_
+    rw [intervalIntegral.integral_const_mul]
+    exact mul_le_mul_of_nonneg_left (integral_weight_le hk0 hs0 Real.pi_pos.le) (sq_nonneg _)
+  have h6 : 4 * (Real.sin θ₀ / (3 * k) + 1 / (2 * (k : ℝ) ^ 2)) ≤
+      2 * (Real.sin θ₀ / k + 1 / (k : ℝ) ^ 2) := by
+    have h7 : 0 ≤ Real.sin θ₀ / k := by positivity
+    have h8 : 4 * (Real.sin θ₀ / (3 * k) + 1 / (2 * (k : ℝ) ^ 2)) =
+        4 / 3 * (Real.sin θ₀ / k) + 2 * (1 / (k : ℝ) ^ 2) := by
+      field_simp
+      ring
+    linarith
+  calc ∫ θ in -Real.pi..Real.pi, g θ = ∫ s in -Real.pi..Real.pi, h s := h2
+    _ ≤ ∫ s in -Real.pi..Real.pi, w s := h3
+    _ = 2 * ∫ s in (0 : ℝ)..Real.pi, w s := h4
+    _ ≤ c ^ 2 * (Real.sin θ₀ / k + 1 / (k : ℝ) ^ 2) := by
+        have h7 := mul_le_mul_of_nonneg_left h6 (sq_nonneg c)
+        linarith
+
 /-- Lower bound: for every `t` there is a polynomial with `p(t) = 1` and small norm. -/
 theorem exists_peak_interval :
     ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k → ∀ t ∈ Icc (-1 : ℝ) 1, ∃ p : Polynomial ℝ, p.natDegree ≤ k ∧
@@ -540,7 +649,6 @@ theorem exists_peak_interval :
   refine ⟨2 * c ^ 2, by positivity, fun k hk t ht ↦ ?_⟩
   obtain ⟨Q, hQ, hQ1, hQb⟩ := hJ k hk
   simp only [mul_one] at hQb
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   set θ₀ := Real.arccos t
   have hcos : Real.cos θ₀ = t := Real.cos_arccos ht.1 ht.2
   have hsin : Real.sin θ₀ = √(1 - t ^ 2) := Real.sin_arccos t
@@ -590,71 +698,10 @@ theorem exists_peak_interval :
       intervalIntegral.integral_add (hgc.intervalIntegrable _ _)
         (Continuous.intervalIntegrable (by fun_prop) _ _), h4] at hsum
     linarith
-  -- translation by `θ₀`
-  set h : ℝ → ℝ := fun s ↦ J s ^ 2 * |Real.sin (θ₀ + s)| with hh
-  have hhc : Continuous h := by fun_prop
-  have h2 : ∫ θ in -Real.pi..Real.pi, g θ = ∫ s in -Real.pi..Real.pi, h s := by
-    have hper : Function.Periodic h (2 * Real.pi) := by
-      intro s
-      simp [hh, hJdef, Real.cos_add_two_pi, ← add_assoc, Real.sin_add_two_pi]
-    have h3 : ∫ θ in -Real.pi..Real.pi, g θ = ∫ s in (-Real.pi - θ₀)..(Real.pi - θ₀), h s := by
-      rw [← intervalIntegral.integral_comp_sub_right h θ₀]
-      simp [hg, hh]
-    have h4 := hper.intervalIntegral_add_eq (-Real.pi - θ₀) (-Real.pi)
-    rw [show -Real.pi - θ₀ + 2 * Real.pi = Real.pi - θ₀ by ring,
-      show -Real.pi + 2 * Real.pi = Real.pi by ring] at h4
-    rw [h3, h4]
-  set w : ℝ → ℝ := fun s ↦ J s ^ 2 * (Real.sin θ₀ + |s|) with hw
-  have hwc : Continuous w := by fun_prop
-  have h3 : ∫ s in -Real.pi..Real.pi, h s ≤ ∫ s in -Real.pi..Real.pi, w s :=
-    intervalIntegral.integral_mono_on (by linarith [Real.pi_pos]) (hhc.intervalIntegrable _ _)
-      (hwc.intervalIntegrable _ _) fun s _ ↦
-      mul_le_mul_of_nonneg_left (abs_sin_add_le hs0 s) (sq_nonneg _)
-  have h4 : ∫ s in -Real.pi..Real.pi, w s = 2 * ∫ s in (0 : ℝ)..Real.pi, w s := by
-    have h5 : ∫ s in -Real.pi..0, w s = ∫ s in (0 : ℝ)..Real.pi, w s := by
-      have := intervalIntegral.integral_comp_neg (a := 0) (b := Real.pi) w
-      rw [neg_zero] at this
-      rw [← this]
-      simp [hw, hJdef]
-    rw [← intervalIntegral.integral_add_adjacent_intervals (b := 0)
-      (hwc.intervalIntegrable _ _) (hwc.intervalIntegrable _ _), h5, two_mul]
-  have h5 : ∫ s in (0 : ℝ)..Real.pi, w s ≤
-      c ^ 2 * (Real.sin θ₀ / (3 * k) + 1 / (2 * (k : ℝ) ^ 2)) := by
-    have h6 : ∫ s in (0 : ℝ)..Real.pi, w s ≤
-        ∫ s in (0 : ℝ)..Real.pi, c ^ 2 * ((Real.sin θ₀ + s) * ((1 + k * s) ^ 4)⁻¹) := by
-      refine intervalIntegral.integral_mono_on Real.pi_pos.le (hwc.intervalIntegrable _ _)
-        ?_ fun s hs ↦ ?_
-      · refine ContinuousOn.intervalIntegrable (ContinuousOn.mul continuousOn_const
-          (ContinuousOn.mul (by fun_prop) (ContinuousOn.inv₀ (by fun_prop) fun s hs ↦ ?_)))
-        rw [uIcc_of_le Real.pi_pos.le] at hs
-        have := mul_nonneg hk0.le hs.1
-        exact pow_ne_zero _ (by linarith)
-      have hs' : |s| = s := abs_of_nonneg hs.1
-      have h7 := (hQb s).2.2 (hs'.le.trans hs.2)
-      rw [hs'] at h7
-      have h8 := pow_le_pow_left₀ (hJ0 s) h7 2
-      rw [mul_pow, inv_pow, ← pow_mul] at h8
-      simp only [hw, hs']
-      refine (mul_le_mul_of_nonneg_right h8 (add_nonneg hs0 hs.1)).trans (le_of_eq ?_)
-      ring
-    refine h6.trans ?_
-    rw [intervalIntegral.integral_const_mul]
-    exact mul_le_mul_of_nonneg_left (integral_weight_le hk0 hs0 Real.pi_pos.le) (sq_nonneg _)
-  have h6 : 4 * (Real.sin θ₀ / (3 * k) + 1 / (2 * (k : ℝ) ^ 2)) ≤
-      2 * (Real.sin θ₀ / k + 1 / (k : ℝ) ^ 2) := by
-    have h7 : 0 ≤ Real.sin θ₀ / k := by positivity
-    have h8 : 4 * (Real.sin θ₀ / (3 * k) + 1 / (2 * (k : ℝ) ^ 2)) =
-        4 / 3 * (Real.sin θ₀ / k) + 2 * (1 / (k : ℝ) ^ 2) := by
-      field_simp
-      ring
-    linarith
-  calc ∫ s in (-1 : ℝ)..1, p.eval s ^ 2 ≤ 2 * ∫ θ in -Real.pi..Real.pi, g θ := h1
-    _ = 2 * ∫ s in -Real.pi..Real.pi, h s := by rw [h2]
-    _ ≤ 2 * ∫ s in -Real.pi..Real.pi, w s := by linarith
-    _ = 4 * ∫ s in (0 : ℝ)..Real.pi, w s := by rw [h4]; ring
-    _ ≤ c ^ 2 * (4 * (Real.sin θ₀ / (3 * k) + 1 / (2 * (k : ℝ) ^ 2))) := by linarith
-    _ ≤ c ^ 2 * (2 * (Real.sin θ₀ / k + 1 / (k : ℝ) ^ 2)) :=
-        mul_le_mul_of_nonneg_left h6 (sq_nonneg c)
-    _ = 2 * c ^ 2 * (Real.sin θ₀ / k + 1 / (k : ℝ) ^ 2) := by ring
+  have h2 : ∫ θ in -Real.pi..Real.pi, g θ ≤
+      c ^ 2 * (Real.sin θ₀ / k + 1 / (k : ℝ) ^ 2) :=
+    integral_sq_shift_mul_abs_sin_le hk hs0 hJ0 fun θ hθ ↦ (hQb θ).2.2 hθ
+  refine h1.trans ((mul_le_mul_of_nonneg_left h2 zero_le_two).trans_eq ?_)
+  ring
 
 end RealSampling
