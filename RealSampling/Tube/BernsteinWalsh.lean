@@ -315,7 +315,7 @@ theorem exists_norm_le_of_relation (n : ℕ) :
       rw [h1, Polynomial.eval_zero, slice_self] at h2
       exact h2.symm
     have hf : AnalyticOnNhd ℂ (fun t ↦ F (slice w i t)) (closedBall 0 1) := fun t ht ↦
-      (hF _ (hslice t ht)).comp (analyticAt_slice w i t)
+      (hF _ (hslice t ht)).comp (analyticAt_coordSlice w i t)
     have hBrel : ∀ t ∈ closedBall (0 : ℂ) 1,
         (B.map (Polynomial.evalRingHom t)).eval (F (slice w i t)) = 0 := by
       intro t ht

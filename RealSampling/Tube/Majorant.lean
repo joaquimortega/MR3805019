@@ -278,7 +278,7 @@ theorem exists_setIntegral_tube_le_pi (n : ℕ) {E a r : ℝ} (hE : 1 ≤ E) (ha
     have hmem : ∀ z ∈ closedBall (0 : ℂ) r, slice (cl y) i z ∈ polydisc n r := fun z hz ↦
       slice_mem_polydisc (fun l _ ↦ hclm y l) (mem_closedBall_zero_iff.1 hz)
     have hfa : AnalyticOnNhd ℂ f (closedBall 0 r) := fun z hz ↦
-      (hF _ (hmem z hz)).comp (analyticAt_slice _ i z)
+      (hF _ (hmem z hz)).comp (analyticAt_coordSlice _ i z)
     have hGf : ∀ z : ℂ, ‖z‖ ≤ r → G (Function.update y i z) = ENNReal.ofReal (‖f z‖ ^ q) := by
       intro z hz
       have h1 : cl (Function.update y i z) = slice (cl y) i z := by

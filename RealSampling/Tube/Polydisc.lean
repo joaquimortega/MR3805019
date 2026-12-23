@@ -111,7 +111,7 @@ theorem slice_mem_polydisc {z : Cn n} {i : Fin n} {t : ℂ} {r : ℝ}
   · simpa [slice, hl] using hz l hl
 
 /-- The slice is holomorphic. -/
-theorem analyticAt_slice (z : Cn n) (i : Fin n) (t : ℂ) : AnalyticAt ℂ (slice z i) t := by
+theorem analyticAt_coordSlice (z : Cn n) (i : Fin n) (t : ℂ) : AnalyticAt ℂ (slice z i) t := by
   have h : slice z i = fun s ↦ z + (s - z i) • EuclideanSpace.single i (1 : ℂ) := by
     funext s
     ext l
@@ -267,7 +267,7 @@ theorem norm_rpow_le_lintegral_openPolydisc {F : Cn n → ℂ} {c : Cn n} {δ q 
         rcases eq_or_ne j i with rfl | hj
         · simpa [slice_apply, ← dist_eq_norm] using hz
         · simpa [slice_apply, hj] using hx'i j
-      exact (hF _ hmem).comp (analyticAt_slice _ i z)
+      exact (hF _ hmem).comp (analyticAt_coordSlice _ i z)
     have hxc : cl x i = c i := by
       have h1 : clampC (δ⁻¹ • (x i - c i)) = 0 := by
         rw [hx, sub_self, smul_zero, clampC_of_norm_le (by simp)]

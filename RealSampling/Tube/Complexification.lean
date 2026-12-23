@@ -894,9 +894,10 @@ private theorem setLIntegral_ball_sq_le {C₃ : ℝ≥0}
           (k : ℝ≥0∞) ^ n * T := by ring
 
 /-- **Lemma 8**: the integral of `|p|²` on `M` is at most a constant times its mean in the tube of
-radius `1 / k`. -/
+radius `1 / k`. The degree of `p` plays no role: only the volume of the tube and the subharmonicity
+of `|p|²` are used. -/
 theorem lemma8 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
-    ∃ (C : ℝ≥0) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree ≤ k →
+    ∃ (C : ℝ≥0) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ,
       Measure.hausdorffMeasure (2 * n) (complexTube M (1 / k)) *
           ∫⁻ x, ENNReal.ofReal (polyFun M p x ^ 2) ∂vol n M ≤
         C * ∫⁻ z in complexTube M (1 / k), ENNReal.ofReal (‖cEval p z‖ ^ 2)
@@ -921,7 +922,7 @@ theorem lemma8 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
     (eventually_ge_atTop 1).and ((eventually_ge_atTop kv).and
       (tendsto_one_div_atTop_nhds_zero_nat.eventually_le_const hρ))
   obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 hev
-  refine ⟨B.toNNReal, k₀, fun k hk p _ ↦ ?_⟩
+  refine ⟨B.toNNReal, k₀, fun k hk p ↦ ?_⟩
   obtain ⟨hk1, hkv, hkρ⟩ := hk₀ k hk
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk1
   rw [ENNReal.coe_toNNReal hBtop]
