@@ -17,3 +17,14 @@ Separated sets in Mathlib: `Metric.IsSeparated`, `Metric.IsCover.of_maximal_isSe
 **`IsMZ.hasAlgebraicDimLE`.** `f∈H_k`, `f=0` on `Λ_k` ⟹ `∫|f|^q=0` ⟹ `f=0`. So `N_k≤#Λ_k≤Ck^n` for `k≥1`; `hasAlgebraicDimLE_iff`.
 **Theorem 3** (in `Main`): (1)⟹(3) Theorem 9; (3)⟹(2) trivial; (2)⟹(1) Theorem 11; (1)⟹(5) `exists_isNet`, Prop. 16 with `ε<ε₀` depending on the net constant; (5)⟹(4) `q=1`; (4)⟹(1).
 NOTEBOOK: "M is algebraic" must mean "contained in an algebraic set of the same dimension": see M15, `Oval`.
+
+## Implementation notes
+* All the statements of the module are proved as frozen; the unproved inputs are the theorems of M08 and M09.
+* Public helpers in `Estimates/Carleson`: `exists_finset_separated_cover` (finite maximal separated sets),
+  `exists_card_le_of_separated` (packing bound), `UniformlySeparated.exists_card_ball_le`,
+  `sum_setIntegral_ball_le` (integrals over balls with bounded overlap), `lintegral_countingMeasure`,
+  `countingMeasure_apply`. `exists_colouring` is copied from MR2956935.
+* SIMPLIFICATION: all counting arguments (Cor. 13, Prop. 14, 16, the nets) use the single packing bound
+  `#S ≤ C ((R + δ) / δ)ⁿ` for `δ`-separated points within distance `R` of a point.
+* Prop. 14: the two sampling inequalities are first rewritten with `dV` and `k⁻ⁿ` (`exists_sampling_vol`,
+  private), which is also used for Prop. 15 and `exists_sum_le_succ`.
