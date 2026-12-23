@@ -44,4 +44,5 @@ Let `τ=∇_tp(x)`, `F=p∘g`. For `w∈ℝⁿ`: `DF(u)w=⟨∇p,Dg(u)w⟩=⟨τ
 * SIMPLIFICATION: in `continuous_tangentialGradient` the projection `A (AᵀA)⁻¹ Aᵀ` is checked with `Submodule.eq_starProjection_of_mem_of_inner_eq_zero`. The equality of tangent space and range of `Dg`
   (`dist (g u) a < ρ`, rv3 F2) is proved with the retraction `z ↦ g (P (z - a))` and `HasFDerivWithinAt.unique_on`.
 * Volume balls: lower bound with the cube of half side `ρr/(4(n+1))` for all `r ≤ 1`, so no case distinction (and `n = 0` needs none).
-* Public helpers for later modules: `norm_apply_le_norm_euclidean`, `norm_le_succ_mul`, `IsGraphChart.proj_mem_cube`, `contDiff_eval`.
+* Public helpers for later modules: `norm_apply_le_norm_euclidean` (`PiLp.norm_apply_le`, kept for `Tube/`), `norm_toCn`, `norm_le_succ_mul`, `IsGraphChart.proj_mem_cube`, `contDiff_eval`.
+* The germ is built in two private steps: `exists_contraction_norm_comp_eq` (projection on the tangent plane) and `exists_graph_reparametrization` (inverse function theorem).

@@ -12,6 +12,8 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 # The weak solution of `∂̄u = g`, by duality
 
 See `blueprint/M13_Extremal.md`.
+
+Adapted from the formalization of MR3459956, `FockHypersurfaces/Hormander/Duality.lean`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

@@ -11,7 +11,11 @@ public import RealSampling.Hilbert.Kernel
 /-!
 # The volume of a compact submanifold
 
-See `blueprint/M07_Geometry.md`.
+The `n`-dimensional Hausdorff measure of a compact submanifold is finite and charges the open
+sets, the balls of radius `r ≤ 1` have volume of the order of `rⁿ`, and in the graph charts it is
+comparable to Lebesgue measure. The proofs compare both measures through the chart and the
+projection, which are Lipschitz. These are the facts on the volume form used by M. Berman and
+J. Ortega-Cerdà (MR3805019). See `blueprint/M07_Geometry.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -140,6 +144,7 @@ theorem exists_lintegral_chart_le (m n : ℕ) :
   refine (lintegral_mono' hle le_rfl).trans_eq ?_
   rw [lintegral_smul_measure, smul_eq_mul]
 
+/-- The volume of a compact submanifold is finite. -/
 theorem isFiniteMeasure_vol (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) :
     IsFiniteMeasure (vol n M) := by
   obtain ⟨C, hC⟩ := exists_lintegral_le_chart m n

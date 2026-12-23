@@ -13,8 +13,8 @@ public import RealSampling.Extremal.Hormander.Levi
 
 A smooth function with the sub-mean value property on complex lines has a nonnegative Levi form;
 the circled averages of a function of the Lelong class are such functions, and they decrease
-towards it. Also: `log (‖z - a‖² + κ)` has a nonnegative Levi form. See
-`blueprint/M13_Extremal.md`.
+towards it. Also: `log (‖z - a‖² + κ)` has a nonnegative Levi form. Used for (2.3) of M. Berman
+and J. Ortega-Cerdà (MR3805019). See `blueprint/M13_Extremal.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology Complex
@@ -160,17 +160,6 @@ theorem levi_log_norm_sub_sq_add_nonneg (a z v : Cn m) {κ : ℝ} (hκ : 0 < κ)
   refine (mul_le_mul_of_nonneg_left h5 (by positivity)).trans_eq ?_
   field_simp
 
-/-- Lebesgue measure is invariant under the multiplication by a complex number of modulus one. -/
-private theorem integral_comp_smul_circle {c : ℂ} (hc : ‖c‖ = 1) (g : Cn m → ℝ) :
-    ∫ ζ, g (c • ζ) = ∫ ζ, g ζ := by
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    simp at hc
-  let e : Cn m ≃ₗᵢ[ℝ] Cn m :=
-    { (LinearEquiv.smulOfNeZero ℂ (Cn m) c hc0).restrictScalars ℝ with
-      norm_map' := fun x ↦ show ‖c • x‖ = ‖x‖ by rw [norm_smul, hc, one_mul] }
-  exact e.measurePreserving.integral_comp e.toHomeomorph.measurableEmbedding g
-
 /-- A function of the Lelong class is bounded on bounded sets. -/
 theorem IsLelong.exists_abs_le {u : Cn m → ℝ} (hu : IsLelong u) (R : ℝ) :
     ∃ B : ℝ, ∀ y : Cn m, ‖y‖ ≤ R → |u y| ≤ B := by
@@ -182,6 +171,99 @@ theorem IsLelong.exists_abs_le {u : Cn m → ℝ} (hu : IsLelong u) (R : ℝ) :
     have h1 : ‖y‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hy 2
     gcongr
 
+/-- The translates of a function of the Lelong class are locally integrable. -/
+private theorem IsLelong.locallyIntegrable_comp_add {u : Cn m → ℝ} (hu : IsLelong u) (z : Cn m) :
+    LocallyIntegrable fun ζ ↦ u (z + ζ) := by
+  intro x
+  obtain ⟨B, hB⟩ := hu.exists_abs_le (‖z‖ + ‖x‖ + 1)
+  refine ⟨closedBall x 1, closedBall_mem_nhds x one_pos, ?_⟩
+  refine IntegrableOn.of_bound measure_closedBall_lt_top
+    (hu.upperSemicontinuous.measurable.comp (measurable_const_add z)).aestronglyMeasurable B
+    (ae_restrict_of_forall_mem measurableSet_closedBall fun y hy ↦ hB _ ?_)
+  rw [mem_closedBall, dist_eq_norm] at hy
+  have := norm_le_norm_add_norm_sub' y x
+  have := norm_add_le z y
+  linarith
+
+/-- The products of a circled cut-off and of the rotated translates of a function of the Lelong
+class are integrable jointly in the point and the angle. -/
+private theorem IsLelong.integrable_cutoff_mul_comp {u : Cn m → ℝ} (hu : IsLelong u) {τ : ℝ}
+    {k : Cn m → ℝ} (hk : IsCutoff (τ / 2) τ k) {p : Cn m × ℝ → Cn m} (hp : Measurable p)
+    {a : ℝ} (hpn : ∀ q, ‖p q‖ ≤ ‖q.1‖ + a) :
+    Integrable (fun q : Cn m × ℝ ↦ k q.1 * u (p q))
+      (volume.prod (volume.restrict (Ioc 0 (2 * π)))) := by
+  have hkc : Continuous k := hk.isTest.contDiff.continuous
+  have hki : Integrable k := hkc.integrable_of_hasCompactSupport hk.isTest.hasCompactSupport
+  obtain ⟨B, hB⟩ := hu.exists_abs_le (τ + a)
+  have hdom : Integrable (fun q : Cn m × ℝ ↦ k q.1 * B)
+      (volume.prod (volume.restrict (Ioc 0 (2 * π)))) :=
+    hki.mul_prod (integrable_const B)
+  refine hdom.mono' ((hkc.measurable.comp measurable_fst).mul
+    (hu.upperSemicontinuous.measurable.comp hp)).aestronglyMeasurable
+    (Eventually.of_forall fun q ↦ ?_)
+  rw [norm_mul, Real.norm_of_nonneg (hk.mem_Icc _).1, Real.norm_eq_abs]
+  rcases eq_or_ne (k q.1) 0 with h | h
+  · simp [h]
+  have hq : ‖q.1‖ ≤ τ :=
+    (mem_ball_zero_iff.1 (hk.isTest.tsupport_subset (subset_tsupport k h))).le
+  exact mul_le_mul_of_nonneg_left (hB _ ((hpn q).trans (add_le_add hq le_rfl))) (hk.mem_Icc _).1
+
+/-- The circled average of a function of the Lelong class has the sub-mean value property on
+complex lines. -/
+private theorem IsLelong.submean_integral_cutoff {u : Cn m → ℝ} (hu : IsLelong u) {τ : ℝ}
+    {k : Cn m → ℝ} (hk : IsCutoff (τ / 2) τ k)
+    (hint : ∀ z : Cn m, Integrable fun ζ ↦ k ζ * u (z + ζ)) (z v : Cn m) :
+    ∫ ζ, k ζ * u (z + ζ) ≤
+      (2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, ∫ ζ, k ζ * u (z + cexp (θ * I) • v + ζ) := by
+  set F : Cn m → ℝ → ℝ := fun ζ θ ↦ k ζ * u (z + cexp (θ * I) • v + ζ) with hF
+  have hFi : Integrable (Function.uncurry F)
+      (volume.prod (volume.restrict (Ioc 0 (2 * π)))) := by
+    have hp : Measurable fun q : Cn m × ℝ ↦ z + cexp (q.2 * I) • v + q.1 :=
+      (by fun_prop : Continuous fun q : Cn m × ℝ ↦ z + cexp (q.2 * I) • v + q.1).measurable
+    refine hu.integrable_cutoff_mul_comp hk hp (a := ‖z‖ + ‖v‖) fun q ↦ ?_
+    rw [add_comm ‖q.1‖]
+    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans ?_) le_rfl)
+    rw [norm_smul, norm_exp_ofReal_mul_I, one_mul]
+  have h2 : ∫ ζ, k ζ * u (z + ζ) ≤ ∫ ζ, (2 * π)⁻¹ * ∫ θ in Ioc 0 (2 * π), F ζ θ := by
+    refine integral_mono (hint z) (hFi.integral_prod_left.const_mul _) fun ζ ↦ ?_
+    have h3 := mul_le_mul_of_nonneg_left (hu.submean (z + ζ) v) (hk.mem_Icc ζ).1
+    rw [intervalIntegral.integral_of_le Real.two_pi_pos.le] at h3
+    refine h3.trans_eq ?_
+    simp only [hF, integral_const_mul, add_right_comm z ζ]
+    ring
+  rw [integral_const_mul, integral_integral_swap hFi] at h2
+  rwa [intervalIntegral.integral_of_le Real.two_pi_pos.le]
+
+/-- A function of the Lelong class is at most its circled averages. -/
+private theorem IsLelong.mul_integral_cutoff_le {u : Cn m → ℝ} (hu : IsLelong u) {τ : ℝ}
+    {k : Cn m → ℝ} (hk : IsCutoff (τ / 2) τ k) (z : Cn m) :
+    (∫ ζ, k ζ) * u z ≤ ∫ ζ, k ζ * u (z + ζ) := by
+  have hki : Integrable k :=
+    hk.isTest.contDiff.continuous.integrable_of_hasCompactSupport hk.isTest.hasCompactSupport
+  set F : Cn m → ℝ → ℝ := fun ζ θ ↦ k ζ * u (z + cexp (θ * I) • ζ) with hF
+  have hFi : Integrable (Function.uncurry F)
+      (volume.prod (volume.restrict (Ioc 0 (2 * π)))) := by
+    have hp : Measurable fun q : Cn m × ℝ ↦ z + cexp (q.2 * I) • q.1 :=
+      (by fun_prop : Continuous fun q : Cn m × ℝ ↦ z + cexp (q.2 * I) • q.1).measurable
+    refine hu.integrable_cutoff_mul_comp hk hp (a := ‖z‖) fun q ↦ (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_exp_ofReal_mul_I, one_mul, add_comm]
+  have h2 : ∫ ζ, k ζ * u z ≤ ∫ ζ, (2 * π)⁻¹ * ∫ θ in Ioc 0 (2 * π), F ζ θ := by
+    refine integral_mono (hki.mul_const _) (hFi.integral_prod_left.const_mul _) fun ζ ↦ ?_
+    have h3 := mul_le_mul_of_nonneg_left (hu.submean z ζ) (hk.mem_Icc ζ).1
+    rw [intervalIntegral.integral_of_le Real.two_pi_pos.le] at h3
+    refine h3.trans_eq ?_
+    simp only [hF, integral_const_mul]
+    ring
+  rw [integral_const_mul, integral_integral_swap hFi, integral_mul_const] at h2
+  have h3 : ∀ θ : ℝ, ∫ ζ, F ζ θ = ∫ ζ, k ζ * u (z + ζ) := by
+    intro θ
+    have hc := norm_exp_ofReal_mul_I θ
+    rw [← integral_comp_smul_of_norm_eq_one hc fun ζ ↦ k ζ * u (z + ζ)]
+    refine integral_congr_ae (Eventually.of_forall fun ζ ↦ ?_)
+    simp only [hF, hk.circled _ hc]
+  simpa only [h3, setIntegral_const, Real.volume_real_Ioc_of_le Real.two_pi_pos.le, sub_zero,
+    smul_eq_mul, inv_mul_cancel_left₀ Real.two_pi_pos.ne'] using h2
+
 /-- **Smoothing**: a function of the Lelong class is below smooth functions with nonnegative Levi
 form, which are at most the supremum of the function on a ball of small radius. -/
 theorem IsLelong.exists_smoothing {u : Cn m → ℝ} (hu : IsLelong u) {τ : ℝ} (hτ : 0 < τ) :
@@ -189,141 +271,44 @@ theorem IsLelong.exists_smoothing {u : Cn m → ℝ} (hu : IsLelong u) {τ : ℝ
       ∀ (z : Cn m) (B : ℝ), (∀ y ∈ closedBall z τ, u y ≤ B) → w z ≤ B := by
   obtain ⟨k, hk⟩ := exists_isCutoff m (half_pos hτ) (half_lt_self hτ)
   have hkI := hk.integral_pos (half_pos hτ)
-  set J : ℝ := ∫ ζ, k ζ
   have hkc : Continuous k := hk.isTest.contDiff.continuous
   have hki : Integrable k := hkc.integrable_of_hasCompactSupport hk.isTest.hasCompactSupport
-  have hk0 : ∀ ζ, 0 ≤ k ζ := fun ζ ↦ (hk.mem_Icc ζ).1
-  have hksupp : ∀ ζ, k ζ ≠ 0 → ‖ζ‖ ≤ τ := fun ζ h ↦ by
-    have := hk.isTest.tsupport_subset (subset_tsupport k h)
-    exact (mem_ball_zero_iff.1 this).le
-  have hum : Measurable u := hu.upperSemicontinuous.measurable
-  have hloc : LocallyIntegrable u := by
-    intro x
-    obtain ⟨B, hB⟩ := hu.exists_abs_le (‖x‖ + 1)
-    refine ⟨closedBall x 1, closedBall_mem_nhds x one_pos, ?_⟩
-    refine IntegrableOn.of_bound measure_closedBall_lt_top hum.aestronglyMeasurable B
-      (ae_restrict_of_forall_mem measurableSet_closedBall fun y hy ↦ ?_)
-    refine hB y ?_
-    rw [mem_closedBall, dist_eq_norm] at hy
-    have := norm_le_norm_add_norm_sub' y x
-    linarith
-  -- integrability of the translates, jointly in the angle
-  have hbound : ∀ (z : Cn m) (p : Cn m × ℝ → Cn m), Measurable p → (∀ q, ‖p q‖ ≤ ‖q.1‖ + ‖z‖) →
-      Integrable (fun q : Cn m × ℝ ↦ k q.1 * u (p q))
-        (volume.prod (volume.restrict (Ioc 0 (2 * π)))) := by
-    intro z p hp hpn
-    obtain ⟨B, hB⟩ := hu.exists_abs_le (τ + ‖z‖)
-    have hdom : Integrable (fun q : Cn m × ℝ ↦ k q.1 * B)
-        (volume.prod (volume.restrict (Ioc 0 (2 * π)))) :=
-      hki.mul_prod (integrable_const B)
-    refine hdom.mono' ((hkc.measurable.comp measurable_fst).mul
-      (hum.comp hp)).aestronglyMeasurable (Eventually.of_forall fun q ↦ ?_)
-    rw [norm_mul, Real.norm_of_nonneg (hk0 _), Real.norm_eq_abs]
-    rcases eq_or_ne (k q.1) 0 with h | h
-    · simp [h]
-    refine mul_le_mul_of_nonneg_left (hB _ ?_) (hk0 _)
-    exact (hpn q).trans (add_le_add (hksupp _ h) le_rfl)
-  have hint : ∀ z : Cn m, Integrable fun ζ ↦ k ζ * u (z + ζ) := by
-    intro z
-    have h1 : LocallyIntegrable fun ζ ↦ u (z + ζ) := by
-      intro x
-      obtain ⟨B, hB⟩ := hu.exists_abs_le (‖z‖ + ‖x‖ + 1)
-      refine ⟨closedBall x 1, closedBall_mem_nhds x one_pos, ?_⟩
-      refine IntegrableOn.of_bound measure_closedBall_lt_top
-        (hum.comp (measurable_const_add z)).aestronglyMeasurable B
-        (ae_restrict_of_forall_mem measurableSet_closedBall fun y hy ↦ hB _ ?_)
-      rw [mem_closedBall, dist_eq_norm] at hy
-      have := norm_le_norm_add_norm_sub' y x
-      have := norm_add_le z y
-      linarith
-    exact h1.integrable_smul_left_of_hasCompactSupport hkc hk.isTest.hasCompactSupport
-  set w : Cn m → ℝ := fun z ↦ J⁻¹ * ∫ ζ, k ζ * u (z + ζ) with hw
+  have hloc : LocallyIntegrable u := by simpa using hu.locallyIntegrable_comp_add 0
+  have hint : ∀ z : Cn m, Integrable fun ζ ↦ k ζ * u (z + ζ) := fun z ↦
+    (hu.locallyIntegrable_comp_add z).integrable_smul_left_of_hasCompactSupport hkc
+      hk.isTest.hasCompactSupport
+  set w : Cn m → ℝ := fun z ↦ (∫ ζ, k ζ)⁻¹ * ∫ ζ, k ζ * u (z + ζ) with hw
   have hwc : ContDiff ℝ ∞ w := by
     have h1 : ContDiff ℝ ∞ (convolution k u (ContinuousLinearMap.lsmul ℝ ℝ) volume) :=
       hk.isTest.hasCompactSupport.contDiff_convolution_left _ hk.isTest.contDiff hloc
-    have h2 : w = fun z ↦ J⁻¹ * convolution k u (ContinuousLinearMap.lsmul ℝ ℝ) volume z := by
+    have h2 : w = fun z ↦
+        (∫ ζ, k ζ)⁻¹ * convolution k u (ContinuousLinearMap.lsmul ℝ ℝ) volume z := by
       funext z
       have h3 : ∫ ζ, k ζ * u (z + ζ) = ∫ t, k t * u (z - t) := by
         rw [← integral_neg_eq_self (fun t ↦ k t * u (z - t))]
         refine integral_congr_ae (Eventually.of_forall fun ζ ↦ ?_)
-        have := hk.circled (-1) (by simp) ζ
+        have := hk.circled (-1) (by rw [norm_neg, norm_one]) ζ
         rw [neg_one_smul] at this
         simp only [this, sub_neg_eq_add]
       simp only [hw, convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul, h3]
     rw [h2]
     exact contDiff_const.mul h1
-  have havg : ∀ (g : ℝ → ℝ), ∫ θ in (0 : ℝ)..2 * π, g θ = ∫ θ in Ioc 0 (2 * π), g θ :=
-    fun g ↦ intervalIntegral.integral_of_le Real.two_pi_pos.le
   have hwsub : ∀ z v : Cn m,
       w z ≤ (2 * π)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, w (z + cexp (θ * I) • v) := by
     intro z v
-    set F : Cn m → ℝ → ℝ := fun ζ θ ↦ k ζ * u (z + cexp (θ * I) • v + ζ) with hF
-    have hFi : Integrable (Function.uncurry F)
-        (volume.prod (volume.restrict (Ioc 0 (2 * π)))) := by
-      obtain ⟨B, hB⟩ := hu.exists_abs_le (‖z‖ + ‖v‖ + τ)
-      have hdom : Integrable (fun q : Cn m × ℝ ↦ k q.1 * B)
-          (volume.prod (volume.restrict (Ioc 0 (2 * π)))) :=
-        hki.mul_prod (integrable_const B)
-      have hp : Measurable fun q : Cn m × ℝ ↦ z + cexp (q.2 * I) • v + q.1 :=
-        (by fun_prop : Continuous fun q : Cn m × ℝ ↦ z + cexp (q.2 * I) • v + q.1).measurable
-      refine hdom.mono' ((hkc.measurable.comp measurable_fst).mul
-        (hum.comp hp)).aestronglyMeasurable (Eventually.of_forall fun q ↦ ?_)
-      change ‖k q.1 * u (z + cexp (q.2 * I) • v + q.1)‖ ≤ k q.1 * B
-      rw [norm_mul, Real.norm_of_nonneg (hk0 _), Real.norm_eq_abs]
-      rcases eq_or_ne (k q.1) 0 with h | h
-      · simp [h]
-      refine mul_le_mul_of_nonneg_left (hB _ ?_) (hk0 _)
-      refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans ?_) (hksupp _ h))
-      rw [norm_smul, norm_exp_ofReal_mul_I, one_mul]
-    have h2 : ∫ ζ, k ζ * u (z + ζ) ≤ ∫ ζ, (2 * π)⁻¹ * ∫ θ in Ioc 0 (2 * π), F ζ θ := by
-      refine integral_mono (hint z) (hFi.integral_prod_left.const_mul _) fun ζ ↦ ?_
-      have h3 := mul_le_mul_of_nonneg_left (hu.submean (z + ζ) v) (hk0 ζ)
-      rw [havg] at h3
-      refine h3.trans_eq ?_
-      simp only [hF, integral_const_mul, add_right_comm z ζ]
-      ring
-    rw [integral_const_mul, integral_integral_swap hFi] at h2
-    have h4 : (fun θ : ℝ ↦ w (z + cexp (θ * I) • v)) = fun θ ↦ J⁻¹ * ∫ ζ, F ζ θ := rfl
-    rw [havg, h4, integral_const_mul, mul_left_comm]
-    exact mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 hkI.le)
+    simp only [hw]
+    rw [intervalIntegral.integral_const_mul, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (hu.submean_integral_cutoff hk hint z v)
+      (inv_nonneg.2 hkI.le)
   refine ⟨w, hwc, fun z v ↦ levi_nonneg_of_submean (hwc.of_le (by norm_cast)) hwsub z v,
-    fun z ↦ ?_, fun z B hB ↦ ?_⟩
-  · set F : Cn m → ℝ → ℝ := fun ζ θ ↦ k ζ * u (z + cexp (θ * I) • ζ) with hF
-    have hFi : Integrable (Function.uncurry F)
-        (volume.prod (volume.restrict (Ioc 0 (2 * π)))) := by
-      have hp : Measurable fun q : Cn m × ℝ ↦ z + cexp (q.2 * I) • q.1 :=
-        (by fun_prop : Continuous fun q : Cn m × ℝ ↦ z + cexp (q.2 * I) • q.1).measurable
-      refine hbound z _ hp fun q ↦ (norm_add_le _ _).trans ?_
-      rw [norm_smul, norm_exp_ofReal_mul_I, one_mul, add_comm]
-    have h2 : ∫ ζ, k ζ * u z ≤ ∫ ζ, (2 * π)⁻¹ * ∫ θ in Ioc 0 (2 * π), F ζ θ := by
-      refine integral_mono (hki.mul_const _) (hFi.integral_prod_left.const_mul _) fun ζ ↦ ?_
-      have h3 := mul_le_mul_of_nonneg_left (hu.submean z ζ) (hk0 ζ)
-      rw [havg] at h3
-      refine h3.trans_eq ?_
-      simp only [hF, integral_const_mul]
-      ring
-    rw [integral_const_mul, integral_integral_swap hFi, integral_mul_const] at h2
-    have h3 : ∀ θ : ℝ, ∫ ζ, F ζ θ = ∫ ζ, k ζ * u (z + ζ) := by
-      intro θ
-      have hc := norm_exp_ofReal_mul_I θ
-      rw [← integral_comp_smul_circle hc fun ζ ↦ k ζ * u (z + ζ)]
-      refine integral_congr_ae (Eventually.of_forall fun ζ ↦ ?_)
-      simp only [hF, hk.circled _ hc]
-    simp only [h3, setIntegral_const, Real.volume_real_Ioc_of_le Real.two_pi_pos.le, sub_zero,
-      smul_eq_mul, inv_mul_cancel_left₀ Real.two_pi_pos.ne'] at h2
-    simp only [hw]
-    rw [le_inv_mul_iff₀ hkI]
-    exact h2
-  · have h1 : ∫ ζ, k ζ * u (z + ζ) ≤ ∫ ζ, k ζ * B := by
-      refine integral_mono (hint z) (hki.mul_const _) fun ζ ↦ ?_
-      rcases eq_or_ne (k ζ) 0 with h | h
-      · simp [h]
-      refine mul_le_mul_of_nonneg_left (hB _ ?_) (hk0 _)
-      rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left]
-      exact hksupp ζ h
-    rw [integral_mul_const] at h1
-    simp only [hw]
-    rw [inv_mul_le_iff₀ hkI]
-    exact h1
+    fun z ↦ (le_inv_mul_iff₀ hkI).2 (hu.mul_integral_cutoff_le hk z), fun z B hB ↦ ?_⟩
+  refine (inv_mul_le_iff₀ hkI).2 ?_
+  rw [← integral_mul_const]
+  refine integral_mono (hint z) (hki.mul_const _) fun ζ ↦ ?_
+  rcases eq_or_ne (k ζ) 0 with h | h
+  · simp [h]
+  refine mul_le_mul_of_nonneg_left (hB _ ?_) (hk.mem_Icc _).1
+  rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left]
+  exact (mem_ball_zero_iff.1 (hk.isTest.tsupport_subset (subset_tsupport k h))).le
 
 end RealSampling

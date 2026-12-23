@@ -15,7 +15,10 @@ public import TauCeti.Analysis.Analytic.Complexification.Basic
 
 A compact submanifold is, near each of its points and in a cube of fixed size, the graph of a
 function over an `n`-dimensional plane; if it is algebraic the parametrization is holomorphic in a
-polydisc of fixed size. See `blueprint/M07_Geometry.md`.
+polydisc of fixed size. The charts are obtained from the inverse function theorem for the
+projection on the tangent plane; analyticity comes from the polynomial relations satisfied by the
+coordinates. They are the local coordinates used by M. Berman and J. Ortega-Cerdà (MR3805019). See
+`blueprint/M07_Geometry.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -74,6 +77,12 @@ theorem norm_le_succ_mul {𝕜 : Type*} [RCLike 𝕜] {k : ℕ} {u : EuclideanSp
           nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
   exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) h1
 
+/-- The inclusion of `ℝⁿ` in `ℂⁿ` preserves the norm. -/
+theorem norm_toCn (x : Rn n) : ‖toCn x‖ = ‖x‖ := by
+  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
+  exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by rw [show toCn x i = (x i : ℂ) from rfl,
+    Complex.norm_real])
+
 /-- The parameter of a point of `M` close to the centre of a chart is its projection, and it lies
 in the cube. -/
 theorem IsGraphChart.proj_mem_cube {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n} {g : Rn n → Rn m}
@@ -86,7 +95,7 @@ theorem IsGraphChart.proj_mem_cube {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn 
     calc ‖u‖ = ‖P (g u - a)‖ := by rw [h.proj u hu]
       _ ≤ 1 * ‖g u - a‖ := P.le_of_opNorm_le h.norm_le _
       _ ≤ r := by rwa [one_mul, ← dist_eq_norm]
-  exact (norm_apply_le_norm_euclidean u i).trans h1
+  exact (PiLp.norm_apply_le u i).trans h1
 
 private theorem IsGraphChart.mono {a : Rn m} {ρ ρ' : ℝ} {P : Rn m →L[ℝ] Rn n} {g : Rn n → Rn m}
     (h : IsGraphChart M a ρ P g) (hρ : ρ' ≤ ρ) : IsGraphChart M a ρ' P g := by
@@ -118,18 +127,14 @@ private structure IsGerm (M : Set (Rn m)) (a : Rn m) (σ : ℝ) (P : Rn m →L[�
   eq_of : ∀ y ∈ M, dist y a ≤ σ → g (P (y - a)) = y
   norm_fderiv_zero : ∀ w, ‖fderiv ℝ g 0 w‖ = ‖w‖
 
-private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a ∈ M) :
-    ∃ σ > 0, ∃ (P : Rn m →L[ℝ] Rn n) (g : Rn n → Rn m), IsGerm M a σ P g := by
-  obtain ⟨U, V, γ, h, hUo, haU, hVo, hγ, hinj, himg, hcont, hinv⟩ := hs a ha
-  have haMU : a ∈ M ∩ U := ⟨ha, haU⟩
-  rw [← himg] at haMU
-  obtain ⟨u₀, hu₀, hγu₀⟩ := haMU
-  have hha : h a = u₀ := by rw [← hγu₀, hinv u₀ hu₀]
-  set A : Rn n →L[ℝ] Rn m := fderiv ℝ γ u₀
+/-- For an injective linear map `A : ℝⁿ → ℝᵐ` there is a contraction `ℝᵐ → ℝⁿ` that is
+isometric on the range of `A`: the orthogonal projection on the range. -/
+private theorem exists_contraction_norm_comp_eq {A : Rn n →L[ℝ] Rn m} (hA : Function.Injective A) :
+    ∃ P : Rn m →L[ℝ] Rn n, ‖P‖ ≤ 1 ∧ ∀ v, ‖P (A v)‖ = ‖A v‖ := by
   set T : Submodule ℝ (Rn m) := LinearMap.range (A : Rn n →ₗ[ℝ] Rn m) with hT
   have hrank : Module.finrank ℝ T = n := by
-    rw [hT, LinearMap.finrank_range_of_inj (f := (A : Rn n →ₗ[ℝ] Rn m)) (hinj u₀ hu₀)]
-    simp
+    rw [hT, LinearMap.finrank_range_of_inj (f := (A : Rn n →ₗ[ℝ] Rn m)) hA]
+    exact finrank_euclideanSpace_fin
   let e : Rn n ≃ₗᵢ[ℝ] T := ((stdOrthonormalBasis ℝ T).reindex (finCongr hrank)).repr.symm
   let P : Rn m →L[ℝ] Rn n :=
     (e.symm.toContinuousLinearEquiv : T →L[ℝ] Rn n).comp T.orthogonalProjectionOnto
@@ -137,12 +142,27 @@ private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a �
     change ‖e.symm (T.orthogonalProjectionOnto x)‖ ≤ ‖x‖
     rw [e.symm.norm_map]
     exact T.norm_orthogonalProjectionOnto_apply_le x
-  have hP1 : ‖P‖ ≤ 1 := P.opNorm_le_bound zero_le_one fun x ↦ by simpa using hPn x
+  have hP1 : ‖P‖ ≤ 1 := P.opNorm_le_bound zero_le_one fun x ↦ by
+    rw [one_mul]
+    exact hPn x
   have hPA : ∀ v, ‖P (A v)‖ = ‖A v‖ := fun v ↦ by
     change ‖e.symm (T.orthogonalProjectionOnto (A v))‖ = ‖A v‖
     have hv : A v ∈ T := ⟨v, rfl⟩
     rw [e.symm.norm_map, T.orthogonalProjectionOnto_mem_subspace_eq_self ⟨A v, hv⟩]
     rfl
+  exact ⟨P, hP1, hPA⟩
+
+/-- The reparametrization of a smooth immersion `γ` by the projection `P` on its tangent plane at
+`u₀`: the local inverse of `P ∘ (γ - a)` gives a smooth function `g` on an open set around `0`. -/
+private theorem exists_graph_reparametrization {V : Set (Rn n)} {γ : Rn n → Rn m} (hVo : IsOpen V)
+    (hγ : ContDiffOn ℝ ∞ γ V) {u₀ : Rn n} (hu₀ : u₀ ∈ V) {a : Rn m} (hγu₀ : γ u₀ = a)
+    (hinj : Function.Injective (fderiv ℝ γ u₀)) {P : Rn m →L[ℝ] Rn n}
+    (hPA : ∀ v, ‖P (fderiv ℝ γ u₀ v)‖ = ‖fderiv ℝ γ u₀ v‖) :
+    ∃ Φ : OpenPartialHomeomorph (Rn n) (Rn n), u₀ ∈ Φ.source ∧ (∀ u, Φ u = P (γ u - a)) ∧
+      ∃ W : Set (Rn n), IsOpen W ∧ 0 ∈ W ∧ ContDiffOn ℝ ∞ (γ ∘ Φ.symm) W ∧
+        (∀ w ∈ W, Φ.symm w ∈ V) ∧ (∀ w ∈ W, P (γ (Φ.symm w) - a) = w) ∧ Φ.symm 0 = u₀ ∧
+        ∀ w, ‖fderiv ℝ (γ ∘ Φ.symm) 0 w‖ = ‖w‖ := by
+  set A : Rn n →L[ℝ] Rn m := fderiv ℝ γ u₀
   set f : Rn n → Rn n := fun u ↦ P (γ u - a) with hf
   have hfV : ContDiffOn ℝ ∞ f V := P.contDiff.comp_contDiffOn (hγ.sub contDiffOn_const)
   have hγd : ∀ u ∈ V, HasFDerivAt γ (fderiv ℝ γ u) u := fun u hu ↦
@@ -155,7 +175,7 @@ private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a �
     have h1 : A v = 0 := by
       rw [← norm_eq_zero, ← hPA]
       exact norm_eq_zero.2 hv
-    exact (injective_iff_map_eq_zero A).1 (hinj u₀ hu₀) v h1
+    exact (injective_iff_map_eq_zero A).1 hinj v h1
   let B' : Rn n ≃L[ℝ] Rn n :=
     (LinearEquiv.ofInjectiveEndo (B : Rn n →ₗ[ℝ] Rn n) hBinj).toContinuousLinearEquiv
   have hB' : (B' : Rn n →L[ℝ] Rn n) = B := by ext v; rfl
@@ -180,7 +200,7 @@ private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a �
   set W₀ : Set (Rn n) := Φ.target ∩ Φ.symm ⁻¹' S
   have hW₀o : IsOpen W₀ := Φ.isOpen_inter_preimage_symm hSo
   have h0W : (0 : Rn n) ∈ W₀ := ⟨h0t, by rw [mem_preimage, hΦ0]; exact hu₀S⟩
-  set g : Rn n → Rn m := γ ∘ Φ.symm with hg
+  set g : Rn n → Rn m := γ ∘ Φ.symm
   have hgW : ContDiffOn ℝ ∞ g W₀ := by
     intro w hw
     have hwV : Φ.symm w ∈ V := hw.2.1
@@ -194,7 +214,6 @@ private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a �
   have hfg : ∀ w ∈ W₀, P (g w - a) = w := fun w hw ↦ by
     have := Φ.right_inv hw.1
     rwa [hΦf] at this
-  have hg0 : g 0 = a := by simp [hg, hΦ0, hγu₀]
   have hgd : HasFDerivAt g (fderiv ℝ g 0) 0 :=
     ((hgW.contDiffAt (hW₀o.mem_nhds h0W)).differentiableAt (by simp)).hasFDerivAt
   have hΦsd : HasFDerivAt Φ.symm (fderiv ℝ Φ.symm 0) 0 := by
@@ -218,6 +237,20 @@ private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a �
     have h7 : fderiv ℝ g 0 w = A (fderiv ℝ Φ.symm 0 w) := by
       rw [hgd.unique h1]; rfl
     rw [h7, ← hPA, ← h7, h6]
+  refine ⟨Φ, hΦs, fun u ↦ congrFun hΦf u, W₀, hW₀o, h0W, hgW, fun w hw ↦ hw.2.1, hfg, hΦ0, hDg⟩
+
+private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a ∈ M) :
+    ∃ σ > 0, ∃ (P : Rn m →L[ℝ] Rn n) (g : Rn n → Rn m), IsGerm M a σ P g := by
+  obtain ⟨U, V, γ, h, hUo, haU, hVo, hγ, hinj, himg, hcont, hinv⟩ := hs a ha
+  have haMU : a ∈ M ∩ U := ⟨ha, haU⟩
+  rw [← himg] at haMU
+  obtain ⟨u₀, hu₀, hγu₀⟩ := haMU
+  have hha : h a = u₀ := by rw [← hγu₀, hinv u₀ hu₀]
+  obtain ⟨P, hP1, hPA⟩ := exists_contraction_norm_comp_eq (hinj u₀ hu₀)
+  obtain ⟨Φ, hΦs, hΦ, W₀, hW₀o, h0W, hgW, hWV, hfg, hΦ0, hDg⟩ :=
+    exists_graph_reparametrization hVo hγ hu₀ hγu₀ (hinj u₀ hu₀) hPA
+  set g : Rn n → Rn m := γ ∘ Φ.symm with hg
+  have hg0 : g 0 = a := by rw [hg, Function.comp_apply, hΦ0, hγu₀]
   have h2 : ∀ᶠ w in 𝓝 (0 : Rn n), ‖fderiv ℝ g w‖ < 2 := by
     have hc : ContinuousAt (fderiv ℝ g) 0 :=
       (hgW.continuousOn_fderiv_of_isOpen hW₀o (by simp)).continuousAt (hW₀o.mem_nhds h0W)
@@ -244,7 +277,7 @@ private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a �
       (fun x hx ↦ (hgW.contDiffAt (hW₀o.mem_nhds (hW x hx))).differentiableAt (by simp))
       (fun x hx ↦ (hball (hsub hx)).2.le) hv hu
     rwa [dist_eq_norm, dist_eq_norm]
-  · have : Φ.symm u ∈ V := (hW u hu).2.1
+  · have : Φ.symm u ∈ V := hWV u (hW u hu)
     have h1 : g u ∈ γ '' V := ⟨_, this, rfl⟩
     rw [himg] at h1
     exact h1.1
@@ -255,7 +288,7 @@ private theorem exists_germ (hs : IsSmoothSubmanifold n M) {a : Rn m} (ha : a �
     obtain ⟨v, hv, hvy⟩ := hyMU
     have hhy : h y = v := by rw [← hvy, hinv v hv]
     rw [hhy] at h4
-    have h5 : P (y - a) = Φ v := by rw [hΦf, hf, ← hvy]
+    have h5 : P (y - a) = Φ v := by rw [hΦ, ← hvy]
     rw [h5, hg, Function.comp_apply, Φ.left_inv h4.1, hvy]
 
 /-- The chart at a point near the centre of a germ, obtained by a translation of the parameter. -/
@@ -293,7 +326,7 @@ private theorem IsGerm.isGraphChart {a : Rn m} {σ : ℝ} (hσ : 0 < σ) {P : Rn
     have h1 : P (y - a') = P (y - a) - u' := by
       rw [hu', ← map_sub, sub_sub_sub_cancel_right]
     refine ⟨P (y - a'), fun i ↦ ?_, ?_⟩
-    · refine (norm_apply_le_norm_euclidean (P (y - a')) i).trans ?_
+    · refine (PiLp.norm_apply_le (P (y - a')) i).trans ?_
       calc ‖P (y - a')‖ ≤ 1 * ‖y - a'‖ := P.le_of_opNorm_le h.norm_le _
         _ ≤ ρ := by rwa [one_mul, ← dist_eq_norm]
     · rw [h1, add_sub_cancel]
@@ -323,6 +356,8 @@ private theorem exists_uniform_radius (hM : IsCompact M) (Q : ℝ → Rn m → P
   obtain ⟨ρ, h0, h1, h⟩ := this
   exact ⟨ρ, h0, h1, fun a ha ↦ h a ha ha⟩
 
+/-- A compact submanifold has at each of its points a chart as a graph, over cubes of a fixed size
+`ρ ≤ 1`. -/
 theorem exists_graphChart (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) :
     ∃ ρ : ℝ, 0 < ρ ∧ ρ ≤ 1 ∧ ∀ a ∈ M, ∃ (P : Rn m →L[ℝ] Rn n) (g : Rn n → Rn m),
       IsGraphChart M a ρ P g := by
@@ -419,13 +454,13 @@ private theorem IsGerm.exists_extension {a : Rn m} {σ : ℝ} (hσ : 0 < σ) {P 
   have hGa : ∀ z : Cn n, ‖z‖ < r → AnalyticAt ℂ G z := fun z hz ↦ by
     have h1 : ec z ∈ ball (0 : Fin n → ℂ) r := by
       rw [mem_ball_zero_iff, pi_norm_lt_iff hr]
-      exact fun i ↦ (norm_apply_le_norm_euclidean z i).trans_lt hz
+      exact fun i ↦ (PiLp.norm_apply_le z i).trans_lt hz
     refine (ContinuousLinearMap.analyticAt (fc.symm : (Fin m → ℂ) →L[ℂ] Cn m) _).comp ?_
     exact (hF _ h1).comp (ContinuousLinearMap.analyticAt (ec : Cn n →L[ℂ] Fin n → ℂ) z)
   have hGr : ∀ u : Rn n, ‖u‖ < r → G (toCn u) = toCn (g u) := fun u hu ↦ by
     have h1 : er u ∈ ball (0 : Fin n → ℝ) r := by
       rw [mem_ball_zero_iff, pi_norm_lt_iff hr]
-      exact fun i ↦ (norm_apply_le_norm_euclidean u i).trans_lt hu
+      exact fun i ↦ (PiLp.norm_apply_le u i).trans_lt hu
     have h2 := hFf _ h1
     have h3 : ec (toCn u) = fun i ↦ ((er u) i : ℂ) := rfl
     change fc.symm (F (ec (toCn u))) = toCn (g u)
@@ -471,6 +506,8 @@ private theorem IsGerm.exists_extension {a : Rn m} {σ : ℝ} (hσ : 0 < σ) {P 
     (fun x hx ↦ (hball (closedBall_subset_closedBall (min_le_right _ _) hx)).le) hw hz
   rwa [dist_eq_norm, dist_eq_norm]
 
+/-- A compact submanifold that lies in an algebraic set of the same dimension has at each of its
+points a chart with a holomorphic extension to a polydisc of a fixed radius `ρ ≤ 1`. -/
 theorem exists_complexChart (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) :
     ∃ ρ : ℝ, 0 < ρ ∧ ρ ≤ 1 ∧ ∀ a ∈ M, ∃ (P : Rn m →L[ℝ] Rn n) (g : Rn n → Rn m) (G : Cn n → Cn m),
@@ -493,12 +530,10 @@ theorem exists_complexChart (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
   set ρ := τ / (4 * (n + 1)) with hρ
   have hρ0 : 0 ≤ ρ := by positivity
   have hρτ : (n + 1) * ρ = τ / 4 := by rw [hρ]; field_simp
-  have hnorm : ‖toCn u'‖ = ‖u'‖ := by
-    simp [EuclideanSpace.norm_eq, toCn]
   have hmem : ∀ z ∈ polydisc n ρ, toCn u' + z ∈ closedBall (0 : Cn n) τ := fun z hz ↦ by
     have h1 : ‖z‖ ≤ τ / 4 := hρτ ▸ norm_le_succ_mul hρ0 hz
     rw [mem_closedBall_zero_iff]
-    linarith [norm_add_le (toCn u') z]
+    linarith [norm_add_le (toCn u') z, norm_toCn u']
   have hmemr : ∀ u ∈ cube n ρ, u' + u ∈ closedBall (0 : Rn n) τ := fun u hu ↦ by
     have h1 : ‖u‖ ≤ τ / 4 := hρτ ▸ norm_le_succ_mul hρ0 hu
     rw [mem_closedBall_zero_iff]
@@ -723,6 +758,7 @@ theorem IsGraphChart.norm_fderiv_le {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn
         exact (fderiv ℝ g u).le_of_opNorm_le hD w
     _ = 2 * ‖tangentialGradient M p x‖ * ‖w‖ := by ring
 
+/-- The tangential gradient of a polynomial is continuous on a compact submanifold. -/
 theorem continuous_tangentialGradient (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (p : MvPolynomial (Fin m) ℝ) : Continuous (tangentialGradient M p) := by
   obtain ⟨ρ, hρ, -, hchart⟩ := exists_graphChart hM hs

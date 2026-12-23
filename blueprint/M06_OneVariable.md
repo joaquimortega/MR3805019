@@ -25,3 +25,8 @@ So `∫_{strip}|Q|^q≤C(√5/3)^{-q}∫_{|Re θ|<π/2,|Im θ|<2a/k}|T|^q≤(C^q
 `(1-cos Mθ)/(1-cosθ)=sin²(Mθ/2)/sin²(θ/2)`. `Q=((1-T_M)/((1-X)M²))^N`, `M=⌊k/N⌋+1`, degree `N(M-1)≤k` (`N=0`: `Q=1`). `Q(1)=1`: `T_M'(1)=M²`, or continuity as `θ→0`. `0≤D_M≤1`: `|sin Mα|≤M|sinα|`. For `|θ|≤π`: `|sin(θ/2)|≥|θ|/π`, `D_M≤(π/(M|θ|))²`, `M≥k/N`; so
 `D_M≤min(1,(πN/(k|θ|))²)≤C(1+k|θ|)^{-2}`.
 **`exists_peak`.** `Q(t)=Q_J(1-2t)`, `t=(1-cosθ)/2=sin²(θ/2)`, `θ∈[0,π]`, `√t=sin(θ/2)≤θ/2`, so `1+kθ≥1+k√t`. Lower bound: `sin x≥x-x³/6`, `sin(θ/2)≤θ/2` give `D_M(θ)≥1-M²θ²/12`; `M≤2k` and Bernoulli: `Q≥1-Nk²θ²/3≥1/2` for `kθ≤√(3/(2N))`; `θ≤π√t`: `c=√(3/(2N))/π` for `N≥1`, `c=1` for `N=0`. (`T_M'(1)=M²`: `Polynomial.Chebyshev.derivative_T_eval_one`.)
+
+## Implementation notes
+* Doubling and the tube estimate share `exists_polynomial_norm_sub_le` (in `Doubling`): the Taylor polynomial of degree `N` is within `M r^(N+1) / (1 - r)` of `f` on `|z| ≤ r`; `Tube` imports `Doubling`.
+* Cartan's identity (`norm_le_of_card_zeros_le`) is proved with Fubini on the two circles; the inner mean is Jensen's formula.
+* SIMPLIFICATION: in the change of variables of the tube estimate only `1/2 ≤ ‖cos θ‖ ≤ 3` is used; the truncation is at degree `A k` with `4E ≤ (5/4)^A`.

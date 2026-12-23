@@ -6,13 +6,16 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import AnalysisToolkit
+public import RealSampling.OneVariable.Doubling
 
 /-!
 # The tube estimate in one variable
 
 A function with exponential bounds in a disc is controlled in the strip `|Im z| < a / k` by its
-values on the real line. It replaces the theorems of Demailly and of Guillemin and Stenzel. See
-`blueprint/M06_OneVariable.md`.
+values on the real line. `f` is replaced by its Taylor polynomial, the strip is parametrized by
+`z = 3/4 sin θ`, and Bernstein's inequality for trigonometric polynomials is applied. It replaces
+the theorems of Demailly and of Guillemin and Stenzel used by M. Berman and J. Ortega-Cerdà
+(MR3805019). See `blueprint/M06_OneVariable.md`.
 
 ## Implementation notes
 
@@ -135,54 +138,6 @@ theorem integral_norm_trigPoly_rpow_le {N : ℕ} {P : Polynomial ℂ} (hP : P.na
     rw [neg_neg] at h2
     simpa using h2
   rwa [h1, h3, abs_neg] at h
-
-/-- A holomorphic function with `‖f‖ ≤ M` in the unit disc is close to its Taylor polynomial in the
-disc of radius `4 / 5`. -/
-private lemma exists_taylor_approx {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (closedBall 0 1)) {M : ℝ}
-    (hM : ∀ z ∈ closedBall (0 : ℂ) 1, ‖f z‖ ≤ M) (N : ℕ) :
-    ∃ Q : Polynomial ℂ, Q.natDegree ≤ N ∧
-      ∀ z : ℂ, ‖z‖ ≤ 4 / 5 → ‖f z - Q.eval z‖ ≤ 4 * M * (4 / 5) ^ N := by
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (mem_closedBall_self zero_le_one))
-  set c : ℕ → ℂ := fun n ↦ (n.factorial : ℂ)⁻¹ * iteratedDeriv n f 0 with hc
-  set Q : Polynomial ℂ := ∑ n ∈ Finset.range (N + 1), Polynomial.C (c n) * Polynomial.X ^ n with hQ
-  refine ⟨Q, ?_, fun z hz ↦ ?_⟩
-  · refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun n hn ↦ ?_
-    exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans
-      (Nat.lt_succ_iff.1 (Finset.mem_range.1 hn))
-  have hdiff : DifferentiableOn ℂ f (closedBall 0 1) := hf.differentiableOn
-  have hcoeff : ∀ n, ‖c n‖ ≤ M := by
-    intro n
-    have h1 := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le (c := 0) (R := 1)
-      (C := M) n one_pos (hdiff.diffContOnCl_ball subset_rfl)
-      fun x hx ↦ hM x (sphere_subset_closedBall hx)
-    rw [one_pow, div_one] at h1
-    have h2 : (0 : ℝ) < n.factorial := by exact_mod_cast n.factorial_pos
-    rw [hc, norm_mul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ h2]
-    exact h1
-  have hzb : z ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 (by linarith)
-  have h1 := Complex.hasSum_taylorSeries_on_ball (c := 0) (r := 1) (f := f)
-    (hdiff.mono ball_subset_closedBall) hzb
-  have h2 : HasSum (fun n ↦ c n * z ^ n) (f z) := by
-    refine h1.congr_fun fun n ↦ ?_
-    rw [hc, sub_zero, smul_eq_mul, smul_eq_mul]
-    ring
-  have h3 := (hasSum_nat_add_iff' (N + 1)).2 h2
-  have h4 : Q.eval z = ∑ n ∈ Finset.range (N + 1), c n * z ^ n := by
-    rw [hQ, Polynomial.eval_finsetSum]
-    simp
-  rw [← h4] at h3
-  have h5 : HasSum (fun n : ℕ ↦ M * (4 / 5) ^ (N + 1) * (4 / 5) ^ n)
-      (M * (4 / 5) ^ (N + 1) * (1 - 4 / 5)⁻¹) :=
-    (hasSum_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-  have h6 : ‖f z - Q.eval z‖ ≤ M * (4 / 5) ^ (N + 1) * (1 - 4 / 5)⁻¹ := by
-    rw [← h3.tsum_eq]
-    refine tsum_of_norm_bounded h5 fun n ↦ ?_
-    rw [norm_mul, norm_pow, mul_assoc, ← pow_add, add_comm (N + 1)]
-    exact mul_le_mul (hcoeff _) (pow_le_pow_left₀ (norm_nonneg _) hz _)
-      (pow_nonneg (norm_nonneg _) _) hM0
-  refine h6.trans_eq ?_
-  rw [pow_succ]
-  ring
 
 /-- `Q (3/4 sin θ) cos θ` is a trigonometric polynomial. -/
 private lemma exists_trigPoly {Q : Polynomial ℂ} {N : ℕ} (hQ : Q.natDegree ≤ N) :
@@ -418,6 +373,106 @@ private lemma setIntegral_rectangle_le {G : ℂ → ℝ} {l b C : ℝ} (hl : 0 �
   refine (le_abs_self _).trans (h3.trans_eq ?_)
   ring
 
+/-- `sin` is injective on the strip `|Re θ| < π / 2`. -/
+private lemma injOn_sin_three_quarters {R : Set ℂ} (hR : ∀ θ ∈ R, |θ.re| < Real.pi / 2) :
+    InjOn (fun θ : ℂ ↦ 3 / 4 * Complex.sin θ) R := by
+  have hπ := Real.pi_pos
+  intro x hx y hy hxy
+  have h1 : Complex.sin x = Complex.sin y := mul_left_cancel₀ (by norm_num) hxy
+  have hx' := abs_lt.1 (hR x hx)
+  have hy' := abs_lt.1 (hR y hy)
+  obtain ⟨m, h | h⟩ := Complex.sin_eq_sin_iff.1 h1
+  · have h2 := congrArg Complex.re h
+    simp only [Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.intCast_re,
+      Complex.intCast_im, Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat,
+      Complex.im_ofNat, mul_zero, zero_mul, sub_zero, add_zero] at h2
+    have h3 : (-1 : ℝ) < m := by nlinarith
+    have h4 : (m : ℝ) < 1 := by nlinarith
+    have h5 : m = 0 := by
+      have h6 : -1 < m := by exact_mod_cast h3
+      have h7 : m < 1 := by exact_mod_cast h4
+      omega
+    rw [h5] at h
+    simpa using h.symm
+  · have h2 := congrArg Complex.re h
+    simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.mul_im,
+      Complex.intCast_re, Complex.intCast_im, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.re_ofNat, Complex.im_ofNat, Complex.one_re, Complex.one_im, Complex.add_im,
+      mul_zero, zero_mul, sub_zero, add_zero] at h2
+    have h3 : (-1 : ℝ) < 2 * m + 1 := by nlinarith
+    have h4 : (2 * m + 1 : ℝ) < 1 := by nlinarith
+    have h6 : -1 < 2 * m + 1 := by exact_mod_cast h3
+    have h7 : 2 * m + 1 < 1 := by exact_mod_cast h4
+    omega
+
+/-- The Jacobian of the change of variables `z = 3/4 sin θ` times `|Q z|^q` is controlled by the
+trigonometric polynomial `Q (3/4 sin θ) cos θ`, where `cos θ` does not vanish. -/
+private lemma normSq_mul_rpow_le {Q : Polynomial ℂ} {q : ℝ} (hq : 0 ≤ q) {θ : ℂ}
+    (him : |θ.im| ≤ 1) (hcos : √5 / 3 ≤ ‖Complex.cos θ‖) :
+    Complex.normSq (3 / 4 * Complex.cos θ) * ‖Q.eval (3 / 4 * Complex.sin θ)‖ ^ q ≤
+      6 * 2 ^ q * ‖Q.eval (3 / 4 * Complex.sin θ) * Complex.cos θ‖ ^ q := by
+  set T : ℂ → ℂ := fun θ ↦ Q.eval (3 / 4 * Complex.sin θ) * Complex.cos θ
+  set ψ : ℂ → ℂ := fun θ ↦ 3 / 4 * Complex.sin θ
+  change Complex.normSq (3 / 4 * Complex.cos θ) * ‖Q.eval (ψ θ)‖ ^ q ≤ 6 * 2 ^ q * ‖T θ‖ ^ q
+  have hcos1 : 1 / 2 ≤ ‖Complex.cos θ‖ := by
+    refine le_trans ?_ hcos
+    have : 2 ≤ √5 := (Real.le_sqrt (by norm_num) (by norm_num)).2 (by norm_num)
+    linarith
+  have hcos2 : ‖Complex.cos θ‖ ≤ 3 := by
+    have hexp : ∀ w : ℂ, |w.re| ≤ 1 → ‖Complex.exp w‖ ≤ 3 := by
+      intro w hw
+      rw [Complex.norm_exp]
+      refine (Real.exp_le_exp.2 ((le_abs_self _).trans hw)).trans ?_
+      exact Real.exp_one_lt_d9.le.trans (by norm_num)
+    have h1 := hexp (θ * Complex.I) (by simpa using him)
+    have h2 := hexp (-θ * Complex.I) (by simpa using him)
+    rw [Complex.cos, norm_div, RCLike.norm_ofNat]
+    linarith [norm_add_le (Complex.exp (θ * Complex.I)) (Complex.exp (-θ * Complex.I))]
+  have h1 : Complex.normSq (3 / 4 * Complex.cos θ) ≤ 6 := by
+    rw [Complex.normSq_eq_norm_sq, norm_mul, mul_pow]
+    have h2 : ‖Complex.cos θ‖ ^ 2 ≤ 3 ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hcos2 2
+    have h3 : ‖(3 / 4 : ℂ)‖ = 3 / 4 := by
+      rw [norm_div, RCLike.norm_ofNat, RCLike.norm_ofNat]
+    rw [h3]
+    linarith
+  have h4 : ‖Q.eval (ψ θ)‖ ≤ 2 * ‖T θ‖ := by
+    have h6 : ‖T θ‖ = ‖Q.eval (ψ θ)‖ * ‖Complex.cos θ‖ := norm_mul _ _
+    have h7 := mul_le_mul_of_nonneg_left hcos1 (norm_nonneg (Q.eval (ψ θ)))
+    linarith
+  calc Complex.normSq (3 / 4 * Complex.cos θ) * ‖Q.eval (ψ θ)‖ ^ q
+      ≤ 6 * (2 * ‖T θ‖) ^ q := by
+        gcongr
+    _ = 6 * 2 ^ q * ‖T θ‖ ^ q := by
+        rw [Real.mul_rpow zero_le_two (norm_nonneg _), mul_assoc]
+
+/-- The integrals of the trigonometric polynomial `Q (3/4 sin θ) cos θ` on the horizontal lines of
+a strip of width of order `1 / k`. -/
+private lemma integral_norm_sin_line_le {Q : Polynomial ℂ} {A k : ℕ} {a q y : ℝ} (ha : 0 < a)
+    (hk : 1 ≤ k) (hq : 1 ≤ q) (hQ : Q.natDegree ≤ A * k) (hy : |y| ≤ 2 * a / k) :
+    ∫ x in -Real.pi..Real.pi, ‖Q.eval (3 / 4 * Complex.sin (x + y * Complex.I)) *
+        Complex.cos (x + y * Complex.I)‖ ^ q ≤
+      Real.exp ((A + 1) * (2 * a)) ^ q *
+        (8 / 3 * ∫ t in (-(3 / 4) : ℝ)..(3 / 4), ‖Q.eval (t : ℂ)‖ ^ q) := by
+  have hq0 : 0 < q := one_pos.trans_le hq
+  have hπ := Real.pi_pos
+  set T : ℂ → ℂ := fun θ ↦ Q.eval (3 / 4 * Complex.sin θ) * Complex.cos θ
+  change ∫ x in -Real.pi..Real.pi, ‖T (x + y * Complex.I)‖ ^ q ≤ _
+  obtain ⟨P, hPdeg, hPT⟩ := exists_trigPoly hQ
+  have h1 := integral_norm_trigPoly_rpow_le hPdeg (T := T) hPT hq y
+  refine h1.trans (mul_le_mul ?_ (integral_norm_sin_le hq)
+    (intervalIntegral.integral_nonneg (by linarith) fun t _ ↦
+      Real.rpow_nonneg (norm_nonneg _) _) (Real.rpow_nonneg (Real.exp_pos _).le _))
+  rw [← Real.exp_mul, Real.exp_le_exp]
+  have h2 : ((A * k + 1 : ℕ) : ℝ) * |y| ≤ (A + 1) * (2 * a) := by
+    have h3 : ((A * k + 1 : ℕ) : ℝ) ≤ (A + 1) * k := by
+      have : A * k + 1 ≤ (A + 1) * k := by rw [add_mul, one_mul]; omega
+      exact_mod_cast this
+    calc ((A * k + 1 : ℕ) : ℝ) * |y| ≤ (A + 1) * k * (2 * a / k) :=
+          mul_le_mul h3 hy (abs_nonneg _) (by positivity)
+      _ = (A + 1) * (2 * a) := by field_simp
+  calc q * ((A * k + 1 : ℕ) : ℝ) * |y| = ((A * k + 1 : ℕ) : ℝ) * |y| * q := by ring
+    _ ≤ (A + 1) * (2 * a) * q := mul_le_mul_of_nonneg_right h2 hq0.le
+
 /-- The integral over the strip of a polynomial, in terms of its integral on the interval. -/
 private lemma setIntegral_strip_polynomial_le {Q : Polynomial ℂ} {A k : ℕ} {a q : ℝ} (ha : 0 < a)
     (hk : 1 ≤ k) (hq : 1 ≤ q) (hQ : Q.natDegree ≤ A * k) :
@@ -430,8 +485,8 @@ private lemma setIntegral_strip_polynomial_le {Q : Polynomial ℂ} {A k : ℕ} {
   set X : ℝ := ∫ t in (-(3 / 4) : ℝ)..(3 / 4), ‖Q.eval (t : ℂ)‖ ^ q
   have hX0 : 0 ≤ X := intervalIntegral.integral_nonneg (by norm_num) fun t _ ↦
     Real.rpow_nonneg (norm_nonneg _) _
-  set T : ℂ → ℂ := fun θ ↦ Q.eval (3 / 4 * Complex.sin θ) * Complex.cos θ with hT
-  set ψ : ℂ → ℂ := fun θ ↦ 3 / 4 * Complex.sin θ with hψ
+  set T : ℂ → ℂ := fun θ ↦ Q.eval (3 / 4 * Complex.sin θ) * Complex.cos θ
+  set ψ : ℂ → ℂ := fun θ ↦ 3 / 4 * Complex.sin θ
   set b₀ : ℝ := 2 * a / k with hb₀
   have hb₀0 : 0 < b₀ := by positivity
   set B : Set ℂ := {θ | θ.re ∈ Icc (-Real.pi) Real.pi ∧ θ.im ∈ Icc (-b₀) b₀}
@@ -464,34 +519,7 @@ private lemma setIntegral_strip_polynomial_le {Q : Polynomial ℂ} {A k : ℕ} {
     intro θ _
     exact (((Complex.hasDerivAt_sin θ).const_mul (3 / 4 : ℂ)).hasFDerivAt.restrictScalars
       ℝ).hasFDerivWithinAt
-  have hinj : InjOn ψ R := by
-    intro x hx y hy hxy
-    have h1 : Complex.sin x = Complex.sin y := mul_left_cancel₀ (by norm_num) hxy
-    have hx' := abs_lt.1 hx.1
-    have hy' := abs_lt.1 hy.1
-    obtain ⟨m, h | h⟩ := Complex.sin_eq_sin_iff.1 h1
-    · have h2 := congrArg Complex.re h
-      simp only [Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.intCast_re,
-        Complex.intCast_im, Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat,
-        Complex.im_ofNat, mul_zero, zero_mul, sub_zero, add_zero] at h2
-      have h3 : (-1 : ℝ) < m := by nlinarith
-      have h4 : (m : ℝ) < 1 := by nlinarith
-      have h5 : m = 0 := by
-        have h6 : -1 < m := by exact_mod_cast h3
-        have h7 : m < 1 := by exact_mod_cast h4
-        omega
-      rw [h5] at h
-      simpa using h.symm
-    · have h2 := congrArg Complex.re h
-      simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.mul_im,
-        Complex.intCast_re, Complex.intCast_im, Complex.ofReal_re, Complex.ofReal_im,
-        Complex.re_ofNat, Complex.im_ofNat, Complex.one_re, Complex.one_im, Complex.add_im,
-        mul_zero, zero_mul, sub_zero, add_zero] at h2
-      have h3 : (-1 : ℝ) < 2 * m + 1 := by nlinarith
-      have h4 : (2 * m + 1 : ℝ) < 1 := by nlinarith
-      have h6 : -1 < 2 * m + 1 := by exact_mod_cast h3
-      have h7 : 2 * m + 1 < 1 := by exact_mod_cast h4
-      omega
+  have hinj : InjOn ψ R := injOn_sin_three_quarters fun θ hθ ↦ hθ.1
   have hcov : {z : ℂ | |z.re| < 1 / 2 ∧ |z.im| < 1 / 2 ∧ |z.im| < a / k} ⊆ ψ '' R := by
     rintro z ⟨hx, hy, hya⟩
     obtain ⟨θ, h1, h2, h3, h4⟩ := exists_sin_eq hx
@@ -511,60 +539,12 @@ private lemma setIntegral_strip_polynomial_le {Q : Polynomial ℂ} {A k : ℕ} {
     refine setIntegral_congr_fun hRm fun θ _ ↦ ?_
     simp only [hdet, abs_of_nonneg (Complex.normSq_nonneg _), smul_eq_mul]
   have hptwise : ∀ θ ∈ R, Complex.normSq (3 / 4 * Complex.cos θ) * ‖Q.eval (ψ θ)‖ ^ q
-      ≤ 6 * 2 ^ q * ‖T θ‖ ^ q := by
-    intro θ hθ
-    have hcos1 : 1 / 2 ≤ ‖Complex.cos θ‖ := by
-      refine le_trans ?_ hθ.2.2.2
-      have : 2 ≤ √5 := (Real.le_sqrt (by norm_num) (by norm_num)).2 (by norm_num)
-      linarith
-    have hcos2 : ‖Complex.cos θ‖ ≤ 3 := by
-      have hexp : ∀ w : ℂ, |w.re| ≤ 1 → ‖Complex.exp w‖ ≤ 3 := by
-        intro w hw
-        rw [Complex.norm_exp]
-        refine (Real.exp_le_exp.2 ((le_abs_self _).trans hw)).trans ?_
-        exact Real.exp_one_lt_d9.le.trans (by norm_num)
-      have h1 := hexp (θ * Complex.I) (by simpa using hθ.2.2.1)
-      have h2 := hexp (-θ * Complex.I) (by simpa using hθ.2.2.1)
-      rw [Complex.cos, norm_div, RCLike.norm_ofNat]
-      linarith [norm_add_le (Complex.exp (θ * Complex.I)) (Complex.exp (-θ * Complex.I))]
-    have h1 : Complex.normSq (3 / 4 * Complex.cos θ) ≤ 6 := by
-      rw [Complex.normSq_eq_norm_sq, norm_mul, mul_pow]
-      have h2 : ‖Complex.cos θ‖ ^ 2 ≤ 3 ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hcos2 2
-      have h3 : ‖(3 / 4 : ℂ)‖ = 3 / 4 := by
-        rw [norm_div, RCLike.norm_ofNat, RCLike.norm_ofNat]
-      rw [h3]
-      linarith
-    have h4 : ‖Q.eval (ψ θ)‖ ≤ 2 * ‖T θ‖ := by
-      have h6 : ‖T θ‖ = ‖Q.eval (ψ θ)‖ * ‖Complex.cos θ‖ := by rw [hT, hψ, norm_mul]
-      have h7 := mul_le_mul_of_nonneg_left hcos1 (norm_nonneg (Q.eval (ψ θ)))
-      linarith
-    calc Complex.normSq (3 / 4 * Complex.cos θ) * ‖Q.eval (ψ θ)‖ ^ q
-        ≤ 6 * (2 * ‖T θ‖) ^ q := by
-          gcongr
-      _ = 6 * 2 ^ q * ‖T θ‖ ^ q := by
-          rw [Real.mul_rpow zero_le_two (norm_nonneg _), mul_assoc]
+      ≤ 6 * 2 ^ q * ‖T θ‖ ^ q := fun θ hθ ↦ normSq_mul_rpow_le hq0.le hθ.2.2.1 hθ.2.2.2
   -- the integral over the rectangle
-  set E₀ : ℝ := Real.exp ((A + 1) * (2 * a)) with hE₀
+  set E₀ : ℝ := Real.exp ((A + 1) * (2 * a))
   have hline : ∀ y ∈ Icc (-b₀) b₀,
-      ∫ x in -Real.pi..Real.pi, ‖T (x + y * Complex.I)‖ ^ q ≤ E₀ ^ q * (8 / 3 * X) := by
-    intro y hy
-    obtain ⟨P, hPdeg, hPT⟩ := exists_trigPoly hQ
-    have h1 := integral_norm_trigPoly_rpow_le hPdeg (T := T) hPT hq y
-    refine h1.trans (mul_le_mul ?_ (integral_norm_sin_le hq)
-      (intervalIntegral.integral_nonneg (by linarith) fun t _ ↦
-        Real.rpow_nonneg (norm_nonneg _) _) (Real.rpow_nonneg (Real.exp_pos _).le _))
-    rw [hE₀, ← Real.exp_mul, Real.exp_le_exp]
-    have h2 : ((A * k + 1 : ℕ) : ℝ) * |y| ≤ (A + 1) * (2 * a) := by
-      have h3 : ((A * k + 1 : ℕ) : ℝ) ≤ (A + 1) * k := by
-        have : A * k + 1 ≤ (A + 1) * k := by rw [add_mul, one_mul]; omega
-        exact_mod_cast this
-      calc ((A * k + 1 : ℕ) : ℝ) * |y| ≤ (A + 1) * k * b₀ :=
-            mul_le_mul h3 (abs_le.2 hy) (abs_nonneg _) (by positivity)
-        _ = (A + 1) * (2 * a) := by
-            rw [hb₀]
-            field_simp
-    calc q * ((A * k + 1 : ℕ) : ℝ) * |y| = ((A * k + 1 : ℕ) : ℝ) * |y| * q := by ring
-      _ ≤ (A + 1) * (2 * a) * q := mul_le_mul_of_nonneg_right h2 hq0.le
+      ∫ x in -Real.pi..Real.pi, ‖T (x + y * Complex.I)‖ ^ q ≤ E₀ ^ q * (8 / 3 * X) :=
+    fun y hy ↦ integral_norm_sin_line_le ha hk hq hQ (abs_le.2 hy)
   have hbox : ∫ θ in B, ‖T θ‖ ^ q ≤ 2 * b₀ * (E₀ ^ q * (8 / 3 * X)) :=
     setIntegral_rectangle_le Real.pi_pos.le hb₀0.le hTc (fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
       hline
@@ -598,20 +578,121 @@ private lemma setIntegral_strip_polynomial_le {Q : Polynomial ℂ} {A k : ℕ} {
         have h3 : 128 * a * (2 * E₀) ^ q / k * X = 128 * (a * (2 * E₀) ^ q / k * X) := by ring
         linarith
 
-private lemma add_rpow_le_two_rpow {u v q : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) (hq : 0 ≤ q) :
+private lemma add_rpow_le_two_rpow {u v q : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) (hq : 1 ≤ q) :
     (u + v) ^ q ≤ 2 ^ q * (u ^ q + v ^ q) := by
-  have h1 : (u + v) ^ q ≤ (2 * max u v) ^ q := by
-    refine Real.rpow_le_rpow (add_nonneg hu hv) ?_ hq
-    rw [two_mul]
-    exact add_le_add (le_max_left _ _) (le_max_right _ _)
-  refine h1.trans ?_
-  rw [Real.mul_rpow zero_le_two (le_max_of_le_left hu)]
-  refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg zero_le_two _)
-  rcases le_total u v with h | h
-  · rw [max_eq_right h]
-    exact le_add_of_nonneg_left (Real.rpow_nonneg hu _)
-  · rw [max_eq_left h]
-    exact le_add_of_nonneg_right (Real.rpow_nonneg hv _)
+  lift u to ℝ≥0 using hu
+  lift v to ℝ≥0 using hv
+  have h : (u + v) ^ q ≤ 2 ^ (q - 1) * (u ^ q + v ^ q) :=
+    NNReal.rpow_add_le_mul_rpow_add_rpow u v hq
+  have h' : (u + v) ^ q ≤ 2 ^ q * (u ^ q + v ^ q) :=
+    h.trans (mul_le_mul_left (NNReal.rpow_le_rpow_of_exponent_le one_le_two (by linarith)) _)
+  exact_mod_cast h'
+
+/-- A subset of the strip `|x| ≤ 1/2`, `|y| ≤ b` has area at most `2 b`. -/
+private lemma measureReal_le_two_mul {S : Set ℂ} {b : ℝ} (hb : 0 ≤ b)
+    (hSB : S ⊆ Icc (-(1 / 2)) (1 / 2) ×ℂ Icc (-b) b) : volume.real S ≤ 2 * b := by
+  have hBc : IsCompact (Icc (-(1 / 2) : ℝ) (1 / 2) ×ℂ Icc (-b) b) :=
+    isCompact_Icc.reProdIm isCompact_Icc
+  refine (measureReal_mono hSB hBc.measure_lt_top.ne).trans_eq ?_
+  have h := Complex.volume_preserving_equiv_real_prod.symm.measure_preimage_equiv
+    (Icc (-(1 / 2) : ℝ) (1 / 2) ×ℂ Icc (-b) b)
+  have hpre : Complex.measurableEquivRealProd.symm ⁻¹'
+      (Icc (-(1 / 2) : ℝ) (1 / 2) ×ℂ Icc (-b) b) = Icc (-(1 / 2)) (1 / 2) ×ˢ Icc (-b) b := rfl
+  rw [hpre, Measure.volume_eq_prod, Measure.prod_prod] at h
+  rw [Measure.real, ← h, ENNReal.toReal_mul, Real.volume_Icc, Real.volume_Icc,
+    ENNReal.toReal_ofReal (by norm_num), ENNReal.toReal_ofReal (by linarith)]
+  ring
+
+/-- The bookkeeping of the constants in `exists_setIntegral_tube_le`. -/
+private lemma tube_constants_le {a q E₀ Y k : ℝ} (ha : 0 < a) (hq : 1 ≤ q) (hE₀1 : 1 ≤ E₀)
+    (hk0 : 0 < k) (hY : 0 ≤ Y) :
+    2 ^ q * (128 * a * (2 * E₀) ^ q / k * (2 ^ q * (2 * Y)) + 2 * a / k * Y) ≤
+      ((260 * a + 2) * (8 * E₀)) ^ q / k * Y := by
+  have hq0 : 0 < q := one_pos.trans_le hq
+  have h11 : (1 : ℝ) ≤ (4 * E₀) ^ q := Real.one_le_rpow (by linarith) hq0.le
+  have h12 : (2 * E₀) ^ q * 2 ^ q = (4 * E₀) ^ q := by
+    rw [← Real.mul_rpow (by positivity) zero_le_two]
+    ring_nf
+  have h13 : (8 * E₀) ^ q = 2 ^ q * (4 * E₀) ^ q := by
+    rw [← Real.mul_rpow zero_le_two (by positivity)]
+    ring_nf
+  have h14 : (260 * a + 2) * (8 * E₀) ^ q ≤ ((260 * a + 2) * (8 * E₀)) ^ q := by
+    rw [Real.mul_rpow (x := 260 * a + 2) (y := 8 * E₀) (by positivity) (by positivity)]
+    exact mul_le_mul_of_nonneg_right (Real.self_le_rpow_of_one_le
+      (show (1 : ℝ) ≤ 260 * a + 2 by linarith) hq)
+      (Real.rpow_nonneg (by positivity) _)
+  have hXI : 0 ≤ Y / k := div_nonneg hY hk0.le
+  have h15 : 256 * a * (4 * E₀) ^ q + 2 * a ≤ (260 * a + 2) * (4 * E₀) ^ q := by
+    have h16 := mul_le_mul_of_nonneg_left h11 (show (0 : ℝ) ≤ 2 * a by positivity)
+    linarith [show (0 : ℝ) ≤ (2 * a + 2) * (4 * E₀) ^ q by positivity]
+  calc 2 ^ q * (128 * a * (2 * E₀) ^ q / k * (2 ^ q * (2 * Y)) + 2 * a / k * Y)
+      = 2 ^ q * (256 * a * (4 * E₀) ^ q + 2 * a) * (Y / k) := by
+        rw [← h12]
+        ring
+    _ ≤ (260 * a + 2) * (8 * E₀) ^ q * (Y / k) := by
+        refine mul_le_mul_of_nonneg_right ?_ hXI
+        refine (mul_le_mul_of_nonneg_left h15 (Real.rpow_nonneg zero_le_two q)).trans_eq ?_
+        rw [h13]
+        ring
+    _ ≤ ((260 * a + 2) * (8 * E₀)) ^ q * (Y / k) := mul_le_mul_of_nonneg_right h14 hXI
+    _ = ((260 * a + 2) * (8 * E₀)) ^ q / k * Y := by ring
+
+/-- The integral of `‖f‖ ^ q` on a set, if `f` is close to `g` there. -/
+private lemma setIntegral_rpow_le_of_norm_sub_le {f g : ℂ → ℂ} {S : Set ℂ} {I q V : ℝ}
+    (hSm : MeasurableSet S) (hSfin : volume S < ⊤) (hq : 1 ≤ q) (hI : 0 ≤ I)
+    (hg : IntegrableOn (fun z ↦ ‖g z‖ ^ q) S) (hfg : ∀ z ∈ S, ‖f z - g z‖ ≤ I)
+    (hV : volume.real S ≤ V) :
+    ∫ z in S, ‖f z‖ ^ q ≤ 2 ^ q * ((∫ z in S, ‖g z‖ ^ q) + I ^ q * V) := by
+  have hq0 : 0 ≤ q := zero_le_one.trans hq
+  have hIint : IntegrableOn (fun _ : ℂ ↦ I ^ q) S := integrableOn_const hSfin.ne
+  have h2 : ∫ z in S, ‖f z‖ ^ q ≤ ∫ z in S, 2 ^ q * (‖g z‖ ^ q + I ^ q) := by
+    refine integral_mono_of_nonneg (.of_forall fun z ↦ Real.rpow_nonneg (norm_nonneg _) _)
+      ((hg.add hIint).const_mul _) ((ae_restrict_iff' hSm).2 (.of_forall fun z hz ↦ ?_))
+    refine le_trans (Real.rpow_le_rpow (norm_nonneg _) ?_ hq0)
+      (add_rpow_le_two_rpow (norm_nonneg _) hI hq)
+    exact (norm_le_norm_add_norm_sub' (f z) (g z)).trans (add_le_add le_rfl (hfg z hz))
+  rw [integral_const_mul, integral_add hg hIint, setIntegral_const, smul_eq_mul,
+    mul_comm (volume.real S)] at h2
+  exact h2.trans (mul_le_mul_of_nonneg_left (add_le_add le_rfl
+    (mul_le_mul_of_nonneg_left hV (Real.rpow_nonneg hI _))) (Real.rpow_nonneg zero_le_two _))
+
+/-- The integral of `‖Q‖ ^ q` on `[-3/4, 3/4]`, if the polynomial `Q` is close to `f` there. -/
+private lemma integral_norm_eval_rpow_le {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (closedBall 0 1))
+    {Q : Polynomial ℂ} {I q : ℝ} (hq : 1 ≤ q) (hI : 0 ≤ I)
+    (hfQ : ∀ t ∈ Icc (-(3 / 4) : ℝ) (3 / 4), ‖f t - Q.eval (t : ℂ)‖ ≤ I) :
+    (∫ t in (-(3 / 4) : ℝ)..(3 / 4), ‖Q.eval (t : ℂ)‖ ^ q) ≤
+      2 ^ q * (2 * ((∫ t in (-1 : ℝ)..1, ‖f t‖ ^ q) + I ^ q)) := by
+  have hq0 : 0 ≤ q := zero_le_one.trans hq
+  have hfc : ContinuousOn (fun t : ℝ ↦ ‖f t‖ ^ q) (Icc (-1) 1) := by
+    refine ContinuousOn.rpow_const ?_ fun _ _ ↦ Or.inr hq0
+    refine (hf.continuousOn.comp Complex.continuous_ofReal.continuousOn fun t ht ↦ ?_).norm
+    rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs, abs_le]
+    exact ⟨ht.1, ht.2⟩
+  have hsub : Icc (-(3 / 4) : ℝ) (3 / 4) ⊆ Icc (-1) 1 := Icc_subset_Icc (by norm_num) (by norm_num)
+  have hfint : IntervalIntegrable (fun t : ℝ ↦ ‖f t‖ ^ q) volume (-(3 / 4)) (3 / 4) :=
+    (hfc.mono hsub).intervalIntegrable_of_Icc (by norm_num)
+  have h4 := intervalIntegral.integral_mono_on (g := fun t : ℝ ↦ 2 ^ q * (‖f t‖ ^ q + I ^ q))
+    (by norm_num : (-(3 / 4) : ℝ) ≤ 3 / 4)
+    (((Q.continuous.comp Complex.continuous_ofReal).norm.rpow_const
+      fun _ ↦ Or.inr hq0).intervalIntegrable (μ := volume) _ _)
+    ((hfint.add intervalIntegrable_const).const_mul _) fun t ht ↦ by
+      have h5 := hfQ t ht
+      rw [norm_sub_rev] at h5
+      refine le_trans (Real.rpow_le_rpow (norm_nonneg _) ?_ hq0)
+        (add_rpow_le_two_rpow (norm_nonneg _) hI hq)
+      exact (norm_le_norm_add_norm_sub' _ (f t)).trans (add_le_add le_rfl h5)
+  rw [intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_add hfint intervalIntegrable_const,
+    intervalIntegral.integral_const, smul_eq_mul] at h4
+  have h6 : (∫ t in (-(3 / 4) : ℝ)..(3 / 4), ‖f t‖ ^ q) ≤ ∫ t in (-1 : ℝ)..1, ‖f t‖ ^ q :=
+    intervalIntegral.integral_mono_interval (by norm_num) (by norm_num) (by norm_num)
+      (.of_forall fun t ↦ Real.rpow_nonneg (norm_nonneg _) _)
+      (hfc.intervalIntegrable_of_Icc (by norm_num))
+  have h7 : 0 ≤ I ^ q := Real.rpow_nonneg hI _
+  have h8 : 0 ≤ ∫ t in (-1 : ℝ)..1, ‖f t‖ ^ q :=
+    intervalIntegral.integral_nonneg (by norm_num) fun t _ ↦ Real.rpow_nonneg (norm_nonneg _) _
+  refine h4.trans (mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg zero_le_two _))
+  linarith
 
 /-- **The tube estimate in one variable.** Let `f` be holomorphic near the closed unit disc with
 `|f| ≤ E ^ k I` there. Then the integral of `|f| ^ q` in the strip `|x| < 1/2`, `|y| < a/k` is at
@@ -622,14 +703,19 @@ theorem exists_setIntegral_tube_le {E a : ℝ} (hE : 1 ≤ E) (ha : 0 < a) :
       ∫ z in {z : ℂ | |z.re| < 1 / 2 ∧ |z.im| < 1 / 2 ∧ |z.im| < a / k}, ‖f z‖ ^ q ≤
         C ^ q / k * ((∫ t in (-1 : ℝ)..1, ‖f t‖ ^ q) + I ^ q) := by
   obtain ⟨A, hA⟩ := pow_unbounded_of_one_lt (4 * E) (show (1 : ℝ) < 5 / 4 by norm_num)
-  set E₀ : ℝ := Real.exp ((A + 1) * (2 * a)) with hE₀
+  set E₀ : ℝ := Real.exp ((A + 1) * (2 * a))
   have hE₀1 : 1 ≤ E₀ := Real.one_le_exp (by positivity)
   refine ⟨(260 * a + 2) * (8 * E₀), one_le_mul_of_one_le_of_one_le (by linarith) (by linarith),
     fun k hk q hq f I hI hf hfE ↦ ?_⟩
   have hq0 : 0 < q := one_pos.trans_le hq
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   set S : Set ℂ := {z : ℂ | |z.re| < 1 / 2 ∧ |z.im| < 1 / 2 ∧ |z.im| < a / k}
-  obtain ⟨Q, hQdeg, hQ⟩ := exists_taylor_approx hf hfE (A * k)
+  obtain ⟨Q, hQdeg, hQ'⟩ := exists_polynomial_norm_sub_le hf hfE (A * k)
+  have hQ : ∀ z : ℂ, ‖z‖ ≤ 4 / 5 → ‖f z - Q.eval z‖ ≤ 4 * (E ^ k * I) * (4 / 5) ^ (A * k) := by
+    intro z hz
+    refine (hQ' (4 / 5) (by norm_num) z hz).trans_eq ?_
+    rw [pow_succ]
+    ring
   have hsmall : ∀ z : ℂ, ‖z‖ ≤ 4 / 5 → ‖f z - Q.eval z‖ ≤ I := by
     intro z hz
     refine (hQ z hz).trans ?_
@@ -668,108 +754,34 @@ theorem exists_setIntegral_tube_le {E a : ℝ} (hE : 1 ≤ E) (ha : 0 < a) :
   have hBc : IsCompact (Icc (-(1 / 2) : ℝ) (1 / 2) ×ℂ Icc (-(a / k)) (a / k)) :=
     isCompact_Icc.reProdIm isCompact_Icc
   have hSfin : volume S < ⊤ := (measure_mono hSB).trans_lt hBc.measure_lt_top
-  have hSvol : volume.real S ≤ 2 * a / k := by
-    refine (measureReal_mono hSB hBc.measure_lt_top.ne).trans_eq ?_
-    have h := Complex.volume_preserving_equiv_real_prod.symm.measure_preimage_equiv
-      (Icc (-(1 / 2) : ℝ) (1 / 2) ×ℂ Icc (-(a / k)) (a / k))
-    have hpre : Complex.measurableEquivRealProd.symm ⁻¹'
-        (Icc (-(1 / 2) : ℝ) (1 / 2) ×ℂ Icc (-(a / k)) (a / k))
-        = Icc (-(1 / 2)) (1 / 2) ×ˢ Icc (-(a / k)) (a / k) := rfl
-    rw [hpre, Measure.volume_eq_prod, Measure.prod_prod] at h
-    rw [Measure.real, ← h, ENNReal.toReal_mul, Real.volume_Icc, Real.volume_Icc,
-      ENNReal.toReal_ofReal (by norm_num), ENNReal.toReal_ofReal (by linarith)]
-    ring
+  have hSvol : volume.real S ≤ 2 * a / k :=
+    (measureReal_le_two_mul hak.le hSB).trans_eq (mul_div_assoc _ _ _).symm
   have hQc : Continuous fun z ↦ ‖Q.eval z‖ ^ q :=
     Q.continuous.norm.rpow_const fun _ ↦ Or.inr hq0.le
   have hQS : IntegrableOn (fun z ↦ ‖Q.eval z‖ ^ q) S :=
     (hQc.continuousOn.integrableOn_compact hBc).mono_set hSB
-  have hIint : IntegrableOn (fun _ : ℂ ↦ I ^ q) S := integrableOn_const hSfin.ne
   -- from `f` to `Q` on the strip
-  have h1 : ∫ z in S, ‖f z‖ ^ q ≤ 2 ^ q * ((∫ z in S, ‖Q.eval z‖ ^ q) + I ^ q * (2 * a / k)) := by
-    have h2 : ∫ z in S, ‖f z‖ ^ q ≤ ∫ z in S, 2 ^ q * (‖Q.eval z‖ ^ q + I ^ q) := by
-      refine integral_mono_of_nonneg (.of_forall fun z ↦ Real.rpow_nonneg (norm_nonneg _) _)
-        ((hQS.add hIint).const_mul _) ((ae_restrict_iff' hSm).2 (.of_forall fun z hz ↦ ?_))
-      refine le_trans (Real.rpow_le_rpow (norm_nonneg _) ?_ hq0.le)
-        (add_rpow_le_two_rpow (norm_nonneg _) hI hq0.le)
-      exact (norm_le_norm_add_norm_sub' (f z) (Q.eval z)).trans
-        (add_le_add le_rfl (hsmall z (hSn z hz)))
-    rw [integral_const_mul, integral_add hQS hIint, setIntegral_const, smul_eq_mul,
-      mul_comm (volume.real S)] at h2
-    exact h2.trans (mul_le_mul_of_nonneg_left (add_le_add le_rfl
-      (mul_le_mul_of_nonneg_left hSvol (Real.rpow_nonneg hI _))) (Real.rpow_nonneg zero_le_two _))
+  have h1 : ∫ z in S, ‖f z‖ ^ q ≤ 2 ^ q * ((∫ z in S, ‖Q.eval z‖ ^ q) + I ^ q * (2 * a / k)) :=
+    setIntegral_rpow_le_of_norm_sub_le hSm hSfin hq hI hQS
+      (fun z hz ↦ hsmall z (hSn z hz)) hSvol
   -- from `Q` to `f` on the interval
   set X : ℝ := ∫ t in (-1 : ℝ)..1, ‖f t‖ ^ q
   have hX0 : 0 ≤ X := intervalIntegral.integral_nonneg (by norm_num) fun t _ ↦
     Real.rpow_nonneg (norm_nonneg _) _
-  have hfc : ContinuousOn (fun t : ℝ ↦ ‖f t‖ ^ q) (Icc (-1) 1) := by
-    refine ContinuousOn.rpow_const ?_ fun _ _ ↦ Or.inr hq0.le
-    refine (hf.continuousOn.comp Complex.continuous_ofReal.continuousOn fun t ht ↦ ?_).norm
-    rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs, abs_le]
-    exact ⟨ht.1, ht.2⟩
-  have hsub : Icc (-(3 / 4) : ℝ) (3 / 4) ⊆ Icc (-1) 1 := Icc_subset_Icc (by norm_num) (by norm_num)
-  have hfint : IntervalIntegrable (fun t : ℝ ↦ ‖f t‖ ^ q) volume (-(3 / 4)) (3 / 4) :=
-    (hfc.mono hsub).intervalIntegrable_of_Icc (by norm_num)
   have h3 : (∫ t in (-(3 / 4) : ℝ)..(3 / 4), ‖Q.eval (t : ℂ)‖ ^ q) ≤ 2 ^ q * (2 * (X + I ^ q)) := by
-    have h4 := intervalIntegral.integral_mono_on (g := fun t : ℝ ↦ 2 ^ q * (‖f t‖ ^ q + I ^ q))
-      (by norm_num : (-(3 / 4) : ℝ) ≤ 3 / 4)
-      ((hQc.comp Complex.continuous_ofReal).intervalIntegrable (μ := volume) _ _)
-      ((hfint.add intervalIntegrable_const).const_mul _) fun t ht ↦ by
-        have htr : ‖(t : ℂ)‖ ≤ 4 / 5 := by
-          rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
-          exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
-        have h5 := hsmall t htr
-        rw [norm_sub_rev] at h5
-        refine le_trans (Real.rpow_le_rpow (norm_nonneg _) ?_ hq0.le)
-          (add_rpow_le_two_rpow (norm_nonneg _) hI hq0.le)
-        exact (norm_le_norm_add_norm_sub' _ (f t)).trans (add_le_add le_rfl h5)
-    rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_add hfint intervalIntegrable_const,
-      intervalIntegral.integral_const, smul_eq_mul] at h4
-    have h6 : (∫ t in (-(3 / 4) : ℝ)..(3 / 4), ‖f t‖ ^ q) ≤ X :=
-      intervalIntegral.integral_mono_interval (by norm_num) (by norm_num) (by norm_num)
-        (.of_forall fun t ↦ Real.rpow_nonneg (norm_nonneg _) _)
-        (hfc.intervalIntegrable_of_Icc (by norm_num))
-    have h7 : 0 ≤ I ^ q := Real.rpow_nonneg hI _
-    refine h4.trans (mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg zero_le_two _))
-    linarith
+    refine integral_norm_eval_rpow_le hf hq hI fun t ht ↦ hsmall t ?_
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
+    exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
   -- the constants
   have h8 := setIntegral_strip_polynomial_le ha hk hq hQdeg
-  rw [← hE₀] at h8
   have h9 : (∫ z in S, ‖Q.eval z‖ ^ q)
       ≤ 128 * a * (2 * E₀) ^ q / k * (2 ^ q * (2 * (X + I ^ q))) :=
     h8.trans (mul_le_mul_of_nonneg_left h3 (by positivity))
   have h10 : I ^ q * (2 * a / k) ≤ 2 * a / k * (X + I ^ q) := by
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left hX0) (by positivity)
-  have h11 : (1 : ℝ) ≤ (4 * E₀) ^ q := Real.one_le_rpow (by linarith) hq0.le
-  have h12 : (2 * E₀) ^ q * 2 ^ q = (4 * E₀) ^ q := by
-    rw [← Real.mul_rpow (by positivity) zero_le_two]
-    ring_nf
-  have h13 : (8 * E₀) ^ q = 2 ^ q * (4 * E₀) ^ q := by
-    rw [← Real.mul_rpow zero_le_two (by positivity)]
-    ring_nf
-  have h14 : (260 * a + 2) * (8 * E₀) ^ q ≤ ((260 * a + 2) * (8 * E₀)) ^ q := by
-    rw [Real.mul_rpow (x := 260 * a + 2) (y := 8 * E₀) (by positivity) (by positivity)]
-    exact mul_le_mul_of_nonneg_right (Real.self_le_rpow_of_one_le
-      (show (1 : ℝ) ≤ 260 * a + 2 by linarith) hq)
-      (Real.rpow_nonneg (by positivity) _)
-  have hXI : 0 ≤ (X + I ^ q) / k := div_nonneg (add_nonneg hX0 (Real.rpow_nonneg hI _)) hk0.le
-  have h15 : 256 * a * (4 * E₀) ^ q + 2 * a ≤ (260 * a + 2) * (4 * E₀) ^ q := by
-    have h16 := mul_le_mul_of_nonneg_left h11 (show (0 : ℝ) ≤ 2 * a by positivity)
-    linarith [show (0 : ℝ) ≤ (2 * a + 2) * (4 * E₀) ^ q by positivity]
-  calc ∫ z in S, ‖f z‖ ^ q
-      ≤ 2 ^ q * (128 * a * (2 * E₀) ^ q / k * (2 ^ q * (2 * (X + I ^ q)))
-          + 2 * a / k * (X + I ^ q)) :=
-        h1.trans (mul_le_mul_of_nonneg_left (add_le_add h9 h10) (Real.rpow_nonneg zero_le_two _))
-    _ = 2 ^ q * (256 * a * (4 * E₀) ^ q + 2 * a) * ((X + I ^ q) / k) := by
-        rw [← h12]
-        ring
-    _ ≤ (260 * a + 2) * (8 * E₀) ^ q * ((X + I ^ q) / k) := by
-        refine mul_le_mul_of_nonneg_right ?_ hXI
-        refine (mul_le_mul_of_nonneg_left h15 (Real.rpow_nonneg zero_le_two q)).trans_eq ?_
-        rw [h13]
-        ring
-    _ ≤ ((260 * a + 2) * (8 * E₀)) ^ q * ((X + I ^ q) / k) := mul_le_mul_of_nonneg_right h14 hXI
-    _ = ((260 * a + 2) * (8 * E₀)) ^ q / k * (X + I ^ q) := by ring
+  exact (h1.trans (mul_le_mul_of_nonneg_left (add_le_add h9 h10)
+    (Real.rpow_nonneg zero_le_two _))).trans
+    (tube_constants_le ha hq hE₀1 hk0 (add_nonneg hX0 (Real.rpow_nonneg hI _)))
 
 end RealSampling

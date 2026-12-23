@@ -25,3 +25,6 @@ Proved, without `sorry` in `Extremal/`: `exists_isLelong_ge`, `IsLelong.le_of_be
 * The smoothing is stated only through `u ≤ w_τ` and `w_τ(z) ≤ sup_{B̄(z,τ)} u`; this gives the growth, the bound near `M` and the pointwise limit.
 * The harmonic measure of the half disc is extended by `1` on the open upper arc and `0` on `[-1,1]`; it is lower semicontinuous, so the maximum principle is applied on the closed half disc.
 * Black boxes used by `proposition7`: `exists_complexTube_subset`, `exists_norm_chart_le`, `IsComplexChart.proj_complex`, `isFiniteMeasure_vol`.
+* Files: the upper bound is in `SiciakDbar` (the `∂̄`-problem, `exists_entire_of_weight`, now public), `Siciak` (`IsLelong.le_of_bernsteinWalsh`) and `Proposition7` (`exists_subharmonic_le_mul_im`, `proposition7`). The bound of step 5 does not use `η < 1`.
+* Jensen's inequality in the lower bound is `AnalyticOnNhd.log_norm_le_circleAverage_log_norm` of Tau Ceti; `f = χ - v` is entire by `Hormander.differentiable_sub_of_conjWirtingerDeriv_eq`.
+* Removed from the vendored `Hormander/Levi` because nothing used them: `levi_re_eq_zero`, `levi_log_norm_eq_zero`, `levi_nonpos_of_isLocalMax`, `hasCompactSupport_levi_apply`, `integral_mul_levi`, `weighted_le_of_circle`, `levi_eq_zero_of_notMem_tsupport` (and two private lemmas). `integral_comp_smul_of_norm_eq_one` is now public and used in `LeviForm`.

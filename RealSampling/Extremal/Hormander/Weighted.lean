@@ -12,6 +12,8 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 # The weighted measure `e^{-φ} dV` and limits in `L²`
 
 Auxiliary facts for Hörmander's theorem, see `blueprint/M13_Extremal.md`.
+
+Adapted from the formalization of MR3459956, `FockHypersurfaces/Hormander/Weighted.lean`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

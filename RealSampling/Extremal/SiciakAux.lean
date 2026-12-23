@@ -12,7 +12,8 @@ public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 # Two lemmas for Siciak's theorem
 
 The truncation of the Taylor series of an entire function of several variables, and the divergence
-of the integrals of `(‖w‖² + κ)^{-m}` as `κ → 0`. See `blueprint/M13_Extremal.md`.
+of the integrals of `(‖w‖² + κ)^{-m}` as `κ → 0`. Both are used for (2.3) of M. Berman and
+J. Ortega-Cerdà (MR3805019). See `blueprint/M13_Extremal.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology Complex

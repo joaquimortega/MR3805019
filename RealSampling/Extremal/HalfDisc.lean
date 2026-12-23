@@ -11,8 +11,9 @@ public import Mathlib
 # The two constants theorem in the half disc
 
 A function with the sub-mean value property in the unit disc which is at most `B`, and nonpositive
-on the real diameter, is at most `B` times the harmonic measure of the upper half circle. See
-`blueprint/M13_Extremal.md`.
+on the real diameter, is at most `B` times the harmonic measure of the upper half circle. The
+maximum principle is proved by looking at a maximum point of maximal imaginary part. It gives the
+upper bound in (2.3) of M. Berman and J. Ortega-Cerdà (MR3805019). See `blueprint/M13_Extremal.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology Complex
@@ -165,6 +166,92 @@ private theorem halfMeasure_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) (hz0 : 0 ≤ z
   have := mul_le_mul h6 (h4.trans h5) (Real.arctan_nonneg.2 ht0) (by norm_num)
   linarith
 
+/-- Subtracting `B` times the harmonic measure preserves upper semicontinuity on the closed half
+disc. -/
+private theorem upperSemicontinuousOn_sub_halfMeasure {v : ℂ → ℝ} {B : ℝ} (hB : 0 ≤ B)
+    (husc : UpperSemicontinuousOn v (closedBall 0 1)) (β : ℝ) :
+    UpperSemicontinuousOn (fun z ↦ v z - B * halfMeasure z - β)
+      (closedBall 0 1 ∩ {z | 0 ≤ z.im}) := by
+  intro a ha y hy
+  set d := (y - (v a - B * halfMeasure a - β)) / 2 with hd
+  have hd0 : 0 < d := by simp only [hd]; linarith
+  have h1 : ∀ᶠ z in 𝓝[closedBall 0 1 ∩ {z | 0 ≤ z.im}] a, v z < v a + d :=
+    (husc.mono inter_subset_left) a ha _ (by linarith)
+  have h2 : ∀ᶠ z in 𝓝[closedBall 0 1 ∩ {z | 0 ≤ z.im}] a,
+      B * halfMeasure a - d < B * halfMeasure z := by
+    rcases hB.eq_or_lt with h | h
+    · exact Eventually.of_forall fun z ↦ by simp [← h, hd0]
+    have : halfMeasure a - d / B < halfMeasure a := by linarith [div_pos hd0 h]
+    filter_upwards [lowerSemicontinuousOn_halfMeasure a ha _ this] with z hz
+    have := mul_lt_mul_of_pos_left hz h
+    rwa [mul_sub, mul_div_cancel₀ _ h.ne'] at this
+  filter_upwards [h1, h2] with z hz1 hz2
+  simp only [hd] at hz1 hz2 ⊢
+  linarith
+
+/-- A positive maximum on the closed half disc of an upper semicontinuous function, nonpositive on
+the diameter and on the upper arc, is attained at an interior point of maximal imaginary part. -/
+private theorem exists_top_maximum {w : ℂ → ℝ}
+    (hw : UpperSemicontinuousOn w (closedBall 0 1 ∩ {z | 0 ≤ z.im}))
+    (hreal : ∀ z ∈ closedBall (0 : ℂ) 1 ∩ {z | 0 ≤ z.im}, z.im = 0 → w z ≤ 0)
+    (harc : ∀ z ∈ closedBall (0 : ℂ) 1 ∩ {z | 0 ≤ z.im}, ‖z‖ = 1 → 0 < z.im → w z ≤ 0)
+    {a : ℂ} (ha : a ∈ closedBall (0 : ℂ) 1 ∩ {z | 0 ≤ z.im}) (hpos : 0 < w a) :
+    ∃ b ∈ closedBall (0 : ℂ) 1 ∩ {z | 0 ≤ z.im}, w a ≤ w b ∧ ‖b‖ < 1 ∧ 0 < b.im ∧
+      ∀ z ∈ closedBall (0 : ℂ) 1 ∩ {z | 0 ≤ z.im}, w a ≤ w z → z.im ≤ b.im := by
+  set K : Set ℂ := closedBall 0 1 ∩ {z | 0 ≤ z.im}
+  have hKc : IsCompact K :=
+    (isCompact_closedBall 0 1).inter_right (isClosed_le continuous_const continuous_im)
+  obtain ⟨F, hF, hFK⟩ := upperSemicontinuousOn_iff_preimage_Ici.1 hw (w a)
+  have hSc : IsCompact (K ∩ w ⁻¹' Ici (w a)) := hFK ▸ hKc.inter_right hF
+  obtain ⟨b, ⟨hbK, hb : w a ≤ w b⟩, hbmax⟩ :=
+    hSc.exists_isMaxOn ⟨a, ha, le_refl (w a)⟩ continuous_im.continuousOn
+  have hb1 : ‖b‖ ≤ 1 := mem_closedBall_zero_iff.1 hbK.1
+  have hbim : 0 < b.im := by
+    refine lt_of_le_of_ne hbK.2 fun h ↦ ?_
+    linarith [hreal b hbK h.symm]
+  refine ⟨b, hbK, hb, lt_of_le_of_ne hb1 fun h ↦ ?_, hbim, fun z hz hwz ↦ hbmax ⟨hz, hwz⟩⟩
+  linarith [harc b hbK h hbim]
+
+/-- An upper semicontinuous function bounded on both sides is integrable on the circles of the
+upper half of the unit disc. -/
+private theorem circleIntegrable_of_upperSemicontinuousOn {v : ℂ → ℝ} {B : ℝ}
+    (husc : UpperSemicontinuousOn v (closedBall 0 1)) (hbdd : BddBelow (v '' closedBall 0 1))
+    (hle : ∀ z ∈ closedBall (0 : ℂ) 1, v z ≤ B) {b : ℂ} {r : ℝ}
+    (hmem : ∀ θ, circleMap b r θ ∈ closedBall (0 : ℂ) 1) : CircleIntegrable v b r := by
+  obtain ⟨m, hm⟩ := hbdd
+  have hmeas : Measurable fun θ ↦ v (circleMap b r θ) := by
+    refine UpperSemicontinuous.measurable fun θ y hy ↦ ?_
+    have h1 := husc (circleMap b r θ) (hmem θ) y hy
+    have h2 : Tendsto (circleMap b r) (𝓝 θ) (𝓝[closedBall 0 1] circleMap b r θ) :=
+      tendsto_nhdsWithin_iff.2 ⟨(continuous_circleMap b r).continuousAt,
+        Eventually.of_forall hmem⟩
+    exact h2.eventually h1
+  refine IntervalIntegrable.mono_fun' (g := fun _ ↦ max |m| B) intervalIntegrable_const
+    hmeas.aestronglyMeasurable (Eventually.of_forall fun θ ↦ ?_)
+  have h1 := hm ⟨_, hmem θ, rfl⟩
+  have h2 := hle _ (hmem θ)
+  change ‖v (circleMap b r θ)‖ ≤ max |m| B
+  rw [Real.norm_eq_abs, abs_le]
+  exact ⟨(neg_le_neg (le_max_left _ _)).trans ((neg_abs_le m).trans h1),
+    h2.trans (le_max_right _ _)⟩
+
+private theorem circleIntegrable_halfMeasure {b : ℂ} {r : ℝ} (hr : 0 ≤ r)
+    (h : closedBall b r ⊆ ball 0 1) : CircleIntegrable halfMeasure b r := by
+  refine ContinuousOn.circleIntegrable hr fun z hz ↦ ?_
+  have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 (h (sphere_subset_closedBall hz))
+  have hev : halfMeasure =ᶠ[𝓝 z] fun z ↦ 2 / π * (Complex.log ((1 + z) / (1 - z))).im := by
+    filter_upwards [continuous_norm.continuousAt.eventually_lt_const hz1] with y hy
+    exact (halfMeasure_eq_im_log hy).1
+  have h1z : (1 - z) ≠ 0 := by
+    intro h'
+    rw [sub_eq_zero] at h'
+    rw [← h', norm_one] at hz1
+    exact lt_irrefl _ hz1
+  refine (ContinuousAt.congr ?_ hev.symm).continuousWithinAt
+  refine continuousAt_const.mul (continuous_im.continuousAt.comp (ContinuousAt.clog ?_ ?_))
+  · exact ContinuousAt.div (by fun_prop) (by fun_prop) h1z
+  · exact Or.inl (halfMeasure_eq_im_log hz1).2
+
 /-- The maximum principle in the upper half disc. -/
 private theorem le_mul_halfMeasure {v : ℂ → ℝ} {B : ℝ} (hB : 0 ≤ B)
     (husc : UpperSemicontinuousOn v (closedBall 0 1)) (hbdd : BddBelow (v '' closedBall 0 1))
@@ -178,49 +265,24 @@ private theorem le_mul_halfMeasure {v : ℂ → ℝ} {B : ℝ} (hB : 0 ≤ B)
   have hKc : IsCompact K :=
     (isCompact_closedBall 0 1).inter_right (isClosed_le continuous_const continuous_im)
   have hxK : x ∈ K := ⟨mem_closedBall_zero_iff.2 hx, hx0⟩
-  have hwusc : UpperSemicontinuousOn w K := by
-    intro a ha y hy
-    set d := (y - w a) / 2 with hd
-    have hd0 : 0 < d := by simp only [hd]; linarith
-    have h1 : ∀ᶠ z in 𝓝[K] a, v z < v a + d :=
-      (husc.mono inter_subset_left) a ha _ (by linarith)
-    have h2 : ∀ᶠ z in 𝓝[K] a, B * halfMeasure a - d < B * halfMeasure z := by
-      rcases hB.eq_or_lt with h | h
-      · exact Eventually.of_forall fun z ↦ by simp [← h, hd0]
-      have : halfMeasure a - d / B < halfMeasure a := by linarith [div_pos hd0 h]
-      filter_upwards [lowerSemicontinuousOn_halfMeasure a ha _ this] with z hz
-      have := mul_lt_mul_of_pos_left hz h
-      rwa [mul_sub, mul_div_cancel₀ _ h.ne'] at this
-    filter_upwards [h1, h2] with z hz1 hz2
-    simp only [hw, hd] at hz1 hz2 ⊢
-    linarith
+  have hwusc : UpperSemicontinuousOn w K := upperSemicontinuousOn_sub_halfMeasure hB husc β
   obtain ⟨a, haK, hmax⟩ := hwusc.exists_isMaxOn ⟨x, hxK⟩ hKc
   refine (hmax hxK).trans ?_
   by_contra! hpos
   -- among the points of maximum, take one of maximal imaginary part
-  obtain ⟨F, hF, hFK⟩ := upperSemicontinuousOn_iff_preimage_Ici.1 hwusc (w a)
-  have hSc : IsCompact (K ∩ w ⁻¹' Ici (w a)) := hFK ▸ hKc.inter_right hF
-  obtain ⟨b, ⟨hbK, hb : w a ≤ w b⟩, hbmax⟩ :=
-    hSc.exists_isMaxOn ⟨a, haK, le_refl (w a)⟩ continuous_im.continuousOn
-  have hb1 : ‖b‖ ≤ 1 := mem_closedBall_zero_iff.1 hbK.1
-  have hbim : 0 < b.im := by
-    refine lt_of_le_of_ne hbK.2 fun h ↦ ?_
-    have hbre : (b.re : ℂ) = b := by
-      apply Complex.ext <;> simp [← h]
-    have h1 : v b ≤ 0 := by
-      rw [← hbre]
-      exact hreal _ ((abs_re_le_norm b).trans hb1)
-    have h2 : w b ≤ 0 := by
-      simp only [hw, halfMeasure_of_im_eq_zero h.symm]
-      linarith
-    linarith
-  have hblt : ‖b‖ < 1 := by
-    refine lt_of_le_of_ne hb1 fun h ↦ ?_
-    have h1 : halfMeasure b = 1 := by simp [halfMeasure, h, hbim]
-    have h2 : w b ≤ 0 := by
-      simp only [hw, h1]
-      linarith [hle b hbK.1]
-    linarith
+  obtain ⟨b, -, hb, hblt, hbim, hbmax⟩ := exists_top_maximum hwusc
+    (fun z hz h ↦ by
+      have hzre : (z.re : ℂ) = z := by apply Complex.ext <;> simp [h]
+      have h1 : v z ≤ 0 := by
+        rw [← hzre]
+        exact hreal _ ((abs_re_le_norm z).trans (mem_closedBall_zero_iff.1 hz.1))
+      simp only [hw, halfMeasure_of_im_eq_zero h]
+      linarith)
+    (fun z hz h1 h2 ↦ by
+      have h3 : halfMeasure z = 1 := by simp [halfMeasure, h1, h2]
+      simp only [hw, h3]
+      linarith [hle z hz.1])
+    haK hpos
   set r := min ((1 - ‖b‖) / 2) (b.im / 2)
   have hr0 : 0 < r := lt_min (by linarith) (by linarith)
   have hsubset : closedBall b r ⊆ ball 0 1 := by
@@ -239,42 +301,9 @@ private theorem le_mul_halfMeasure {v : ℂ → ℝ} {B : ℝ} (hB : 0 ≤ B)
     have := min_le_right ((1 - ‖b‖) / 2) (b.im / 2)
     change 0 ≤ (circleMap b r θ).im
     linarith
-  -- integrability on the circle
-  obtain ⟨m, hm⟩ := hbdd
-  have hmeas : Measurable fun θ ↦ v (circleMap b r θ) := by
-    refine UpperSemicontinuous.measurable fun θ y hy ↦ ?_
-    have h1 := husc (circleMap b r θ) (hmemK θ).1 y hy
-    have h2 : Tendsto (circleMap b r) (𝓝 θ) (𝓝[closedBall 0 1] circleMap b r θ) :=
-      tendsto_nhdsWithin_iff.2 ⟨(continuous_circleMap b r).continuousAt,
-        Eventually.of_forall fun t ↦ (hmemK t).1⟩
-    exact h2.eventually h1
-  have hint : CircleIntegrable v b r := by
-    refine IntervalIntegrable.mono_fun' (g := fun _ ↦ max |m| B) intervalIntegrable_const
-      hmeas.aestronglyMeasurable (Eventually.of_forall fun θ ↦ ?_)
-    have h1 := hm ⟨_, (hmemK θ).1, rfl⟩
-    have h2 := hle _ (hmemK θ).1
-    change ‖v (circleMap b r θ)‖ ≤ max |m| B
-    rw [Real.norm_eq_abs, abs_le]
-    exact ⟨(neg_le_neg (le_max_left _ _)).trans ((neg_abs_le m).trans h1),
-      h2.trans (le_max_right _ _)⟩
-  have hint2 : CircleIntegrable halfMeasure b r := by
-    have h1 : ContinuousOn halfMeasure (sphere b r) := by
-      intro z hz
-      have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 (hsubset (sphere_subset_closedBall hz))
-      have hev : halfMeasure =ᶠ[𝓝 z]
-          fun z ↦ 2 / π * (Complex.log ((1 + z) / (1 - z))).im := by
-        filter_upwards [continuous_norm.continuousAt.eventually_lt_const hz1] with y hy
-        exact (halfMeasure_eq_im_log hy).1
-      have h1z : (1 - z) ≠ 0 := by
-        intro h'
-        rw [sub_eq_zero] at h'
-        rw [← h', norm_one] at hz1
-        exact lt_irrefl _ hz1
-      refine (ContinuousAt.congr ?_ hev.symm).continuousWithinAt
-      refine continuousAt_const.mul (continuous_im.continuousAt.comp (ContinuousAt.clog ?_ ?_))
-      · exact ContinuousAt.div (by fun_prop) (by fun_prop) h1z
-      · exact Or.inl (halfMeasure_eq_im_log hz1).2
-    exact h1.circleIntegrable hr0.le
+  have hint : CircleIntegrable v b r :=
+    circleIntegrable_of_upperSemicontinuousOn husc hbdd hle fun θ ↦ (hmemK θ).1
+  have hint2 : CircleIntegrable halfMeasure b r := circleIntegrable_halfMeasure hr0.le hsubset
   have hint3 : CircleIntegrable w b r :=
     (hint.sub (hint2.const_fun_smul (a := B))).sub (circleIntegrable_const β b r)
   have havg : Real.circleAverage w b r =
@@ -304,7 +333,7 @@ private theorem le_mul_halfMeasure {v : ℂ → ℝ} {B : ℝ} (hB : 0 ≤ B)
       have hsub' : Ioo 0 π ⊆ {θ | w (circleMap b r θ) < w a} := by
         intro θ hθ
         refine lt_of_le_of_ne (hmax (hmemK θ)) fun h ↦ ?_
-        have h1 : (circleMap b r θ).im ≤ b.im := hbmax ⟨hmemK θ, h.ge⟩
+        have h1 : (circleMap b r θ).im ≤ b.im := hbmax _ (hmemK θ) h.ge
         have h2 : (circleMap b r θ).im = b.im + r * Real.sin θ := by
           simp [circleMap, exp_ofReal_mul_I_im]
         have := mul_pos hr0 (Real.sin_pos_of_mem_Ioo hθ)

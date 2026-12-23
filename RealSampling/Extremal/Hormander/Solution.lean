@@ -17,6 +17,8 @@ See `blueprint/M13_Extremal.md`. The proof is split as follows: `Hormander/Weigh
 `Hormander/Estimate` (cut-off), `Hormander/Duality` (the weak solution); the regularity of the
 solution is proved here.
 
+Adapted from the formalization of MR3459956, `FockHypersurfaces/Hormander.lean`.
+
 ## Implementation notes
 
 * The space `N` of weakly closed forms is an orthogonal complement in `L²(e^{-φ}; ℂⁿ)`

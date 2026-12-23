@@ -14,6 +14,8 @@ public import TauCeti.Analysis.Complex.LeviForm.Basic
 
 See `blueprint/M13_Extremal.md`.
 
+Adapted from the formalization of MR3459956, `FockHypersurfaces/Levi.lean`.
+
 ## Implementation notes
 
 * The sub-mean value inequality on circles does not use a maximum principle for the radial average.
@@ -89,22 +91,6 @@ theorem levi_comp_analyticAt {k : ℕ} {u : Cn n → ℝ} {h : Cn k → Cn n} {x
   rw [levi_eq_re_leviForm, levi_eq_re_leviForm, show (fun y ↦ u (h y)) = u ∘ h from rfl,
     TauCeti.leviForm_comp_apply hu hh.contDiffAt]
 
-/-- The real part of a holomorphic function has vanishing Levi form. -/
-theorem levi_re_eq_zero {H : Cn n → ℂ} {z : Cn n} (hH : AnalyticAt ℂ H z) (v : Cn n) :
-    levi (fun x ↦ (H x).re) z v = 0 := by
-  rw [levi_eq_re_leviForm, TauCeti.leviForm_re_eq_zero hH.contDiffAt]
-  simp
-
-/-- `log |F|` has vanishing Levi form where the holomorphic function `F` is not zero. -/
-theorem levi_log_norm_eq_zero {F : Cn n → ℂ} {z : Cn n} (hF : AnalyticAt ℂ F z) (h0 : F z ≠ 0)
-    (v : Cn n) : levi (fun x ↦ Real.log ‖F x‖) z v = 0 := by
-  have : (fun x ↦ Real.log ‖F x‖) = (2⁻¹ : ℝ) • fun x ↦ Real.log (‖F x‖ ^ 2) := by
-    ext x
-    simp [Real.log_pow]
-  rw [levi_eq_re_leviForm, this, TauCeti.leviForm_smul,
-    TauCeti.leviForm_log_norm_sq_eq_zero hF.contDiffAt h0]
-  simp
-
 private theorem contDiff_half_log {δ : ℝ} (hδ : 0 < δ) :
     ContDiff ℝ 2 (fun w : ℂ ↦ Real.log (‖w‖ ^ 2 + δ ^ 2) / 2) :=
   (((contDiff_norm_sq ℝ).add contDiff_const).log fun w ↦ by positivity).div_const _
@@ -171,41 +157,6 @@ theorem levi_exp_nonneg {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z
   rw [Real.deriv_exp] at this
   exact le_trans (mul_nonneg (Real.exp_nonneg _) h) this
 
-/-- At a local maximum the Levi form is `≤ 0`. -/
-theorem levi_nonpos_of_isLocalMax {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z)
-    (h : IsLocalMax u z) (v : Cn n) : levi u z v ≤ 0 := by
-  rw [levi_eq_re_leviForm]
-  exact TauCeti.re_leviForm_nonpos_of_isLocalMax hu h v
-
-private theorem exists_smooth_eq_one_nhds {U K : Set (Cn n)} (hU : IsOpen U) (hK : IsCompact K)
-    (hKU : K ⊆ U) : ∃ ψ : Cn n → ℝ, ContDiff ℝ (⊤ : ℕ∞) ψ ∧ HasCompactSupport ψ ∧
-      tsupport ψ ⊆ U ∧ ∀ᶠ x in 𝓝ˢ K, ψ x = 1 := by
-  obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
-  have hd : Disjoint (interior (cthickening δ K))ᶜ K := by
-    refine disjoint_compl_left_iff_subset.2 ?_
-    exact (self_subset_thickening hδ K).trans
-      (interior_maximal (thickening_subset_cthickening δ K) isOpen_thickening)
-  obtain ⟨f, hf0, hf1, -⟩ := exists_contMDiffMap_zero_one_nhds_of_isClosed
-    (modelWithCornersSelf ℝ (Cn n)) (n := (⊤ : ℕ∞)) isOpen_interior.isClosed_compl
-    hK.isClosed hd
-  have hsupp : tsupport f ⊆ cthickening δ K := by
-    refine closure_minimal (fun x hx ↦ ?_) isClosed_cthickening
-    by_contra h
-    exact hx (hf0.self_of_nhdsSet x fun h' ↦ h (interior_subset h'))
-  exact ⟨f, f.contMDiff.contDiff, hK.cthickening.of_isClosed_subset (isClosed_tsupport _) hsupp,
-    hsupp.trans hδU, hf1⟩
-
-/-- The Levi form of `χ` vanishes off the topological support of `χ`. -/
-theorem levi_eq_zero_of_notMem_tsupport {χ : Cn n → ℝ} {z v : Cn n} (hz : z ∉ tsupport χ) :
-    levi χ z v = 0 := by
-  have h : χ =ᶠ[𝓝 z] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 hz
-  simp [levi, h.fderiv.fderiv_eq]
-
-/-- The Levi form of a compactly supported function has compact support. -/
-theorem hasCompactSupport_levi_apply {χ : Cn n → ℝ} (hχ : HasCompactSupport χ) (v : Cn n) :
-    HasCompactSupport fun z ↦ levi χ z v :=
-  .intro hχ fun _ ↦ levi_eq_zero_of_notMem_tsupport
-
 private theorem continuous_fderiv_fderiv_apply {f : Cn n → ℝ} (hf : ContDiff ℝ 2 f)
     (a b : Cn n) : Continuous fun z ↦ fderiv ℝ (fderiv ℝ f) z a b :=
   (((hf.fderiv_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero).clm_apply
@@ -216,88 +167,6 @@ theorem continuous_levi {f : Cn n → ℝ} (hf : ContDiff ℝ 2 f) (v : Cn n) :
     Continuous fun z ↦ levi f z v :=
   ((continuous_fderiv_fderiv_apply hf v v).add
     (continuous_fderiv_fderiv_apply hf (I • v) (I • v))).div_const 4
-
-/-- Two integrations by parts in the direction `a`. -/
-private theorem integral_mul_fderiv_fderiv {w χ : Cn n → ℝ} (hw : ContDiff ℝ 2 w)
-    (hχ : ContDiff ℝ 2 χ) (hc : HasCompactSupport χ) (a : Cn n) :
-    ∫ z, w z * fderiv ℝ (fderiv ℝ χ) z a a = ∫ z, fderiv ℝ (fderiv ℝ w) z a a * χ z := by
-  have hD : ∀ f : Cn n → ℝ, ContDiff ℝ 2 f → ContDiff ℝ 1 (fun z ↦ fderiv ℝ f z a) ∧
-      ∀ z, fderiv ℝ (fun y ↦ fderiv ℝ f y a) z a = fderiv ℝ (fderiv ℝ f) z a a := by
-    intro f hf
-    have h1 : ContDiff ℝ 1 (fderiv ℝ f) := hf.fderiv_right (by norm_num)
-    refine ⟨h1.clm_apply contDiff_const, fun z ↦ ?_⟩
-    rw [fderiv_clm_apply (h1.differentiable one_ne_zero z) (differentiableAt_const _)]
-    simp
-  obtain ⟨hw1, hw2⟩ := hD w hw
-  obtain ⟨hχ1, hχ2⟩ := hD χ hχ
-  have hwd := hw.differentiable two_ne_zero
-  have hχd := hχ.differentiable two_ne_zero
-  have hcχ : HasCompactSupport (fun z ↦ fderiv ℝ χ z a) := hc.fderiv_apply ℝ a
-  have hccχ : HasCompactSupport (fun z ↦ fderiv ℝ (fun y ↦ fderiv ℝ χ y a) z a) :=
-    hcχ.fderiv_apply ℝ a
-  have A : ∫ z, w z * fderiv ℝ (fun y ↦ fderiv ℝ χ y a) z a
-      = -∫ z, fderiv ℝ w z a * fderiv ℝ χ z a :=
-    integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-      ((hw1.continuous.mul hχ1.continuous).integrable_of_hasCompactSupport hcχ.mul_left)
-      ((hw.continuous.mul ((hχ1.continuous_fderiv one_ne_zero).clm_apply
-        continuous_const)).integrable_of_hasCompactSupport hccχ.mul_left)
-      ((hw.continuous.mul hχ1.continuous).integrable_of_hasCompactSupport hcχ.mul_left)
-      (fun z _ ↦ hwd z) (fun z _ ↦ hχ1.differentiable one_ne_zero z)
-  have B : ∫ z, fderiv ℝ w z a * fderiv ℝ χ z a
-      = -∫ z, fderiv ℝ (fun y ↦ fderiv ℝ w y a) z a * χ z :=
-    integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-      ((((hw1.continuous_fderiv one_ne_zero).clm_apply continuous_const).mul
-        hχ.continuous).integrable_of_hasCompactSupport hc.mul_left)
-      ((hw1.continuous.mul hχ1.continuous).integrable_of_hasCompactSupport hcχ.mul_left)
-      ((hw1.continuous.mul hχ.continuous).integrable_of_hasCompactSupport hc.mul_left)
-      (fun z _ ↦ hw1.differentiable one_ne_zero z) (fun z _ ↦ hχd z)
-  rw [B, neg_neg] at A
-  simpa only [hw2, hχ2] using A
-
-/-- Integration by parts for the operator `∂ᵥ∂̄ᵥ`. -/
-theorem integral_mul_levi {U : Set (Cn n)} (hU : IsOpen U) {u χ : Cn n → ℝ}
-    (hu : ContDiffOn ℝ 2 u U) (hχ : IsTest U χ) (v : Cn n) :
-    ∫ z, u z * levi χ z v = ∫ z, levi u z v * χ z := by
-  obtain ⟨ψ, hψ, -, hψU, hψ1⟩ := exists_smooth_eq_one_nhds hU hχ.hasCompactSupport
-    hχ.tsupport_subset
-  have hw : ContDiff ℝ 2 (fun x ↦ ψ x * u x) := by
-    refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-    by_cases hx : x ∈ U
-    · exact (hψ.of_le (by norm_cast)).contDiffAt.mul
-        (hu.contDiffAt (hU.mem_nhds hx))
-    · refine (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 (fun h ↦ hx (hψU h))] with y hy
-      simp [hy]
-  have heq : ∀ x ∈ tsupport χ, (fun y ↦ ψ y * u y) =ᶠ[𝓝 x] u := fun x hx ↦ by
-    filter_upwards [hψ1.filter_mono (nhds_le_nhdsSet hx)] with y hy
-    simp [hy]
-  have h1 : ∀ z, u z * levi χ z v = ψ z * u z * levi χ z v := by
-    intro z
-    by_cases hz : z ∈ tsupport χ
-    · rw [(heq z hz).eq_of_nhds]
-    · simp [levi_eq_zero_of_notMem_tsupport hz]
-  have h2 : ∀ z, levi u z v * χ z = levi (fun x ↦ ψ x * u x) z v * χ z := by
-    intro z
-    by_cases hz : z ∈ tsupport χ
-    · simp only [levi, (heq z hz).fderiv.fderiv_eq]
-    · simp [image_eq_zero_of_notMem_tsupport hz]
-  simp_rw [h1, h2]
-  have hχ2 : ContDiff ℝ 2 χ := hχ.contDiff.of_le (by norm_cast)
-  have key := integral_mul_fderiv_fderiv hw hχ2 hχ.hasCompactSupport
-  have hint : ∀ a : Cn n,
-      Integrable (fun z ↦ ψ z * u z * fderiv ℝ (fderiv ℝ χ) z a a) ∧
-      Integrable (fun z ↦ fderiv ℝ (fderiv ℝ fun x ↦ ψ x * u x) z a a * χ z) := by
-    intro a
-    refine ⟨?_, ?_⟩
-    · refine (hw.continuous.mul (continuous_fderiv_fderiv_apply hχ2 a a))
-        |>.integrable_of_hasCompactSupport (HasCompactSupport.mul_left ?_)
-      exact ((hχ.hasCompactSupport.fderiv ℝ).fderiv ℝ).comp_left
-        (g := fun L : Cn n →L[ℝ] Cn n →L[ℝ] ℝ ↦ L a a) rfl
-    · exact ((continuous_fderiv_fderiv_apply hw a a).mul hχ2.continuous)
-        |>.integrable_of_hasCompactSupport hχ.hasCompactSupport.mul_left
-  simp only [levi, mul_div_assoc', div_mul_eq_mul_div, mul_add, add_mul]
-  rw [integral_div, integral_div, integral_add (hint v).1 (hint (I • v)).1,
-    integral_add (hint v).2 (hint (I • v)).2, key v, key (I • v)]
 
 private theorem fderiv_fderiv_comp_line {u : Cn n → ℝ} {z v : Cn n} {t : ℂ}
     (hu : ContDiffAt ℝ 2 u (z + t • v)) (a b : ℂ) :
@@ -612,7 +481,8 @@ private theorem continuous_kernel_mul {X : Type*} [TopologicalSpace X] {k : Cn n
     filter_upwards [continuous_snd.continuousAt.eventually h0] with y hy
     simp [hy]
 
-private theorem integral_comp_smul_of_norm_eq_one {c : ℂ} (hc : ‖c‖ = 1) (g : Cn n → ℝ) :
+/-- Lebesgue measure is invariant under the multiplication by a complex number of modulus one. -/
+theorem integral_comp_smul_of_norm_eq_one {c : ℂ} (hc : ‖c‖ = 1) (g : Cn n → ℝ) :
     ∫ ζ, g (c • ζ) = ∫ ζ, g ζ := by
   have hc0 : c ≠ 0 := by
     rintro rfl
@@ -777,66 +647,5 @@ theorem weighted_submean {R M p : ℝ} (hM : 0 ≤ M) (hp : 0 < p) {k : Cn n →
     nhdsWithin_le_nhds) ((continuous_const.mul hlim).tendsto 0 |>.mono_left nhdsWithin_le_nhds)
     (eventually_nhdsWithin_of_forall hmain)
   simpa only [Pi.mul_apply, hG0] using this
-
-/-- Weighted maximum principle on the circle `z + e^{iθ} v`. -/
-theorem weighted_le_of_circle {U : Set (Cn n)} (hU : IsOpen U) {M : ℝ} {F : Cn n → ℂ}
-    {φ : Cn n → ℝ} {z v : Cn n} (hz : ∀ t : ℂ, ‖t‖ ≤ 1 → z + t • v ∈ U)
-    (hF : DifferentiableOn ℂ F U) (hφ : ContDiffOn ℝ 2 φ U)
-    (hφM : ∀ x ∈ U, ∀ v, levi φ x v ≤ M * ‖v‖ ^ 2) {B : ℝ}
-    (hB : ∀ t : ℂ, ‖t‖ = 1 → ‖F (z + t • v)‖ * Real.exp (-φ (z + t • v)) ≤ B) :
-    ‖F z‖ * Real.exp (-φ z) ≤ Real.exp (M * ‖v‖ ^ 2) * B := by
-  set e : ℝ → ℂ := fun θ ↦ cexp (θ * I) with he
-  have hen : ∀ θ, ‖e θ‖ = 1 := fun θ ↦ norm_exp_ofReal_mul_I θ
-  have hmem : ∀ θ, z + e θ • v ∈ U := fun θ ↦ hz _ (hen θ).le
-  set G : ℝ → Cn n → ℝ := fun δ x ↦ √(‖F x‖ ^ 2 + δ ^ 2) * Real.exp (-φ x) with hG
-  have hG0 : ∀ x, G 0 x = ‖F x‖ * Real.exp (-φ x) := fun x ↦ by
-    simp [hG, Real.sqrt_sq (norm_nonneg _)]
-  have hc : Continuous fun q : ℝ × ℝ ↦ G q.1 (z + e q.2 • v) := by
-    have hsh : Continuous fun q : ℝ × ℝ ↦ z + e q.2 • v := by
-      rw [he]
-      fun_prop
-    refine Continuous.mul ?_ ?_
-    · exact (((hF.continuousOn.comp_continuous hsh fun q ↦ hmem q.2).norm.pow 2).add
-        (continuous_fst.pow 2)).sqrt
-    · exact (hφ.continuousOn.comp_continuous hsh fun q ↦ hmem q.2).neg.rexp
-  have hmain : ∀ δ : ℝ, 0 < δ → G δ z ≤ Real.exp (M * ‖v‖ ^ 2) *
-      ((2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..2 * Real.pi, G δ (z + e θ • v)) := by
-    intro δ hδ
-    set w : Cn n → ℝ := fun x ↦
-      Real.exp (1 * (Real.log (‖F x‖ ^ 2 + δ ^ 2) / 2 + (-1) * φ x + M * ‖x - z‖ ^ 2)) with hw
-    have hwG : ∀ x, w x = G δ x * Real.exp (M * ‖x - z‖ ^ 2) := fun x ↦ by
-      rw [hw, hG]
-      exact (exp_weight_eq hδ _ _ _ _).trans (by rw [Real.rpow_one, one_mul])
-    have hpsh : ∀ x ∈ U, ∀ v, ContDiffAt ℝ 2 w x ∧ 0 ≤ levi w x v := fun x hx v ↦
-      psh_weight zero_le_one hδ (hF.analyticOnNhd_of_finiteDimensional hU x hx)
-        (hφ.contDiffAt (hU.mem_nhds hx)) (hφM x hx v) z
-    have h := le_circle_integral hU (u := w) (z := z) (v := v)
-      (fun x hx ↦ (hpsh x hx 0).1.contDiffWithinAt) hz fun t ht ↦ (hpsh _ (hz t ht) v).2
-    have hwz : w z = G δ z := by simp [hwG]
-    have hwc : ∀ θ : ℝ, w (z + cexp (θ * I) • v)
-        = G δ (z + e θ • v) * Real.exp (M * ‖v‖ ^ 2) := fun θ ↦ by
-      rw [hwG, add_sub_cancel_left, norm_smul, norm_exp_ofReal_mul_I, one_mul]
-    simp only [hwz, hwc, intervalIntegral.integral_mul_const] at h
-    exact h.trans_eq (by ring)
-  have hlim : Continuous fun δ ↦ ∫ θ in (0 : ℝ)..2 * Real.pi, G δ (z + e θ • v) :=
-    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hc _ _
-  have hL : Continuous fun δ ↦ G δ z := by
-    rw [hG]
-    fun_prop
-  have h0 := le_of_tendsto_of_tendsto (b := 𝓝[>] (0 : ℝ)) (hL.tendsto 0 |>.mono_left
-    nhdsWithin_le_nhds) ((continuous_const.mul (continuous_const.mul hlim)).tendsto 0
-    |>.mono_left nhdsWithin_le_nhds) (eventually_nhdsWithin_of_forall hmain)
-  simp only [Pi.mul_apply] at h0
-  rw [hG0] at h0
-  refine h0.trans (mul_le_mul_of_nonneg_left ?_ (Real.exp_nonneg _))
-  have hB' : ∫ θ in (0 : ℝ)..2 * Real.pi, G 0 (z + e θ • v)
-      ≤ ∫ _ in (0 : ℝ)..2 * Real.pi, B := by
-    refine intervalIntegral.integral_mono_on Real.two_pi_pos.le
-      ((hc.comp (Continuous.prodMk_right 0)).intervalIntegrable _ _) intervalIntegrable_const
-      fun θ _ ↦ ?_
-    rw [hG0]
-    exact hB _ (hen θ)
-  rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul] at hB'
-  rwa [inv_mul_le_iff₀ Real.two_pi_pos]
 
 end RealSampling.Hormander

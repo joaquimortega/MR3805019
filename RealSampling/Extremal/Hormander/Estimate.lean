@@ -11,6 +11,8 @@ public import RealSampling.Extremal.Hormander.Mollify
 # The estimate `c ‖β‖² ≤ ‖δβ‖²` for weakly closed forms, by cut-off
 
 See `blueprint/M13_Extremal.md`.
+
+Adapted from the formalization of MR3459956, `FockHypersurfaces/Hormander/Estimate.lean`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

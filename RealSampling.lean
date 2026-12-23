@@ -28,8 +28,10 @@ public import RealSampling.Extremal.Hormander.WeaklyHolomorphic
 public import RealSampling.Extremal.Hormander.Weighted
 public import RealSampling.Extremal.LeviForm
 public import RealSampling.Extremal.LowerBound
+public import RealSampling.Extremal.Proposition7
 public import RealSampling.Extremal.Siciak
 public import RealSampling.Extremal.SiciakAux
+public import RealSampling.Extremal.SiciakDbar
 public import RealSampling.Geometry.Analyticity
 public import RealSampling.Geometry.Analyticity.Algebra
 public import RealSampling.Geometry.Analyticity.Implicit

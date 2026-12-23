@@ -12,6 +12,8 @@ public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 # The basic estimate for compactly supported weak forms, by mollification
 
 See `blueprint/M13_Extremal.md`.
+
+Adapted from the formalization of MR3459956, `FockHypersurfaces/Hormander/Mollify.lean`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

@@ -11,7 +11,9 @@ public import AnalysisToolkit
 # Holomorphic functions that take every value a bounded number of times
 
 The growth of a holomorphic function in a disc in terms of the number of times that it takes each
-value (Cartan's identity). It replaces Sadullaev's theorem. See `blueprint/M06_OneVariable.md`.
+value (Cartan's identity), and the control of `|f|` on a small disc by the integral of `|f|` on its
+diameter, by Lagrange interpolation. It replaces the theorem of Sadullaev used by M. Berman and
+J. Ortega-Cerdà (MR3805019). See `blueprint/M06_OneVariable.md`.
 
 ## Implementation notes
 
@@ -28,6 +30,89 @@ open scoped ENNReal NNReal ContDiff
 
 namespace RealSampling
 
+/-- A function on a product of finite measure spaces that is bounded above, integrable in the
+second variable and with integrable partial integrals is integrable. -/
+private lemma integrable_of_le_of_integral_eq {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    {L : α → β → ℝ} (hL : Measurable (Function.uncurry L)) {K : ℝ} (hLK : ∀ x y, L x y ≤ K)
+    (hx : ∀ x, Integrable (L x) ν) (hI : Integrable (fun x ↦ ∫ y, L x y ∂ν) μ) :
+    Integrable (Function.uncurry L) (μ.prod ν) := by
+  have h1 : Integrable (Function.uncurry fun x y ↦ K - L x y) (μ.prod ν) := by
+    refine (integrable_prod_iff (measurable_const.sub hL).aestronglyMeasurable).2
+      ⟨.of_forall fun x ↦ (integrable_const K).sub (hx x), ?_⟩
+    have h2 : ∀ x, ∫ y, ‖K - L x y‖ ∂ν = (∫ _, K ∂ν) - ∫ y, L x y ∂ν := by
+      intro x
+      rw [integral_congr_ae (g := fun y ↦ K - L x y)
+        (.of_forall fun y ↦ Real.norm_of_nonneg (sub_nonneg.2 (hLK x y))),
+        integral_sub (integrable_const K) (hx x)]
+    change Integrable (fun x ↦ ∫ y, ‖K - L x y‖ ∂ν) μ
+    simp only [h2]
+    exact (integrable_const _).sub hI
+  refine ((integrable_const K).sub h1).congr (.of_forall fun x ↦ ?_)
+  exact sub_sub_cancel K (L x.1 x.2)
+
+/-- The mean on the circle of radius `R` of `log ‖g - c‖`, `‖c‖ = 1`, by Jensen's formula: the
+zeros of `g - c` are outside the disc of radius `r` where `‖g‖ ≤ 1 / 2`. -/
+private lemma circleAverage_log_norm_sub_le {g : ℂ → ℂ} {r R : ℝ} (hr : 0 < r) (hrR : r < R)
+    (hg : AnalyticOnNhd ℂ g (closedBall 0 R)) (hgm : ∀ z ∈ closedBall (0 : ℂ) r, ‖g z‖ ≤ 1 / 2)
+    {p : ℕ} {c : ℂ} (hc1 : ‖c‖ = 1)
+    (hD : ∑ᶠ z, MeromorphicOn.divisor (fun z ↦ g z - c) (closedBall 0 R) z ≤ p) :
+    Real.circleAverage (fun z ↦ Real.log ‖g z - c‖) 0 R ≤
+      Real.log ‖c - g 0‖ + p * Real.log (R / r) := by
+  have hR : 0 < R := hr.trans hrR
+  have hRabs : |R| = R := abs_of_pos hR
+  have h0r : (0 : ℂ) ∈ closedBall (0 : ℂ) r := mem_closedBall_self hr.le
+  have hlogRr : 0 ≤ Real.log (R / r) := Real.log_nonneg ((one_le_div hr).2 hrR.le)
+  have han : AnalyticOnNhd ℂ (fun z ↦ g z - c) (closedBall 0 |R|) := by
+    rw [hRabs]
+    exact hg.sub analyticOnNhd_const
+  have h0 : g 0 - c ≠ 0 := by
+    intro h
+    have := hgm 0 h0r
+    rw [sub_eq_zero.1 h, hc1] at this
+    norm_num at this
+  have hJ := han.circleAverage_log_norm h0
+  rw [hRabs] at hJ han
+  set D := MeromorphicOn.divisor (fun z ↦ g z - c) (closedBall 0 R) with hDdef
+  have hDfin : (Function.support D).Finite := D.finiteSupport (isCompact_closedBall _ _)
+  have hD0 : 0 ≤ D := MeromorphicOn.AnalyticOnNhd.divisor_nonneg han
+  have hterm : ∀ u, (D u : ℝ) * Real.log (R * ‖(0 : ℂ) - u‖⁻¹)
+      ≤ (D u : ℝ) * Real.log (R / r) := by
+    intro u
+    by_cases hu : D u = 0
+    · simp [hu]
+    have huR : u ∈ closedBall (0 : ℂ) R := D.supportWithinDomain hu
+    have hzero : g u - c = 0 := by
+      by_contra h
+      apply hu
+      rw [hDdef, MeromorphicOn.AnalyticOnNhd.divisor_apply han huR,
+        (han u huR).analyticOrderAt_eq_zero.2 h]
+      rfl
+    have hur : r < ‖u‖ := by
+      by_contra h
+      have := hgm u (mem_closedBall_zero_iff.2 (not_lt.1 h))
+      rw [sub_eq_zero.1 hzero, hc1] at this
+      norm_num at this
+    have hu0 : 0 < ‖u‖ := hr.trans hur
+    refine mul_le_mul_of_nonneg_left ?_ (by exact_mod_cast hD0 u)
+    rw [zero_sub, norm_neg, ← div_eq_mul_inv]
+    exact Real.log_le_log (div_pos hR hu0) (div_le_div_of_nonneg_left hR.le hr hur.le)
+  have hsum : ∑ᶠ u, (D u : ℝ) * Real.log (R * ‖(0 : ℂ) - u‖⁻¹) ≤ p * Real.log (R / r) := by
+    have hsub : ∀ F : ℂ → ℝ, (Function.support fun u ↦ (D u : ℝ) * F u) ⊆ hDfin.toFinset := by
+      intro F u hu
+      rw [hDfin.coe_toFinset]
+      intro h
+      exact hu (by simp [h])
+    rw [finsum_eq_sum_of_support_subset _ (hsub _)]
+    refine (Finset.sum_le_sum fun u _ ↦ hterm u).trans ?_
+    rw [← Finset.sum_mul]
+    refine mul_le_mul_of_nonneg_right ?_ hlogRr
+    rw [finsum_eq_sum_of_support_subset (s := hDfin.toFinset) _
+      (by rw [hDfin.coe_toFinset])] at hD
+    exact_mod_cast hD
+  rw [hJ, norm_sub_rev c, add_comm (Real.log _)]
+  exact add_le_add hsum le_rfl
+
 /-- The normalized form of `norm_le_of_card_zeros_le`: the mean of `log⁺ ‖g‖` on the circle of
 radius `R`, by Cartan's identity. -/
 private lemma circleAverage_posLog_norm_le {g : ℂ → ℂ} {r R : ℝ} (hr : 0 < r) (hrR : r < R)
@@ -36,9 +121,7 @@ private lemma circleAverage_posLog_norm_le {g : ℂ → ℂ} {r R : ℝ} (hr : 0
     (hp : ∀ c ∉ S, ∑ᶠ z, MeromorphicOn.divisor (fun z ↦ g z - c) (closedBall 0 R) z ≤ p) :
     Real.circleAverage (fun z ↦ Real.posLog ‖g z‖) 0 R ≤ p * Real.log (R / r) := by
   have hR : 0 < R := hr.trans hrR
-  have hRabs : |R| = R := abs_of_pos hR
   have h0r : (0 : ℂ) ∈ closedBall (0 : ℂ) r := mem_closedBall_self hr.le
-  have hlogRr : 0 ≤ Real.log (R / r) := Real.log_nonneg ((one_le_div hr).2 hrR.le)
   -- an upper bound for `log ‖g - c‖`, `‖c‖ = 1`
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) R).exists_bound_of_continuousOn hg.continuousOn
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (mem_closedBall_self hR.le))
@@ -86,21 +169,9 @@ private lemma circleAverage_posLog_norm_le {g : ℂ → ℂ} {r R : ℝ} (hr : 0
     simp only [hLdef, norm_sub_rev]
   have hposcont : Continuous fun θ ↦ Real.posLog ‖g (circleMap 0 R θ)‖ :=
     Real.continuous_posLog.comp hcont.norm
-  have hint : Integrable (Function.uncurry L) (μ.prod μ) := by
-    have h1 : Integrable (Function.uncurry fun θ φ ↦ K - L θ φ) (μ.prod μ) := by
-      refine (integrable_prod_iff (measurable_const.sub hLmeas).aestronglyMeasurable).2
-        ⟨.of_forall fun θ ↦ (integrable_const K).sub (hφint θ), ?_⟩
-      have h2 : ∀ θ, ∫ φ, ‖K - L θ φ‖ ∂μ
-          = 2 * Real.pi * K - 2 * Real.pi * Real.posLog ‖g (circleMap 0 R θ)‖ := by
-        intro θ
-        rw [integral_congr_ae (g := fun φ ↦ K - L θ φ)
-          (.of_forall fun φ ↦ Real.norm_of_nonneg (sub_nonneg.2 (hLK θ φ))),
-          integral_sub (integrable_const K) (hφint θ), hφ θ, hμuniv]
-      change Integrable (fun θ ↦ ∫ φ, ‖K - L θ φ‖ ∂μ) μ
-      simp only [h2]
-      exact (continuous_const.sub (continuous_const.mul hposcont)).integrableOn_Ioc
-    refine ((integrable_const K).sub h1).congr (.of_forall fun x ↦ ?_)
-    simp [Function.uncurry]
+  have hint : Integrable (Function.uncurry L) (μ.prod μ) :=
+    integrable_of_le_of_integral_eq hLmeas hLK hφint
+      (((continuous_const.mul hposcont).integrableOn_Ioc).congr (.of_forall fun θ ↦ (hφ θ).symm))
   -- the mean in `θ`
   have hθ : ∀ᵐ φ ∂μ, ∫ θ, L θ φ ∂μ
       ≤ 2 * Real.pi * (Real.log ‖circleMap 0 1 φ - g 0‖ + p * Real.log (R / r)) := by
@@ -108,61 +179,10 @@ private lemma circleAverage_posLog_norm_le {g : ℂ → ℂ} {r R : ℝ} (hr : 0
       hS.countable.preimage_circleMap 0 one_ne_zero
     filter_upwards [(hcount.ae_notMem volume).filter_mono (ae_mono Measure.restrict_le_self)]
       with φ hφS
-    set c : ℂ := circleMap 0 1 φ with hc
-    have hc1 : ‖c‖ = 1 := by simp [hc, norm_circleMap_zero]
-    have han : AnalyticOnNhd ℂ (fun z ↦ g z - c) (closedBall 0 |R|) := by
-      rw [hRabs]
-      exact hg.sub analyticOnNhd_const
-    have h0 : g 0 - c ≠ 0 := by
-      intro h
-      have := hgm 0 h0r
-      rw [sub_eq_zero.1 h, hc1] at this
-      norm_num at this
-    have hJ := han.circleAverage_log_norm h0
-    have hD := hp c hφS
-    rw [hRabs] at hJ han
-    set D := MeromorphicOn.divisor (fun z ↦ g z - c) (closedBall 0 R) with hDdef
-    have hDfin : (Function.support D).Finite := D.finiteSupport (isCompact_closedBall _ _)
-    have hD0 : 0 ≤ D := MeromorphicOn.AnalyticOnNhd.divisor_nonneg han
-    have hterm : ∀ u, (D u : ℝ) * Real.log (R * ‖(0 : ℂ) - u‖⁻¹)
-        ≤ (D u : ℝ) * Real.log (R / r) := by
-      intro u
-      by_cases hu : D u = 0
-      · simp [hu]
-      have huR : u ∈ closedBall (0 : ℂ) R := D.supportWithinDomain hu
-      have hzero : g u - c = 0 := by
-        by_contra h
-        apply hu
-        rw [hDdef, MeromorphicOn.AnalyticOnNhd.divisor_apply han huR,
-          (han u huR).analyticOrderAt_eq_zero.2 h]
-        rfl
-      have hur : r < ‖u‖ := by
-        by_contra h
-        have := hgm u (mem_closedBall_zero_iff.2 (not_lt.1 h))
-        rw [sub_eq_zero.1 hzero, hc1] at this
-        norm_num at this
-      have hu0 : 0 < ‖u‖ := hr.trans hur
-      refine mul_le_mul_of_nonneg_left ?_ (by exact_mod_cast hD0 u)
-      rw [zero_sub, norm_neg, ← div_eq_mul_inv]
-      exact Real.log_le_log (div_pos hR hu0) (div_le_div_of_nonneg_left hR.le hr hur.le)
-    have hsum : ∑ᶠ u, (D u : ℝ) * Real.log (R * ‖(0 : ℂ) - u‖⁻¹) ≤ p * Real.log (R / r) := by
-      have hsub : ∀ F : ℂ → ℝ, (Function.support fun u ↦ (D u : ℝ) * F u) ⊆ hDfin.toFinset := by
-        intro F u hu
-        rw [hDfin.coe_toFinset]
-        intro h
-        exact hu (by simp [h])
-      rw [finsum_eq_sum_of_support_subset _ (hsub _)]
-      refine (Finset.sum_le_sum fun u _ ↦ hterm u).trans ?_
-      rw [← Finset.sum_mul]
-      refine mul_le_mul_of_nonneg_right ?_ hlogRr
-      rw [finsum_eq_sum_of_support_subset (s := hDfin.toFinset) _
-        (by rw [hDfin.coe_toFinset])] at hD
-      exact_mod_cast hD
-    have h1 := havg (fun z ↦ Real.log ‖g z - c‖) R
-    rw [hJ] at h1
-    refine h1.trans_le (mul_le_mul_of_nonneg_left ?_ (by positivity))
-    rw [norm_sub_rev c, add_comm (Real.log _)]
-    exact add_le_add hsum le_rfl
+    have hc1 : ‖circleMap 0 1 φ‖ = 1 := by rw [norm_circleMap_zero, abs_one]
+    refine (havg (fun z ↦ Real.log ‖g z - circleMap 0 1 φ‖) R).trans_le
+      (mul_le_mul_of_nonneg_left ?_ (by positivity))
+    exact circleAverage_log_norm_sub_le hr hrR hg hgm hc1 (hp _ hφS)
   -- exchange the two means
   have hg0 : Real.posLog ‖g 0‖ = 0 := by
     rw [Real.posLog_eq_zero_iff, abs_norm]
@@ -335,6 +355,81 @@ private lemma analyticOrderAt_polynomial_eval {a : Polynomial ℂ} (ha : a ≠ 0
   · conv_lhs => rw [← a.pow_mul_divByMonic_rootMultiplicity_eq z]
     simp
 
+/-- If `A(z, f(z)) = 0` on a closed disc, then it vanishes near every point of the disc. -/
+private lemma eval_relation_eventuallyEq_zero {f : ℂ → ℂ} {R : ℝ} (hR : 0 < R)
+    (hf : AnalyticOnNhd ℂ f (closedBall 0 R)) {A : Polynomial (Polynomial ℂ)}
+    (hrel : ∀ z ∈ closedBall (0 : ℂ) R, (A.map (Polynomial.evalRingHom z)).eval (f z) = 0)
+    {z : ℂ} (hz : z ∈ closedBall (0 : ℂ) R) :
+    (fun z ↦ (A.map (Polynomial.evalRingHom z)).eval (f z)) =ᶠ[𝓝 z] 0 := by
+  set Φ : ℂ → ℂ := fun z ↦ (A.map (Polynomial.evalRingHom z)).eval (f z) with hΦ
+  have hΦsum : ∀ z, Φ z = A.sum fun j b ↦ b.eval z * f z ^ j := by
+    intro z
+    simp only [hΦ, Polynomial.eval_map, Polynomial.eval₂_eq_sum, Polynomial.coe_evalRingHom]
+  have hΦan : AnalyticAt ℂ Φ z := by
+    rw [funext hΦsum]
+    simp only [Polynomial.sum]
+    refine Finset.analyticAt_fun_sum _ fun j _ ↦ AnalyticAt.mul ?_ ((hf z hz).pow _)
+    simpa using! (analyticOnNhd_id.aeval_polynomial (A := ℂ) (A.coeff j)) z (mem_univ z)
+  refine hΦan.frequently_zero_iff_eventually_zero.1 ?_
+  have hcl : z ∈ closure ({z}ᶜ ∩ ball (0 : ℂ) R) := by
+    have h1 : ball (0 : ℂ) R ⊆ closure ({z}ᶜ ∩ ball (0 : ℂ) R) :=
+      (dense_compl_singleton z).open_subset_closure_inter isOpen_ball |>.trans
+        (by rw [inter_comm])
+    have h2 := closure_minimal h1 isClosed_closure
+    rw [closure_ball _ hR.ne'] at h2
+    exact h2 hz
+  have hne : (𝓝[{z}ᶜ ∩ ball (0 : ℂ) R] z).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hcl
+  have h3 : ∃ᶠ w in 𝓝[{z}ᶜ ∩ ball (0 : ℂ) R] z, Φ w = 0 :=
+    (eventually_mem_nhdsWithin.mono fun w (hw : w ∈ {z}ᶜ ∩ ball (0 : ℂ) R) ↦
+      hrel w (ball_subset_closedBall hw.2)).frequently
+  exact h3.filter_mono (nhdsWithin_mono _ inter_subset_left)
+
+/-- If `A(w, f(w)) = 0` near `z` then the order of `f - c` at `z` is at most the multiplicity of
+`z` as a root of `A(·, c)`. -/
+private lemma analyticOrderAt_sub_const_le {f : ℂ → ℂ} {z c : ℂ} (hf : AnalyticAt ℂ f z)
+    {A : Polynomial (Polynomial ℂ)} (ha : A.eval (Polynomial.C c) ≠ 0)
+    (h0 : (fun z ↦ (A.map (Polynomial.evalRingHom z)).eval (f z)) =ᶠ[𝓝 z] 0) :
+    analyticOrderAt (fun w ↦ f w - c) z ≤
+      ((A.eval (Polynomial.C c)).rootMultiplicity z : ℕ∞) := by
+  set a : Polynomial ℂ := A.eval (Polynomial.C c) with hadef
+  -- `a(z) - A(z, f(z)) = (c - f(z)) h(z)`
+  set h : ℂ → ℂ := fun z ↦ A.sum fun j b ↦
+    b.eval z * ∑ i ∈ Finset.range j, c ^ i * f z ^ (j - 1 - i) with hh
+  have haeval : ∀ z, a.eval z = A.sum fun j b ↦ b.eval z * c ^ j := by
+    intro z
+    rw [hadef, Polynomial.eval_eq_sum (p := A), Polynomial.sum, Polynomial.eval_finsetSum]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [Polynomial.eval_mul, Polynomial.eval_pow,
+      Polynomial.eval_C]
+  have hfactor : ∀ z, a.eval z - (A.map (Polynomial.evalRingHom z)).eval (f z) =
+      (c - f z) * h z := by
+    intro z
+    rw [haeval, Polynomial.eval_map, Polynomial.eval₂_eq_sum]
+    simp only [hh, Polynomial.sum, Polynomial.coe_evalRingHom]
+    rw [← Finset.sum_sub_distrib, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [← mul_sub, ← geom_sum₂_mul c (f z) j]
+    ring
+  have hhan : AnalyticAt ℂ h z := by
+    simp only [hh, Polynomial.sum]
+    refine Finset.analyticAt_fun_sum _ fun j _ ↦ AnalyticAt.mul ?_ ?_
+    · simpa using! (analyticOnNhd_id.aeval_polynomial (A := ℂ) (A.coeff j)) z (mem_univ z)
+    · exact Finset.analyticAt_fun_sum _ fun i _ ↦ analyticAt_const.mul (hf.pow _)
+  have h1 : AnalyticAt ℂ (fun w ↦ c - f w) z := analyticAt_const.sub hf
+  have h2 : (fun w ↦ a.eval w) =ᶠ[𝓝 z] (fun w ↦ c - f w) * h := by
+    filter_upwards [h0] with w hw
+    have := hfactor w
+    rw [hw, Pi.zero_apply, sub_zero] at this
+    exact this
+  have h3 := analyticOrderAt_congr h2
+  rw [analyticOrderAt_mul h1 hhan, analyticOrderAt_polynomial_eval ha] at h3
+  have h4 : analyticOrderAt (fun w ↦ f w - c) z = analyticOrderAt (fun w ↦ c - f w) z := by
+    rw [← analyticOrderAt_neg]
+    congr 1
+    funext w
+    exact neg_sub (f w) c
+  rw [h4, h3]
+  exact le_self_add
+
 /-- A polynomial relation `A(z, f(z)) = 0`, of degree at most `p` in `z`, bounds the number of
 times that `f` takes a value. -/
 theorem exists_finite_forall_divisor_le {f : ℂ → ℂ} {R : ℝ} (hR : 0 < R)
@@ -353,53 +448,6 @@ theorem exists_finite_forall_divisor_le {f : ℂ → ℂ} {R : ℝ} (hR : 0 < R)
     refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun j _ ↦ ?_
     rw [← map_pow]
     exact (Polynomial.natDegree_mul_C_le _ _).trans (hp j)
-  -- `a(z) - A(z, f(z)) = (c - f(z)) h(z)`
-  set Φ : ℂ → ℂ := fun z ↦ (A.map (Polynomial.evalRingHom z)).eval (f z) with hΦ
-  set h : ℂ → ℂ := fun z ↦ A.sum fun j b ↦
-    b.eval z * ∑ i ∈ Finset.range j, c ^ i * f z ^ (j - 1 - i) with hh
-  have hΦsum : ∀ z, Φ z = A.sum fun j b ↦ b.eval z * f z ^ j := by
-    intro z
-    simp only [hΦ, Polynomial.eval_map, Polynomial.eval₂_eq_sum, Polynomial.coe_evalRingHom]
-  have haeval : ∀ z, a.eval z = A.sum fun j b ↦ b.eval z * c ^ j := by
-    intro z
-    rw [hadef, Polynomial.eval_eq_sum (p := A), Polynomial.sum, Polynomial.eval_finsetSum]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp
-  have hfactor : ∀ z, a.eval z - Φ z = (c - f z) * h z := by
-    intro z
-    rw [haeval, hΦsum]
-    simp only [hh, Polynomial.sum]
-    rw [← Finset.sum_sub_distrib, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← mul_sub, ← geom_sum₂_mul c (f z) j]
-    ring
-  have hcoeff : ∀ (b : Polynomial ℂ) (z : ℂ), AnalyticAt ℂ (fun w ↦ b.eval w) z := fun b z ↦ by
-    simpa using! (analyticOnNhd_id.aeval_polynomial (A := ℂ) b) z (mem_univ z)
-  have hhan : AnalyticOnNhd ℂ h (closedBall 0 R) := by
-    intro z hz
-    simp only [hh, Polynomial.sum]
-    refine Finset.analyticAt_fun_sum _ fun j _ ↦ (hcoeff _ z).mul ?_
-    exact Finset.analyticAt_fun_sum _ fun i _ ↦ analyticAt_const.mul ((hf z hz).pow _)
-  have hΦan : AnalyticOnNhd ℂ Φ (closedBall 0 R) := by
-    intro z hz
-    rw [funext hΦsum]
-    simp only [Polynomial.sum]
-    exact Finset.analyticAt_fun_sum _ fun j _ ↦ (hcoeff _ z).mul ((hf z hz).pow _)
-  -- `A(z, f(z))` vanishes near every point of the closed disc
-  have hΦ0 : ∀ z ∈ closedBall (0 : ℂ) R, Φ =ᶠ[𝓝 z] 0 := by
-    intro z hz
-    refine (hΦan z hz).frequently_zero_iff_eventually_zero.1 ?_
-    have hcl : z ∈ closure ({z}ᶜ ∩ ball (0 : ℂ) R) := by
-      have h1 : ball (0 : ℂ) R ⊆ closure ({z}ᶜ ∩ ball (0 : ℂ) R) :=
-        (dense_compl_singleton z).open_subset_closure_inter isOpen_ball |>.trans
-          (by rw [inter_comm])
-      have h2 := closure_minimal h1 isClosed_closure
-      rw [closure_ball _ hR.ne'] at h2
-      exact h2 hz
-    have hne : (𝓝[{z}ᶜ ∩ ball (0 : ℂ) R] z).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hcl
-    have h3 : ∃ᶠ w in 𝓝[{z}ᶜ ∩ ball (0 : ℂ) R] z, Φ w = 0 :=
-      (eventually_mem_nhdsWithin.mono fun w (hw : w ∈ {z}ᶜ ∩ ball (0 : ℂ) R) ↦
-        hrel w (ball_subset_closedBall hw.2)).frequently
-    exact h3.filter_mono (nhdsWithin_mono _ inter_subset_left)
   -- compare the orders
   have hfc : AnalyticOnNhd ℂ (fun z ↦ f z - c) (closedBall 0 R) := hf.sub analyticOnNhd_const
   have hle : ∀ z, MeromorphicOn.divisor (fun z ↦ f z - c) (closedBall 0 R) z
@@ -409,23 +457,8 @@ theorem exists_finite_forall_divisor_le {f : ℂ → ℂ} {R : ℝ} (hR : 0 < R)
     swap
     · rw [Function.locallyFinsuppWithin.apply_eq_zero_of_notMem _ hz]
       positivity
-    have h1 : AnalyticAt ℂ (fun w ↦ c - f w) z := analyticAt_const.sub (hf z hz)
-    have h2 : (fun w ↦ a.eval w) =ᶠ[𝓝 z] (fun w ↦ c - f w) * h := by
-      filter_upwards [hΦ0 z hz] with w hw
-      have := hfactor w
-      rw [hw, Pi.zero_apply, sub_zero] at this
-      exact this
-    have h3 := analyticOrderAt_congr h2
-    rw [analyticOrderAt_mul h1 (hhan z hz), analyticOrderAt_polynomial_eval ha] at h3
-    have h4 : analyticOrderAt (fun w ↦ f w - c) z = analyticOrderAt (fun w ↦ c - f w) z := by
-      rw [← analyticOrderAt_neg]
-      congr 1
-      funext w
-      simp
-    have h5 : analyticOrderAt (fun w ↦ f w - c) z ≤ (a.rootMultiplicity z : ℕ∞) := by
-      rw [h4, h3]
-      exact le_self_add
-    obtain ⟨n, hn, hnle⟩ := ENat.le_natCast_iff.1 h5
+    obtain ⟨n, hn, hnle⟩ := ENat.le_natCast_iff.1 (analyticOrderAt_sub_const_le (hf z hz) ha
+      (eval_relation_eventuallyEq_zero hR hf hrel hz))
     rw [MeromorphicOn.AnalyticOnNhd.divisor_apply hfc hz, hn, Polynomial.count_roots]
     exact Int.ofNat_le.2 hnle
   set D := MeromorphicOn.divisor (fun z ↦ f z - c) (closedBall 0 R)
@@ -468,45 +501,108 @@ private lemma prod_range_erase_abs_sub (N j : ℕ) (hj : j ≤ N) :
     have h : (j : ℝ) - ((j + 1 + i : ℕ) : ℝ) = -((i + 1 : ℕ) : ℝ) := by push_cast; ring
     rw [h, abs_neg, Nat.abs_cast]
 
+/-- In the middle third of the `j`-th of the `N + 1` equal subintervals of `[-1, 1]` there is a
+point where `‖Q‖` is at most `3 / h` times its integral, `h = 2 / (N + 1)`. -/
+private lemma exists_node {N j : ℕ} (hj : j ≤ N) (Q : Polynomial ℂ) {h : ℝ} (hh0 : 0 < h)
+    (hhN : h * (N + 1) = 2) :
+    ∃ t ∈ Icc (-1 + j * h + h / 3) (-1 + j * h + 2 * h / 3),
+      ‖Q.eval (t : ℂ)‖ ≤ 3 * (∫ t in (-1 : ℝ)..1, ‖Q.eval (t : ℂ)‖) / h := by
+  set X : ℝ := ∫ t in (-1 : ℝ)..1, ‖Q.eval (t : ℂ)‖
+  have hcont : Continuous fun t : ℝ ↦ ‖Q.eval (t : ℂ)‖ :=
+    (Q.continuous.comp Complex.continuous_ofReal).norm
+  set a : ℝ := -1 + j * h + h / 3 with ha
+  set b : ℝ := -1 + j * h + 2 * h / 3 with hb
+  have hab : a ≤ b := by rw [ha, hb]; linarith
+  have hba : b - a = h / 3 := by rw [ha, hb]; ring
+  obtain ⟨t, ht, hmin⟩ :=
+    isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hab) hcont.continuousOn
+  refine ⟨t, ht, ?_⟩
+  have h1 : ‖Q.eval (t : ℂ)‖ * (h / 3) ≤ ∫ s in a..b, ‖Q.eval (s : ℂ)‖ := by
+    have h2 := intervalIntegral.integral_mono_on hab
+      (intervalIntegrable_const (μ := volume) (c := ‖Q.eval (t : ℂ)‖))
+      (hcont.intervalIntegrable a b) fun s hs ↦ isMinOn_iff.1 hmin s hs
+    rwa [intervalIntegral.integral_const, smul_eq_mul, hba, mul_comm] at h2
+  have h3 : ∫ s in a..b, ‖Q.eval (s : ℂ)‖ ≤ X := by
+    have hjN : (j : ℝ) * h ≤ N * h := by gcongr
+    have hj0 : (0 : ℝ) ≤ j * h := by positivity
+    refine intervalIntegral.integral_mono_interval (by rw [ha]; linarith) hab
+      (by rw [hb]; linarith) (.of_forall fun s ↦ norm_nonneg _) (hcont.intervalIntegrable _ _)
+  rw [le_div_iff₀ hh0]
+  linarith
+
+/-- The Lagrange basis polynomials of separated nodes in `[-1, 1]` are bounded in the unit disc
+by `3 ^ N e ^ (N + 1)`. -/
+private lemma norm_eval_lagrange_basis_le {N j : ℕ} (hj : j ∈ Finset.range (N + 1)) {h : ℝ}
+    (hh : h = 2 / (N + 1)) {t : ℕ → ℝ} (htmem : ∀ i ≤ N, |t i| ≤ 1)
+    (hsep : ∀ i ≤ N, ∀ j ≤ N, i ≠ j → 2 * h / 3 * |(j : ℝ) - i| ≤ |t j - t i|) {z : ℂ}
+    (hz : ‖z‖ ≤ 1) :
+    ‖(Lagrange.basis (Finset.range (N + 1)) (fun i ↦ (t i : ℂ)) j).eval z‖
+      ≤ 3 ^ N * Real.exp (N + 1) := by
+  have hN1 : (0 : ℝ) < N + 1 := by positivity
+  have hh0 : 0 < h := hh ▸ by positivity
+  set s : Finset ℕ := Finset.range (N + 1) with hs
+  have hsN : ∀ i ∈ s, i ≤ N := fun i hi ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  have hjN := hsN j hj
+  have hcard : (s.erase j).card = N := by
+    rw [Finset.card_erase_of_mem hj, hs, Finset.card_range, Nat.add_sub_cancel]
+  rw [Lagrange.basis, Polynomial.eval_prod, norm_prod]
+  have hfac : ∀ i ∈ s.erase j,
+      ‖(Lagrange.basisDivisor (t j : ℂ) (t i : ℂ)).eval z‖ ≤ 3 / h * |(j : ℝ) - i|⁻¹ := by
+    intro i hi
+    obtain ⟨hij, his⟩ := Finset.mem_erase.1 hi
+    have hiN := hsN i his
+    have hpos : 0 < |(j : ℝ) - i| := abs_pos.2 (sub_ne_zero.2 (by exact_mod_cast Ne.symm hij))
+    have h1 := hsep i hiN j hjN hij
+    have h2 : ‖z - (t i : ℂ)‖ ≤ 2 := by
+      refine (norm_sub_le _ _).trans ?_
+      rw [Complex.norm_real, Real.norm_eq_abs]
+      linarith [htmem i hiN]
+    rw [Lagrange.basisDivisor, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub,
+      Polynomial.eval_X, Polynomial.eval_C, norm_mul, norm_inv, ← Complex.ofReal_sub,
+      Complex.norm_real, Real.norm_eq_abs]
+    calc |t j - t i|⁻¹ * ‖z - (t i : ℂ)‖ ≤ (2 * h / 3 * |(j : ℝ) - i|)⁻¹ * 2 := by
+          gcongr
+      _ = 3 / h * |(j : ℝ) - i|⁻¹ := by
+          rw [mul_inv]
+          field_simp
+  refine (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) hfac).trans ?_
+  rw [Finset.prod_mul_distrib, Finset.prod_const, hcard, Finset.prod_inv_distrib, hs,
+    prod_range_erase_abs_sub N j hjN]
+  have hchoose : ((j.factorial : ℝ) * (N - j).factorial)⁻¹ ≤ 2 ^ N / N.factorial := by
+    have h1 : (N.choose j : ℝ) * j.factorial * (N - j).factorial = N.factorial := by
+      exact_mod_cast Nat.choose_mul_factorial_mul_factorial hjN
+    have h2 : (N.choose j : ℝ) ≤ 2 ^ N := by exact_mod_cast Nat.choose_le_two_pow N j
+    have h3 : ((j.factorial : ℝ) * (N - j).factorial)⁻¹ = N.choose j / N.factorial := by
+      rw [← h1]
+      have : (N.choose j : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hjN).ne'
+      field_simp
+    rw [h3]
+    gcongr
+  have h3h : 3 / h * 2 = 3 * (N + 1 : ℝ) := by
+    rw [hh]
+    field_simp
+  calc (3 / h) ^ N * ((j.factorial : ℝ) * (N - j).factorial)⁻¹
+      ≤ (3 / h) ^ N * (2 ^ N / N.factorial) := by gcongr
+    _ = 3 ^ N * ((N + 1 : ℝ) ^ N / N.factorial) := by
+        rw [← mul_div_assoc, ← mul_pow, h3h, mul_pow, mul_div_assoc]
+    _ ≤ 3 ^ N * Real.exp (N + 1) := by
+        gcongr
+        exact Real.pow_div_factorial_le_exp _ hN1.le N
+
 /-- The case `r = 1` of `exists_norm_eval_le_mul_integral`. -/
 private lemma norm_eval_le_mul_integral_one {N : ℕ} (hN : 1 ≤ N) {Q : Polynomial ℂ}
     (hQ : Q.natDegree ≤ N) {z : ℂ} (hz : ‖z‖ ≤ 1) :
     ‖Q.eval z‖ ≤ (18 * Real.exp 1 ^ 2) ^ N * ∫ t in (-1 : ℝ)..1, ‖Q.eval (t : ℂ)‖ := by
   set X : ℝ := ∫ t in (-1 : ℝ)..1, ‖Q.eval (t : ℂ)‖
-  have hcont : Continuous fun t : ℝ ↦ ‖Q.eval (t : ℂ)‖ :=
-    (Q.continuous.comp Complex.continuous_ofReal).norm
   have hX0 : 0 ≤ X :=
     intervalIntegral.integral_nonneg (by norm_num) fun t _ ↦ norm_nonneg _
   set h : ℝ := 2 / (N + 1) with hhdef
-  have hN1 : (0 : ℝ) < N + 1 := by positivity
   have hh0 : 0 < h := by positivity
   have hhN : h * (N + 1) = 2 := by
     rw [hhdef]
     field_simp
   -- the nodes
-  have hnode : ∀ j : ℕ, j ≤ N → ∃ t ∈ Icc (-1 + j * h + h / 3) (-1 + j * h + 2 * h / 3),
-      ‖Q.eval (t : ℂ)‖ ≤ 3 * X / h := by
-    intro j hj
-    set a : ℝ := -1 + j * h + h / 3 with ha
-    set b : ℝ := -1 + j * h + 2 * h / 3 with hb
-    have hab : a ≤ b := by rw [ha, hb]; linarith
-    have hba : b - a = h / 3 := by rw [ha, hb]; ring
-    obtain ⟨t, ht, hmin⟩ :=
-      isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hab) hcont.continuousOn
-    refine ⟨t, ht, ?_⟩
-    have h1 : ‖Q.eval (t : ℂ)‖ * (h / 3) ≤ ∫ s in a..b, ‖Q.eval (s : ℂ)‖ := by
-      have h2 := intervalIntegral.integral_mono_on hab
-        (intervalIntegrable_const (μ := volume) (c := ‖Q.eval (t : ℂ)‖))
-        (hcont.intervalIntegrable a b) fun s hs ↦ isMinOn_iff.1 hmin s hs
-      rwa [intervalIntegral.integral_const, smul_eq_mul, hba, mul_comm] at h2
-    have h3 : ∫ s in a..b, ‖Q.eval (s : ℂ)‖ ≤ X := by
-      have hjN : (j : ℝ) * h ≤ N * h := by gcongr
-      have hj0 : (0 : ℝ) ≤ j * h := by positivity
-      refine intervalIntegral.integral_mono_interval (by rw [ha]; linarith) hab
-        (by rw [hb]; linarith) (.of_forall fun s ↦ norm_nonneg _) (hcont.intervalIntegrable _ _)
-    rw [le_div_iff₀ hh0]
-    linarith
-  choose! t ht htX using hnode
+  choose! t ht htX using fun j (hj : j ≤ N) ↦ exists_node hj Q hh0 hhN
   have htmem : ∀ j ≤ N, |t j| ≤ 1 := by
     intro j hj
     have hjN : (j : ℝ) * h ≤ N * h := by gcongr
@@ -542,54 +638,8 @@ private lemma norm_eval_le_mul_integral_one {N : ℕ} (hN : 1 ≤ N) {Q : Polyno
     exact_mod_cast Nat.lt_succ_of_le hQ
   have hQeq := Lagrange.eq_interpolate (v := fun i ↦ (t i : ℂ)) hinj hdeg
   have hbasis : ∀ j ∈ s, ‖(Lagrange.basis s (fun i ↦ (t i : ℂ)) j).eval z‖
-      ≤ 3 ^ N * Real.exp (N + 1) := by
-    intro j hj
-    have hjN := hsN j hj
-    have hcard : (s.erase j).card = N := by
-      rw [Finset.card_erase_of_mem hj, hs, Finset.card_range, Nat.add_sub_cancel]
-    rw [Lagrange.basis, Polynomial.eval_prod, norm_prod]
-    have hfac : ∀ i ∈ s.erase j,
-        ‖(Lagrange.basisDivisor (t j : ℂ) (t i : ℂ)).eval z‖ ≤ 3 / h * |(j : ℝ) - i|⁻¹ := by
-      intro i hi
-      obtain ⟨hij, his⟩ := Finset.mem_erase.1 hi
-      have hiN := hsN i his
-      have hpos : 0 < |(j : ℝ) - i| := abs_pos.2 (sub_ne_zero.2 (by exact_mod_cast Ne.symm hij))
-      have h1 := hsep i hiN j hjN hij
-      have h2 : ‖z - (t i : ℂ)‖ ≤ 2 := by
-        refine (norm_sub_le _ _).trans ?_
-        rw [Complex.norm_real, Real.norm_eq_abs]
-        linarith [htmem i hiN]
-      rw [Lagrange.basisDivisor, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub,
-        Polynomial.eval_X, Polynomial.eval_C, norm_mul, norm_inv, ← Complex.ofReal_sub,
-        Complex.norm_real, Real.norm_eq_abs]
-      calc |t j - t i|⁻¹ * ‖z - (t i : ℂ)‖ ≤ (2 * h / 3 * |(j : ℝ) - i|)⁻¹ * 2 := by
-            gcongr
-        _ = 3 / h * |(j : ℝ) - i|⁻¹ := by
-            rw [mul_inv]
-            field_simp
-    refine (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) hfac).trans ?_
-    rw [Finset.prod_mul_distrib, Finset.prod_const, hcard, Finset.prod_inv_distrib, hs,
-      prod_range_erase_abs_sub N j hjN]
-    have hchoose : ((j.factorial : ℝ) * (N - j).factorial)⁻¹ ≤ 2 ^ N / N.factorial := by
-      have h1 : (N.choose j : ℝ) * j.factorial * (N - j).factorial = N.factorial := by
-        exact_mod_cast Nat.choose_mul_factorial_mul_factorial hjN
-      have h2 : (N.choose j : ℝ) ≤ 2 ^ N := by exact_mod_cast Nat.choose_le_two_pow N j
-      have h3 : ((j.factorial : ℝ) * (N - j).factorial)⁻¹ = N.choose j / N.factorial := by
-        rw [← h1]
-        have : (N.choose j : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hjN).ne'
-        field_simp
-      rw [h3]
-      gcongr
-    have h3h : 3 / h * 2 = 3 * (N + 1 : ℝ) := by
-      rw [hhdef]
-      field_simp
-    calc (3 / h) ^ N * ((j.factorial : ℝ) * (N - j).factorial)⁻¹
-        ≤ (3 / h) ^ N * (2 ^ N / N.factorial) := by gcongr
-      _ = 3 ^ N * ((N + 1 : ℝ) ^ N / N.factorial) := by
-          rw [← mul_div_assoc, ← mul_pow, h3h, mul_pow, mul_div_assoc]
-      _ ≤ 3 ^ N * Real.exp (N + 1) := by
-          gcongr
-          exact Real.pow_div_factorial_le_exp _ hN1.le N
+      ≤ 3 ^ N * Real.exp (N + 1) := fun j hj ↦
+    norm_eval_lagrange_basis_le hj hhdef htmem hsep hz
   have hsum : ‖Q.eval z‖ ≤ (N + 1 : ℝ) * (3 * X / h * (3 ^ N * Real.exp (N + 1))) := by
     conv_lhs => rw [hQeq]
     rw [Lagrange.interpolate_apply, Polynomial.eval_finsetSum]
@@ -650,6 +700,83 @@ theorem exists_norm_eval_le_mul_integral :
     smul_eq_mul, mul_neg, mul_one] at h
   exact h
 
+/-- A holomorphic function with `‖f‖ ≤ M` in the unit disc is close to its Taylor polynomial of
+degree `N` in the smaller discs. -/
+theorem exists_polynomial_norm_sub_le {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (closedBall 0 1))
+    {M : ℝ} (hM : ∀ z ∈ closedBall (0 : ℂ) 1, ‖f z‖ ≤ M) (N : ℕ) :
+    ∃ Q : Polynomial ℂ, Q.natDegree ≤ N ∧ ∀ r : ℝ, r < 1 → ∀ z : ℂ, ‖z‖ ≤ r →
+      ‖f z - Q.eval z‖ ≤ M * r ^ (N + 1) * (1 - r)⁻¹ := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (mem_closedBall_self zero_le_one))
+  set c : ℕ → ℂ := fun n ↦ (n.factorial : ℂ)⁻¹ * iteratedDeriv n f 0 with hc
+  set Q : Polynomial ℂ := ∑ n ∈ Finset.range (N + 1), Polynomial.C (c n) * Polynomial.X ^ n with hQ
+  refine ⟨Q, ?_, fun r hr1 z hz ↦ ?_⟩
+  · refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun n hn ↦ ?_
+    exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans
+      (Nat.lt_succ_iff.1 (Finset.mem_range.1 hn))
+  have hr0 : 0 ≤ r := (norm_nonneg _).trans hz
+  have hdiff : DifferentiableOn ℂ f (closedBall 0 1) := hf.differentiableOn
+  have hcoeff : ∀ n, ‖c n‖ ≤ M := by
+    intro n
+    have h1 := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le (c := 0) (R := 1)
+      (C := M) n one_pos (hdiff.diffContOnCl_ball subset_rfl)
+      fun x hx ↦ hM x (sphere_subset_closedBall hx)
+    rw [one_pow, div_one] at h1
+    have h2 : (0 : ℝ) < n.factorial := by exact_mod_cast n.factorial_pos
+    rw [hc, norm_mul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ h2]
+    exact h1
+  have hzb : z ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 (hz.trans_lt hr1)
+  have h1 := Complex.hasSum_taylorSeries_on_ball (c := 0) (r := 1) (f := f)
+    (hdiff.mono ball_subset_closedBall) hzb
+  have h2 : HasSum (fun n ↦ c n * z ^ n) (f z) := by
+    refine h1.congr_fun fun n ↦ ?_
+    rw [hc, sub_zero, smul_eq_mul, smul_eq_mul]
+    ring
+  have h3 := (hasSum_nat_add_iff' (N + 1)).2 h2
+  have h4 : Q.eval z = ∑ n ∈ Finset.range (N + 1), c n * z ^ n := by
+    rw [hQ, Polynomial.eval_finsetSum]
+    exact Finset.sum_congr rfl fun n _ ↦ by rw [Polynomial.eval_C_mul, Polynomial.eval_X_pow]
+  rw [← h4] at h3
+  have h5 : HasSum (fun n : ℕ ↦ M * r ^ (N + 1) * r ^ n) (M * r ^ (N + 1) * (1 - r)⁻¹) :=
+    (hasSum_geometric_of_lt_one hr0 hr1).mul_left _
+  rw [← h3.tsum_eq]
+  refine tsum_of_norm_bounded h5 fun n ↦ ?_
+  rw [norm_mul, norm_pow, mul_assoc, ← pow_add, add_comm (N + 1)]
+  exact mul_le_mul (hcoeff _) (pow_le_pow_left₀ (norm_nonneg _) hz _)
+    (pow_nonneg (norm_nonneg _) _) hM0
+
+/-- The maximum of `‖f‖` on a small disc is controlled by the integral of `‖f‖` on the diameter,
+if `f` is close to a polynomial of degree `N`. -/
+private lemma norm_le_of_polynomial_approx {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (closedBall 0 1))
+    {r η C₀ : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) {N : ℕ} {T : Polynomial ℂ} (hC₀ : 0 ≤ C₀)
+    (hpoly : ∀ z ∈ closedBall (0 : ℂ) r,
+      ‖T.eval z‖ ≤ C₀ ^ N * (r⁻¹ * ∫ t in -r..r, ‖T.eval (t : ℂ)‖))
+    (htail : ∀ x : ℂ, ‖x‖ ≤ r → ‖f x - T.eval x‖ ≤ η) {w : ℂ} (hw : ‖w‖ ≤ r) :
+    ‖f w‖ ≤ C₀ ^ N * (r⁻¹ * ((∫ t in -r..r, ‖f t‖) + 2 * r * η)) + η := by
+  set X : ℝ := ∫ t in -r..r, ‖f t‖
+  have hrr : -r ≤ r := by linarith
+  have hfcont : ContinuousOn (fun t : ℝ ↦ ‖f t‖) (Icc (-r) r) := by
+    refine (hf.continuousOn.comp Complex.continuous_ofReal.continuousOn fun t ht ↦ ?_).norm
+    rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs, abs_le]
+    exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have hfint : IntervalIntegrable (fun t : ℝ ↦ ‖f t‖) volume (-r) r :=
+    hfcont.intervalIntegrable_of_Icc hrr
+  have hTX : (∫ t in -r..r, ‖T.eval (t : ℂ)‖) ≤ X + 2 * r * η := by
+    have h1 := intervalIntegral.integral_mono_on (g := fun t : ℝ ↦ ‖f t‖ + η) hrr
+      ((T.continuous.comp Complex.continuous_ofReal).norm.intervalIntegrable (μ := volume) (-r) r)
+      (hfint.add intervalIntegrable_const) fun t ht ↦ by
+        have htr : ‖(t : ℂ)‖ ≤ r := by
+          rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
+          exact ht
+        have h2 := htail t htr
+        rw [norm_sub_rev] at h2
+        exact (norm_le_norm_add_norm_sub' _ (f t)).trans (add_le_add le_rfl h2)
+    rw [intervalIntegral.integral_add hfint intervalIntegrable_const,
+      intervalIntegral.integral_const, smul_eq_mul, sub_neg_eq_add, ← two_mul] at h1
+    exact h1
+  have h2 : ‖T.eval w‖ ≤ C₀ ^ N * (r⁻¹ * (X + 2 * r * η)) :=
+    (hpoly w (mem_closedBall_zero_iff.2 hw)).trans (by gcongr)
+  exact (norm_le_norm_add_norm_sub' (f w) (T.eval w)).trans (add_le_add h2 (htail w hw))
+
 /-- There is a radius `r` such that a function that satisfies a doubling inequality between the
 discs of radius `r` and `1`, with constant `D ^ k`, is bounded in the disc of radius `r` by its
 integral on the interval `(-r, r)`. -/
@@ -691,81 +818,22 @@ theorem exists_radius_norm_le_mul_integral :
   set M : ℝ := D ^ k * B with hM
   have hM0 : 0 ≤ M := mul_nonneg (pow_nonneg (zero_le_one.trans hD) _) hB0
   -- the Taylor polynomial
-  set c : ℕ → ℂ := fun n ↦ (n.factorial : ℂ)⁻¹ * iteratedDeriv n f 0 with hc
-  set T : Polynomial ℂ := ∑ n ∈ Finset.range (N + 1), Polynomial.C (c n) * Polynomial.X ^ n with hT
-  have hTdeg : T.natDegree ≤ N := by
-    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun n hn ↦ ?_
-    exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans
-      (Nat.lt_succ_iff.1 (Finset.mem_range.1 hn))
-  have hdiff : DifferentiableOn ℂ f (closedBall 0 1) := hf.differentiableOn
-  have hcoeff : ∀ n, ‖c n‖ ≤ M := by
-    intro n
-    have h1 := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le (c := 0) (R := 1)
-      (C := M) n one_pos (hdiff.diffContOnCl_ball subset_rfl)
-      fun x hx ↦ hbig x (sphere_subset_closedBall hx)
-    rw [one_pow, div_one] at h1
-    have h2 : (0 : ℝ) < n.factorial := by exact_mod_cast n.factorial_pos
-    rw [hc, norm_mul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ h2]
-    exact h1
+  obtain ⟨T, hTdeg, hT⟩ := exists_polynomial_norm_sub_le hf hbig N
   set η : ℝ := M * r ^ N with hη
   have htail : ∀ x : ℂ, ‖x‖ ≤ r → ‖f x - T.eval x‖ ≤ η := by
     intro x hx
-    have hxb : x ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 (by linarith)
-    have h1 := Complex.hasSum_taylorSeries_on_ball (c := 0) (r := 1) (f := f)
-      (hdiff.mono ball_subset_closedBall) hxb
-    have h2 : HasSum (fun n ↦ c n * x ^ n) (f x) := by
-      refine h1.congr_fun fun n ↦ ?_
-      rw [hc, sub_zero, smul_eq_mul, smul_eq_mul]
-      ring
-    have h3 := (hasSum_nat_add_iff' (N + 1)).2 h2
-    have h4 : T.eval x = ∑ n ∈ Finset.range (N + 1), c n * x ^ n := by
-      rw [hT, Polynomial.eval_finsetSum]
-      simp
-    rw [← h4] at h3
-    have h5 : HasSum (fun n : ℕ ↦ M * r ^ (N + 1) * r ^ n) (M * r ^ (N + 1) * (1 - r)⁻¹) :=
-      (hasSum_geometric_of_lt_one hr0.le (by linarith)).mul_left _
-    have h6 : ‖f x - T.eval x‖ ≤ M * r ^ (N + 1) * (1 - r)⁻¹ := by
-      rw [← h3.tsum_eq]
-      refine tsum_of_norm_bounded h5 fun n ↦ ?_
-      rw [norm_mul, norm_pow, mul_assoc, ← pow_add, add_comm (N + 1)]
-      exact mul_le_mul (hcoeff _) (pow_le_pow_left₀ (norm_nonneg _) hx _)
-        (pow_nonneg (norm_nonneg _) _) hM0
-    refine h6.trans ?_
+    refine (hT r (by linarith) x hx).trans ?_
     have h7 : r * (1 - r)⁻¹ ≤ 1 := by
       rw [← div_eq_mul_inv, div_le_one (by linarith)]
       linarith
     calc M * r ^ (N + 1) * (1 - r)⁻¹ = η * (r * (1 - r)⁻¹) := by rw [hη, pow_succ]; ring
       _ ≤ η * 1 := mul_le_mul_of_nonneg_left h7 (mul_nonneg hM0 (pow_nonneg hr0.le _))
       _ = η := mul_one η
-  -- the integrals
   set X : ℝ := ∫ t in -r..r, ‖f t‖
-  have hrr : -r ≤ r := by linarith
-  have hfcont : ContinuousOn (fun t : ℝ ↦ ‖f t‖) (Icc (-r) r) := by
-    refine (hf.continuousOn.comp Complex.continuous_ofReal.continuousOn fun t ht ↦ ?_).norm
-    rw [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs, abs_le]
-    exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hfint : IntervalIntegrable (fun t : ℝ ↦ ‖f t‖) volume (-r) r :=
-    hfcont.intervalIntegrable_of_Icc hrr
-  have hX0 : 0 ≤ X := intervalIntegral.integral_nonneg hrr fun t _ ↦ norm_nonneg _
-  have hTX : (∫ t in -r..r, ‖T.eval (t : ℂ)‖) ≤ X + 2 * r * η := by
-    have h1 := intervalIntegral.integral_mono_on (g := fun t : ℝ ↦ ‖f t‖ + η) hrr
-      ((T.continuous.comp Complex.continuous_ofReal).norm.intervalIntegrable (μ := volume) (-r) r)
-      (hfint.add intervalIntegrable_const) fun t ht ↦ by
-        have htr : ‖(t : ℂ)‖ ≤ r := by
-          rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
-          exact ht
-        have h2 := htail t htr
-        rw [norm_sub_rev] at h2
-        exact (norm_le_norm_add_norm_sub' _ (f t)).trans (add_le_add le_rfl h2)
-    rw [intervalIntegral.integral_add hfint intervalIntegrable_const,
-      intervalIntegral.integral_const, smul_eq_mul, sub_neg_eq_add, ← two_mul] at h1
-    exact h1
-  have hBle : B ≤ C₀ ^ N * (r⁻¹ * (X + 2 * r * η)) + η := by
-    have hwr : ‖w‖ ≤ r := mem_closedBall_zero_iff.1 hw
-    have h1 := hpoly N hN1 T hTdeg r hr0 w hw
-    have h2 : ‖T.eval w‖ ≤ C₀ ^ N * (r⁻¹ * (X + 2 * r * η)) :=
-      h1.trans (by gcongr)
-    exact (norm_le_norm_add_norm_sub' (f w) (T.eval w)).trans (add_le_add h2 (htail w hwr))
+  have hX0 : 0 ≤ X := intervalIntegral.integral_nonneg (by linarith) fun t _ ↦ norm_nonneg _
+  have hBle : B ≤ C₀ ^ N * (r⁻¹ * (X + 2 * r * η)) + η :=
+    norm_le_of_polynomial_approx hf hr0 (by linarith) hC₀0.le (hpoly N hN1 T hTdeg r hr0) htail
+      (mem_closedBall_zero_iff.1 hw)
   -- absorption
   have hCN : 1 ≤ C₀ ^ N := one_le_pow₀ hC₀
   have habs : C₀ ^ N * η ≤ B / 12 := by

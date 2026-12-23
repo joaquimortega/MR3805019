@@ -13,6 +13,8 @@ import TauCeti.Analysis.Calculus.FDeriv.OfReal
 # The basic `L²` estimate for `∂̄` on test forms
 
 See `blueprint/M13_Extremal.md`.
+
+Adapted from the formalization of MR3459956, `FockHypersurfaces/BasicEstimate.lean`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology

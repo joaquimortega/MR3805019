@@ -14,6 +14,8 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 
 See `blueprint/M13_Extremal.md`. The operator `∂̄` is `TauCeti.conjWirtingerDeriv`; a
 `(0,1)`-form is a function `Cn n → (Cn n →L⋆[ℂ] ℂ)`.
+
+Adapted from the formalization of MR3459956, `FockHypersurfaces/WeaklyHolomorphic.lean`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
