@@ -37,8 +37,9 @@ theorem exists_isPolyKernel {M : Set (Rn m)} {μ : Measure M} {φ : M → ℝ}
 /-- **Theorem 1.** Let `M` be a real algebraic variety of dimension `n` and `(μ, φ)` a weighted
 measure with the Bernstein–Markov property. If `Λ` is sampling, then
 `lim inf N_k⁻¹ ∑_{λ ∈ Λ_k} δ_λ ≥ μeq`, where `μeq` is the normalized equilibrium measure. The
-moderate growth (2.2) is not needed. -/ theorem theorem1 {M : Set (Rn m)} (hM : IsAlgebraicSet M)
-(ha : HasAlgebraicDimLE n M)     {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
+moderate growth (2.2) is not needed. -/
+theorem theorem1 {M : Set (Rn m)} (hM : IsAlgebraicSet M) (ha : HasAlgebraicDimLE n M)
+    {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
     {K : ℕ → M → M → ℝ} (hK : IsPolyKernel M μ φ K)
     (hBM : BernsteinMarkov μ φ K) (hBBW : BermanBoucksomWittNystrom n M μ φ K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν) {Λ : ℕ → Finset M}
