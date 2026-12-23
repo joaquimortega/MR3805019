@@ -1,0 +1,51 @@
+Resolving dependencies
+Building RealSamplingChallenge
+⚠ [18399/18401] Replayed RealSamplingChallenge
+warning: RealSamplingChallenge.lean:592:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:600:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:636:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:650:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:684:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:715:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:744:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:775:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:782:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:815:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:843:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:850:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:857:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:888:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:896:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:924:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:931:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:960:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:964:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:969:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:974:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1002:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1011:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1019:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1052:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1085:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1116:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1124:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1136:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1146:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1155:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1172:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1183:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1194:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1205:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1221:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1233:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1269:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1276:8: declaration uses `sorry`
+warning: RealSamplingChallenge.lean:1284:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, RealSampling.theorem1, RealSampling.theorem2_kernel, RealSampling.theorem2_density, RealSampling.theorem3, RealSampling.theorem4_kernel, RealSampling.theorem4_density, RealSampling.theorem5, RealSampling.theorem5_general, RealSampling.exists_equilibrium_bounds, RealSampling.exists_equilibrium_bounds_convex, RealSampling.IsSampling.liminfGE, RealSampling.proposition7, RealSampling.lemma8, RealSampling.theorem9, RealSampling.theorem10, RealSampling.theorem10_sup, RealSampling.theorem11, RealSampling.proposition12, RealSampling.corollary13, RealSampling.proposition14, RealSampling.proposition15, RealSampling.exists_isNet, RealSampling.proposition16, RealSampling.proposition16_sup, RealSampling.IsKernel.integral_sub_sq_mul_sq, RealSampling.theorem17, RealSampling.IsL2Space.exists_dual_frame, RealSampling.IsKernel.isGreatest_diag, RealSampling.IsVolumeForm.exists_limit_bounds, RealSampling.IsSmoothConvexDomain.exists_limit_bounds, RealSampling.exists_isPolyKernel, RealSampling.IsOrthogonalSeq.card_roots, RealSampling.IsOrthogonalSeq.integral_sq_eq, RealSampling.IsOrthogonalSeq.tendsto_sub, RealSampling.mem_polySpace_circle_iff, RealSampling.bijOn_complexification_circle, RealSampling.isCompact_oval, RealSampling.isSmoothSubmanifold_oval, RealSampling.hasAlgebraicDimLE_oval, RealSampling.not_isAlgebraicSet_oval, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from RealSamplingChallenge
+Building RealSamplingSolution
+Build completed successfully (21532 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, RealSampling.theorem1, RealSampling.theorem2_kernel, RealSampling.theorem2_density, RealSampling.theorem3, RealSampling.theorem4_kernel, RealSampling.theorem4_density, RealSampling.theorem5, RealSampling.theorem5_general, RealSampling.exists_equilibrium_bounds, RealSampling.exists_equilibrium_bounds_convex, RealSampling.IsSampling.liminfGE, RealSampling.proposition7, RealSampling.lemma8, RealSampling.theorem9, RealSampling.theorem10, RealSampling.theorem10_sup, RealSampling.theorem11, RealSampling.proposition12, RealSampling.corollary13, RealSampling.proposition14, RealSampling.proposition15, RealSampling.exists_isNet, RealSampling.proposition16, RealSampling.proposition16_sup, RealSampling.IsKernel.integral_sub_sq_mul_sq, RealSampling.theorem17, RealSampling.IsL2Space.exists_dual_frame, RealSampling.IsKernel.isGreatest_diag, RealSampling.IsVolumeForm.exists_limit_bounds, RealSampling.IsSmoothConvexDomain.exists_limit_bounds, RealSampling.exists_isPolyKernel, RealSampling.IsOrthogonalSeq.card_roots, RealSampling.IsOrthogonalSeq.integral_sq_eq, RealSampling.IsOrthogonalSeq.tendsto_sub, RealSampling.mem_polySpace_circle_iff, RealSampling.bijOn_complexification_circle, RealSampling.isCompact_oval, RealSampling.isSmoothSubmanifold_oval, RealSampling.hasAlgebraicDimLE_oval, RealSampling.not_isAlgebraicSet_oval, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from RealSamplingSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
