@@ -64,7 +64,7 @@ status:
   scope: >-
     40 main theorems, without sorry. The statements that contain the equilibrium measure have one
     explicit hypothesis from the literature, the theorem of Berman, Boucksom and Witt Nyström on the
-    convergence of the Bergman measures. 44 files, 5473 lines.
+    convergence of the Bergman measures. 64 files, 24951 lines.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -136,7 +136,7 @@ status:
       comparator_config: "comparator/config.json"
       literature_dependencies: []
     - declaration: "RealSampling.proposition7"
-      file: "RealSampling/Extremal/Siciak.lean"
+      file: "RealSampling/Extremal/Proposition7.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
@@ -321,7 +321,7 @@ automation:
         documents. Each agent worked in its own git worktree with a memory-capped build wrapper; a
         script listed at every merge the statements that had changed.
       cost:
-        wall_time: "@@TIME@@"
+        wall_time: "one day (23 December 2026)"
         spend_usd: "subscription-based usage"
         hardware: "API-only; Lean builds on one Linux workstation"
       prompting_notes: >-
@@ -343,7 +343,7 @@ fidelity:
     (not_isAlgebraicSet_oval). Theorem 1 does not assume the moderate growth of the kernels, which the
     proof of the paper uses at points where it is not assumed. Theorem 5 is proved for smooth compact M, as
     in the proof of the paper, and also in general (theorem5_general). In Lemma 8 the neighbourhood of M is
-    {d(z, M) < 1/k}. The volume of a submanifold is its Hausdorff measure. The equilibrium measure is
+    {d(z, M) < 1/k}, and it holds for polynomials of every degree. The volume of a submanifold is its Hausdorff measure. The equilibrium measure is
     characterized by the Monge–Ampère measure on the regular points of the complexification; its existence
     is not proved. Theorem 10 is proved with charts and Bernstein's inequality instead of the theorems of
     Guillemin–Stenzel and Demailly, and it is stated for k ≥ k₀ if q is finite. The regularity of the
@@ -353,7 +353,6 @@ review:
   status: "agent-reviewed"
   reviewers:
     - "Independent referee agents (reviews/rv1, rv2, rv3, rv4)"
-    - "Joaquim Ortega-Cerdà (author of the source; direction)"
   notes: >-
     Definitions, statements and proof documents were reviewed before the implementation. The few statements
     added or strengthened in answer to the reviews were not reviewed again. The main statements are checked

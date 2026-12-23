@@ -57,7 +57,10 @@ A corrected version of the paper is [`fixed/sampling_real_fixed.pdf`](fixed/samp
 
 ## Status
 
-@@STATUS@@
+**No `sorry`, and one hypothesis from the literature** (see above), in the seven statements listed there. The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 40 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
+[`RealSamplingChallenge.lean`](RealSamplingChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (24951 lines, 64 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
+
+The files of `RealSampling/Extremal/Hormander/` (Hörmander's theorem in `ℂᵐ`) are adapted from the formalization of MR3459956.
 
 ## Building
 
