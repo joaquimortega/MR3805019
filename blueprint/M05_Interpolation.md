@@ -12,3 +12,9 @@ First marginal: `⟨κ_a,g_a⟩=1`. So the difference in the statement is `N_k�
 (If `M=∅` both sides are `0`; choose all the constants `≥0`.)
 **Theorem 5 (`limsupLE_of_abs_le`).** (`C` may be replaced by `max C 0`.) By `limsupLE_of_lipschitz` take `0≤f≤B` Lipschitz. `N_k⁻¹Σf(a)≤N_k⁻¹∫fκ dν_k+C(L+B)/√k≤N_k⁻¹∫fB_kdμ+C(L+B)/√k`. `f` has no compact support but the measures live on the compact `S`: replace `f` by `fη`, `η` a cut-off equal to `1` on a neighbourhood of `S`;
 `∫f dμeq≥∫fη dμeq`. So the limsup is `≤∫fη dμeq≤∫f dμeq`.
+
+## Implementation notes
+* SIMPLIFICATION: `‖β_a‖²` is computed directly from the reproducing property, `‖β_a‖² = (K_k(a,a) - K'(a,a)) / K_k(a,a)`, and then expanded in the
+  orthonormal basis of `H_k` adapted to `H_{k-1}`; no projection on the orthogonal complement is needed.
+* The dual basis, the identity `κ = ` diagonal of the kernel of `span κ_a`, and `0 ≤ κ ≤ K_k` are in `IsInterpolating.exists_dual`, used by both estimates.
+* The error term of `exists_abs_le` is the private lemma `abs_sum_integral_sub_mul_le`.

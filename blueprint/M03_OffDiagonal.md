@@ -5,3 +5,8 @@ Everything is a finite sum of products of integrals, so Fubini is trivial (`inte
 **`integral_dist_sq_mul_sq_le`.** `|x-y|²=Σ_i(x_i-y_i)²`; use the estimate with `f=x_i`, `V=H_{k+1}`, `W=H_k`, `B=R`.
 **Theorem 17.** `S` is compact, so `‖x‖≤R` on `S`; `k=j+1`; `HasAlgebraicDimLE.exists_dimPoly_succ_sub_le` gives `N_k-N_{k-1}≤Ck^n/k`. (`μ_k` is any sequence of finite non-degenerate measures on a fixed compact set; the kernel is unique.)
 **`IsWeightedMeasure.isL2Space`.** The density `e^{-kφ}` is continuous and positive; polynomials are bounded on the compact set of full measure, so they are in `L²`. A.e. zero for `ν_k` iff a.e. zero for `μ` (`withDensity_absolutelyContinuous'`), then `nondegenerate`.
+
+## Implementation notes
+* The written proof is followed. Fubini and `[SFinite ν]` are not needed (rv2, F7).
+* `OffDiagonal.lean` also contains the facts shared by M04 and M05: `IsWeightedMeasure.exists_isCompact_bounds`, `IsPolyKernel.diag_pos`,
+  `sum_integral_dist_sq_mul_le` (the first marginal of both transport plans) and `inv_mul_sqrt_mul_le`.

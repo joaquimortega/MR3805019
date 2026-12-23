@@ -10,3 +10,7 @@ Let `v_a=K_k(a,·)/√K_{k+1}(a,a)`, `a∈Λ_{k+1}`. For `f∈H_k⊂H_{k+1}`: `�
 `abs_sum_sub_integral_le` with `X=M`: error `≤L(C N_k/k·CN_k)^{1/2}`; divide by `N_k`: `≤CL/√k`.
 **Theorem 1.** `M` is closed in `ℝᵐ`, so proper. By `liminfGE_of_lipschitz` take `f≥0` Lipschitz with compact support. `N_k⁻¹Σ_{Λ_{k+1}}f(a)≥N_k⁻¹Σc_af(a)≥N_k⁻¹∫fB_kdμ-CL/√k→∫f dμeq` (`BergmanConvergence`). And `N_{k+1}⁻¹Σ_{Λ_{k+1}}f=(N_k/N_{k+1})·N_k⁻¹Σ_{Λ_{k+1}}f` with
 `N_k/N_{k+1}→1`. So the liminf along `k+1` is `≥∫f dμeq`; shift the index (`Filter.liminf_nat_add`). Pass between `ℝ` and `ℝ≥0∞` with `ENNReal.ofReal`.
+
+## Implementation notes
+* The written proof is followed. `M = ∅` is treated apart (constant `0`).
+* The bound `N_{k+1} ≤ C N_k` comes from the convergence `N_{k+1} / N_k → 1` (a convergent sequence is bounded).
