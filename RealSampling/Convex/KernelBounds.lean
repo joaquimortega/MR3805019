@@ -28,10 +28,6 @@ namespace RealSampling
 variable {n : ℕ} {Ω : Set (Rn n)}
   {K : ℕ → ↥(univ : Set (Rn n)) → ↥(univ : Set (Rn n)) → ℝ}
 
-private lemma weightedMeasure_zero {X : Type*} [MeasurableSpace X] (μ : Measure X) (k : ℕ) :
-    weightedMeasure μ (fun _ ↦ 0) k = μ := by
-  simp [weightedMeasure]
-
 /-- The kernels of a domain, without the weight in the measure. -/
 theorem IsPolyKernel.isKernel_domainMeasure
     (hK : IsPolyKernel univ (domainMeasure Ω) (fun _ ↦ 0) K) (k : ℕ) :

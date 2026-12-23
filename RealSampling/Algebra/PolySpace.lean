@@ -30,6 +30,11 @@ variable {m : ℕ} {M : Set (Rn m)}
 theorem polyFun_apply (p : MvPolynomial (Fin m) ℝ) (x : M) :
     polyFun M p x = MvPolynomial.eval (fun i ↦ (x : Rn m) i) p := rfl
 
+/-- The restriction of a polynomial to `M` is continuous. -/
+@[fun_prop]
+theorem continuous_polyFun (p : MvPolynomial (Fin m) ℝ) : Continuous (polyFun M p) :=
+  (MvPolynomial.continuous_eval p).comp (by fun_prop)
+
 /-- The restriction of `p` as a linear combination of the monomial functions. -/
 theorem polyFun_eq_sum (p : MvPolynomial (Fin m) ℝ) :
     polyFun M p = ∑ α ∈ p.support, p.coeff α • fun x : M ↦ ∏ i, (x : Rn m) i ^ α i := by

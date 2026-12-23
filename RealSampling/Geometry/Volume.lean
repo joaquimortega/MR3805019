@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import RealSampling.Algebra.PolySpace
 public import RealSampling.Geometry.Charts
 public import RealSampling.Hilbert.Kernel
 
@@ -256,17 +257,9 @@ theorem isL2Space_vol (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) (k : ℕ
   have := isFiniteMeasure_vol hM hs
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
   have := isOpenPosMeasure_vol hM hs
-  have hcont : ∀ f ∈ polySpace M k, Continuous f := by
-    rintro _ ⟨p, -, rfl⟩
-    exact (contDiff_eval p).continuous.comp continuous_subtypeVal
-  refine ⟨?_, fun f hf ↦ ?_, fun f hf h0 ↦ ?_⟩
-  · have : FiniteDimensional ℝ (MvPolynomial.restrictTotalDegree (Fin m) ℝ k) := by
-      have : Finite {s : Fin m →₀ ℕ | s.sum (fun _ e ↦ e) ≤ k} :=
-        (Finsupp.finite_of_degree_le k).to_subtype
-      exact Module.Finite.of_basis (MvPolynomial.basisRestrictSupport ℝ _)
-    unfold polySpace
-    infer_instance
-  · exact (hcont f hf).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
-  · exact ((hcont f hf).ae_eq_iff_eq (vol n M) continuous_zero).1 h0
+  refine ⟨finiteDimensional_polySpace k, fun f hf ↦ ?_, fun f hf h0 ↦ ?_⟩
+  · exact (continuous_of_mem_polySpace hf).memLp_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace f)
+  · exact ((continuous_of_mem_polySpace hf).ae_eq_iff_eq (vol n M) continuous_zero).1 h0
 
 end RealSampling

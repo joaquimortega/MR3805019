@@ -24,13 +24,6 @@ namespace RealSampling
 
 variable {m n : ℕ} {M : Set (Rn m)} {μ : Measure M} {K : ℕ → M → M → ℝ}
 
-/-- With the weight `φ = 0` the measure `e^{-kφ} μ` is `μ`. -/
-theorem weightedMeasure_zero (μ : Measure M) (k : ℕ) :
-    weightedMeasure μ (fun _ ↦ 0) k = μ := by
-  have : (fun _ : M ↦ ENNReal.ofReal (Real.exp (-(k * 0)))) = 1 := by
-    funext; simp
-  rw [weightedMeasure, this, withDensity_one]
-
 private lemma integrable_of_continuous [CompactSpace M] (ν : Measure M) [IsFiniteMeasure ν]
     {f : M → ℝ} (hf : Continuous f) : Integrable f ν :=
   hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)

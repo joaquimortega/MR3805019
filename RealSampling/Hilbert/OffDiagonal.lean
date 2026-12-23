@@ -203,6 +203,11 @@ end Abstract
 
 variable {m : ℕ} {M : Set (Rn m)}
 
+/-- With the weight `φ = 0` the measure `e^{-kφ} μ` is `μ`. -/
+theorem weightedMeasure_zero {X : Type*} [MeasurableSpace X] (μ : Measure X) (k : ℕ) :
+    weightedMeasure μ (fun _ ↦ 0) k = μ := by
+  simp [weightedMeasure]
+
 /-- The weighted measures `e^{-kφ} μ` live on the same sets as `μ`. -/
 theorem weightedMeasure_compl_eq_zero {X : Type*} [MeasurableSpace X] {μ : Measure X}
     {φ : X → ℝ} {S : Set X} (hS : μ Sᶜ = 0) (k : ℕ) : weightedMeasure μ φ k Sᶜ = 0 :=

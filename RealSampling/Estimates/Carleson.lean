@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import RealSampling.Estimates.Kernel
+public import RealSampling.Hilbert.Transport
 
 /-!
 # Carleson measures and the Plancherel–Pólya inequality
@@ -137,24 +138,6 @@ theorem sum_setIntegral_ball_le {X : Type*} [MetricSpace X] [MeasurableSpace X] 
     · rw [ite_eq_right h, indicator_of_notMem fun h' ↦ h (mem_ball'.1 h'), Nat.cast_zero, zero_mul]
   rw [h1]
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast hN y) (h0 y)
-
-/-- The integral for the measure `N⁻¹ ∑_{a ∈ S} δ_a`. -/
-theorem lintegral_countingMeasure {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
-    (N : ℕ) (S : Finset X) (g : X → ℝ≥0∞) :
-    ∫⁻ x, g x ∂countingMeasure N S = (N : ℝ≥0∞)⁻¹ * ∑ a ∈ S, g a := by
-  rw [countingMeasure, lintegral_smul_measure, lintegral_finsetSum_measure, smul_eq_mul]
-  simp only [lintegral_dirac]
-
-/-- The measure of a set for `N⁻¹ ∑_{a ∈ S} δ_a`. -/
-theorem countingMeasure_apply_eq_ncard_div {X : Type*} [MeasurableSpace X]
-    [MeasurableSingletonClass X] (N : ℕ) (S : Finset X) (s : Set X) :
-    countingMeasure N S s = (((S : Set X) ∩ s).ncard : ℝ≥0∞) / N := by
-  classical
-  have h : (S : Set X) ∩ s = (S.filter (· ∈ s) : Set X) := by
-    ext x
-    simp
-  rw [h, Set.ncard_coe_finset, countingMeasure, ENNReal.div_eq_inv_mul]
-  simp [Measure.dirac_apply, indicator_apply, Finset.sum_boole]
 
 -- Copied from `BeurlingLandau/PlancherelPolya.lean` of the project MR2956935 (Apache-2.0).
 /-- A symmetric relation on `Fin n` in which every vertex has at most `N` neighbours (itself
@@ -502,7 +485,7 @@ theorem corollary13 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
         = ((Λ k : Set M) ∩ ball x (1 / k)).ncard := rfl
     have hk0 : ((k : ℝ≥0∞) ^ n) ≠ 0 := pow_ne_zero _ (by exact_mod_cast (show k ≠ 0 by omega))
     have hkt : ((k : ℝ≥0∞) ^ n) ≠ (⊤ : ℝ≥0∞) := ENNReal.pow_ne_top (ENNReal.natCast_ne_top k)
-    rw [hν, countingMeasure_apply_eq_ncard_div, ENNReal.div_eq_inv_mul, Nat.cast_pow,
+    rw [hν, countingMeasure_apply, ENNReal.div_eq_inv_mul, Nat.cast_pow,
       mul_comm (C : ℝ≥0∞), hn, ENNReal.mul_le_mul_iff_right (ENNReal.inv_ne_zero.2 hkt)
         (ENNReal.inv_ne_top.2 hk0),
       ← ENNReal.coe_natCast, ENNReal.coe_le_coe]

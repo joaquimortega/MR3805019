@@ -41,17 +41,6 @@ private theorem isClosed_of_isAlgebraicSet {M : Set (Rn m)} (hM : IsAlgebraicSet
   exact (MvPolynomial.continuous_eval p).comp
     (continuous_pi fun i ↦ PiLp.continuous_apply 2 (fun _ : Fin m ↦ ℝ) i)
 
-/-- The mass that `countingMeasure N S` gives to a set. -/
-private theorem countingMeasure_apply {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
-    (N : ℕ) (S : Finset X) (A : Set X) :
-    countingMeasure N S A = (((S : Set X) ∩ A).ncard : ℝ≥0∞) / N := by
-  classical
-  have h : (S : Set X) ∩ A = (S.filter (· ∈ A) : Set X) := by
-    ext x
-    simp
-  rw [h, ncard_coe_finset, countingMeasure, ENNReal.div_eq_inv_mul]
-  simp [Measure.dirac_apply, indicator_apply, Finset.sum_boole]
-
 /-- A set that is null for a measure which dominates `μ` up to a constant is `μ`-null. -/
 private theorem measure_eq_zero_of_le_smul {X : Type*} [MeasurableSpace X] {μ ν : Measure X}
     {D : ℝ≥0} (h : μ ≤ D • ν) {A : Set X} (hA : ν A = 0) : μ A = 0 :=

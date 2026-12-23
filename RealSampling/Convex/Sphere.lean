@@ -31,9 +31,7 @@ private lemma isL2Space_sphere (k : ℕ) :
     IsL2Space (polySpace (sphere (0 : Rn n) 1) k) (volume : Measure (Rn n)).toSphere := by
   refine ⟨finiteDimensional_polySpace k, fun f hf ↦ ?_, fun f hf h ↦ ?_⟩
   · obtain ⟨p, -, rfl⟩ := mem_polySpace_iff.1 hf
-    have hc : Continuous (polyFun (sphere (0 : Rn n) 1) p) :=
-      (continuous_eval_coord p).comp continuous_subtypeVal
-    exact hc.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    exact (continuous_polyFun p).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   · exact (Continuous.ae_eq_iff_eq _ (continuous_of_mem_polySpace hf) continuous_zero).1 h
 
 /-- A linear isometry preserves the polynomials of degree at most `k` on the sphere. -/

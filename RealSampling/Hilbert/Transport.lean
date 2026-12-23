@@ -53,15 +53,33 @@ theorem abs_sum_integral_mul_le {X ι : Type*} [MeasurableSpace X] {ν : Measure
   simp only [Real.sq_sqrt, hu0, hg0] at hcs
   exact hcs.trans (by gcongr)
 
+/-- The integral for the measure `N⁻¹ ∑_{a ∈ S} δ_a`. -/
+theorem lintegral_countingMeasure {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
+    (N : ℕ) (S : Finset X) (g : X → ℝ≥0∞) :
+    ∫⁻ x, g x ∂countingMeasure N S = (N : ℝ≥0∞)⁻¹ * ∑ a ∈ S, g a := by
+  rw [countingMeasure, lintegral_smul_measure, lintegral_finsetSum_measure, smul_eq_mul]
+  simp only [lintegral_dirac]
+
+/-- The measure of a set for `N⁻¹ ∑_{a ∈ S} δ_a`. -/
+theorem countingMeasure_apply {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
+    (N : ℕ) (S : Finset X) (s : Set X) :
+    countingMeasure N S s = (((S : Set X) ∩ s).ncard : ℝ≥0∞) / N := by
+  classical
+  have h : (S : Set X) ∩ s = (S.filter (· ∈ s) : Set X) := by
+    ext x
+    simp
+  rw [h, Set.ncard_coe_finset, countingMeasure, ENNReal.div_eq_inv_mul]
+  simp [Measure.dirac_apply, indicator_apply, Finset.sum_boole]
+
 /-- The integral of `f` with respect to the normalized counting measure `N⁻¹ ∑_{a ∈ S} δ_a`. -/
 theorem lintegral_countingMeasure_ofReal {X : Type*} [MeasurableSpace X]
     [MeasurableSingletonClass X] {N : ℕ} (hN : 0 < N) (S : Finset X) (f : X → ℝ≥0) :
     ∫⁻ x, f x ∂countingMeasure N S = ENNReal.ofReal ((N : ℝ)⁻¹ * ∑ a ∈ S, (f a : ℝ)) := by
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  rw [ENNReal.ofReal_mul (inv_nonneg.2 hN'.le), ENNReal.ofReal_inv_of_pos hN',
-    ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun a _ ↦ (f a).coe_nonneg]
-  simp only [countingMeasure, lintegral_smul_measure, lintegral_finsetSum_measure,
-    lintegral_dirac, smul_eq_mul, ENNReal.ofReal_coe_nnreal]
+  rw [lintegral_countingMeasure, ENNReal.ofReal_mul (inv_nonneg.2 hN'.le),
+    ENNReal.ofReal_inv_of_pos hN', ENNReal.ofReal_natCast,
+    ENNReal.ofReal_sum_of_nonneg fun a _ ↦ (f a).coe_nonneg]
+  simp only [ENNReal.ofReal_coe_nnreal]
 
 /-- The transport plan `∑ δ_a × v_a g_a ν`: the integral of a Lipschitz function with respect to
 the difference of its marginals. -/

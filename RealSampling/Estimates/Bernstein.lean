@@ -55,9 +55,6 @@ private lemma norm_tangentialGradient_le_of_lip (hM : IsCompact M) (hs : IsSmoot
   calc L * dist (g u) (y : Rn m) ≤ L * (2 * ‖u‖) := by gcongr
     _ = 2 * L * ‖u‖ := by ring
 
-private lemma continuous_polyFun (p : MvPolynomial (Fin m) ℝ) : Continuous (polyFun M p) :=
-  (MvPolynomial.continuous_eval p).comp (by fun_prop)
-
 /-- The values of a polynomial in terms of its norm in `L²(M)`: the upper bound in (1.4). -/
 theorem exists_sq_le_mul_integral (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) :

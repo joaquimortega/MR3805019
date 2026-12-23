@@ -180,7 +180,7 @@ private lemma norm_tangentialGradient_le_of_top (hM : IsCompact M) (hs : IsSmoot
       C₀ * p.totalDegree * eLpNorm (polyFun M p) ⊤ (vol n M)) :
     ∀ x, ‖tangentialGradient M p x‖ ≤ C₀ * k * B := by
   have := isOpenPosMeasure_vol hM hs
-  have hfc : Continuous (polyFun M p) := (MvPolynomial.continuous_eval p).comp (by fun_prop)
+  have hfc : Continuous (polyFun M p) := continuous_polyFun p
   have hgc := continuous_tangentialGradient hM hs p
   rw [eLpNorm_exponent_top hgc.aestronglyMeasurable,
     eLpNorm_exponent_top hfc.aestronglyMeasurable] at hB
@@ -257,7 +257,7 @@ private lemma gradient_lintegral_le (hM : IsCompact M) (hs : IsSmoothSubmanifold
           ∫⁻ x, ‖polyFun M p x‖ₑ ^ q.toReal ∂vol n M := by
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
   have := isFiniteMeasure_vol hM hs
-  have hfc : Continuous (polyFun M p) := (MvPolynomial.continuous_eval p).comp (by fun_prop)
+  have hfc : Continuous (polyFun M p) := continuous_polyFun p
   set r := q.toReal with hrdef
   have hr0 : 0 < r := by
     have := ENNReal.toReal_mono hqt hq
@@ -437,7 +437,7 @@ private lemma polyFun_eq_zero_of_mean_zero_top (hM : IsCompact M) (hs : IsSmooth
     polyFun M p = 0 := by
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
   have := isFiniteMeasure_vol hM hs
-  have hfc : Continuous (polyFun M p) := (MvPolynomial.continuous_eval p).comp (by fun_prop)
+  have hfc : Continuous (polyFun M p) := continuous_polyFun p
   have hcell : ∀ j : Fin n → Fin N, cell N s j ⊆ cube n (ρ / 2) := fun j ↦
     hNs ▸ cell_subset_cube hs0.le j
   have hcover : cube n (ρ / 2) ⊆ ⋃ j : Fin n → Fin N, cell N s j :=
@@ -493,7 +493,7 @@ private lemma polyFun_ae_eq_zero_of_mean_zero (hM : IsCompact M) (hs : IsSmoothS
     polyFun M p =ᵐ[vol n M] 0 := by
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
   have := isFiniteMeasure_vol hM hs
-  have hfc : Continuous (polyFun M p) := (MvPolynomial.continuous_eval p).comp (by fun_prop)
+  have hfc : Continuous (polyFun M p) := continuous_polyFun p
   have hA0 : 0 ≤ A := le_trans (by positivity) hA
   set θ : ℝ := D * (2 * A * C₀ * k)
   have hθ0 : 0 ≤ θ := by positivity

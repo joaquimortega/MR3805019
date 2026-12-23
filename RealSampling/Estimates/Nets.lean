@@ -113,7 +113,7 @@ private lemma sum_rpow_le_of_card_le [IsFiniteMeasure (vol n M)] [CompactSpace M
       Or.inr hq0.le).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have h1 : ∀ x, countingMeasure (k ^ n) Λ (ball x (1 / k))
       ≤ (N : ℝ≥0) * ((k : ℝ≥0∞) ^ n)⁻¹ := fun x ↦ by
-    rw [countingMeasure_apply_eq_ncard_div, ENNReal.div_eq_inv_mul, Nat.cast_pow, mul_comm]
+    rw [countingMeasure_apply, ENNReal.div_eq_inv_mul, Nat.cast_pow, mul_comm]
     gcongr
     rw [show (Λ : Set M) ∩ ball x (1 / k) = (Λ.filter fun a ↦ dist a x < 1 / k : Set M) by
       rw [Finset.coe_filter]; rfl, Set.ncard_coe_finset]
