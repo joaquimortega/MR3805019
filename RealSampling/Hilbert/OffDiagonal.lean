@@ -281,7 +281,7 @@ theorem integrable_dist_sq_mul_sq {ν : Measure M} {j : ℕ} (hV : IsL2Space (po
 
 /-- The off-diagonal estimate in terms of the increments of the dimension. It holds for every
 finite non-degenerate measure with support in a ball. -/
-theorem integral_dist_sq_mul_sq_le {ν : Measure M} [IsFiniteMeasure ν] {k : ℕ}
+theorem integral_dist_sq_mul_sq_le {ν : Measure M} {k : ℕ}
     (hV : IsL2Space (polySpace M (k + 1)) ν) {R : ℝ} (hR : ∀ᵐ x : M ∂ν, ‖(x : Rn m)‖ ≤ R)
     {K : M → M → ℝ} (hK : IsKernel (polySpace M (k + 1)) ν K) :
     ∫ x, ∫ y, dist x y ^ 2 * K x y ^ 2 ∂ν ∂ν ≤
@@ -305,7 +305,7 @@ theorem integral_dist_sq_mul_sq_le {ν : Measure M} [IsFiniteMeasure ν] {k : �
 
 /-- The off-diagonal estimate in degree `k ≥ 1`, from a bound `C` of the relative increments of
 the dimension. -/
-theorem integral_dist_sq_mul_sq_le_div {ν : Measure M} [IsFiniteMeasure ν] {k : ℕ} (hk : 1 ≤ k)
+theorem integral_dist_sq_mul_sq_le_div {ν : Measure M} {k : ℕ} (hk : 1 ≤ k)
     (hV : IsL2Space (polySpace M k) ν) {R : ℝ} (hR : ∀ᵐ x : M ∂ν, ‖(x : Rn m)‖ ≤ R)
     {K : M → M → ℝ} (hK : IsKernel (polySpace M k) ν K) {C : ℝ}
     (hC : ∀ j : ℕ, (dimPoly M (j + 1) : ℝ) - dimPoly M j ≤

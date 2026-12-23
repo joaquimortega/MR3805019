@@ -35,7 +35,7 @@ structure IsL2Space (V : Submodule ℝ (X → ℝ)) (ν : Measure X) : Prop wher
 
 /-- A continuous function is in `Lᵖ` of a finite measure with compact support. -/
 theorem memLp_of_continuous_of_compl {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [SecondCountableTopology X] {ν : Measure X} [IsFiniteMeasure ν]
+    [OpensMeasurableSpace X] {ν : Measure X} [IsFiniteMeasure ν]
     {S : Set X} (hS : IsCompact S) (hS0 : ν Sᶜ = 0) {f : X → ℝ} (hf : Continuous f)
     (p : ℝ≥0∞) : MemLp f p ν := by
   obtain ⟨C, hC⟩ := hS.exists_bound_of_continuousOn hf.continuousOn
@@ -45,7 +45,7 @@ theorem memLp_of_continuous_of_compl {X : Type*} [TopologicalSpace X] [Measurabl
 
 /-- A continuous function is integrable for a finite measure with compact support. -/
 theorem integrable_of_continuous_of_compl {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [SecondCountableTopology X] {ν : Measure X} [IsFiniteMeasure ν]
+    [OpensMeasurableSpace X] {ν : Measure X} [IsFiniteMeasure ν]
     {S : Set X} (hS : IsCompact S) (hS0 : ν Sᶜ = 0) {f : X → ℝ} (hf : Continuous f) :
     Integrable f ν :=
   memLp_one_iff_integrable.1 (memLp_of_continuous_of_compl hS hS0 hf 1)

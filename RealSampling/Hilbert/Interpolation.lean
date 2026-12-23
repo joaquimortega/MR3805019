@@ -323,7 +323,7 @@ private theorem sum_integral_sq_kernel_sub_le {X : Type*} [MeasurableSpace X] {�
     Nat.cast_sub hle]
 
 /-- The off-diagonal estimate in degree `k - 1`, in terms of `N_k / k`. -/
-private theorem integral_dist_sq_mul_sq_le_half {ν : Measure M} [IsFiniteMeasure ν] {j k : ℕ}
+private theorem integral_dist_sq_mul_sq_le_half {ν : Measure M} {j k : ℕ}
     (hk : 2 ≤ k) (hj : k = j + 1) (hV : IsL2Space (polySpace M j) ν) {R : ℝ}
     (hR : ∀ᵐ x : M ∂ν, ‖(x : Rn m)‖ ≤ R) {K : M → M → ℝ} (hK : IsKernel (polySpace M j) ν K)
     {C : ℝ} (hC0 : 0 ≤ C)
