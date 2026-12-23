@@ -5,13 +5,17 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import RealSampling.Hilbert.Kernel
+public import RealSampling.Defs
 
 /-!
 # Transport plans and weak limits
 
-The estimate of a transport plan of the form `∑ δ_a × v_a g_a`, and the passage from Lipschitz
-functions to `LiminfGE` and `LimsupLE`. See `blueprint/M02_Kernel.md`.
+The estimate of a transport plan of the form `∑ δ_a × v_a g_a ν`: the integrals of a Lipschitz
+function against its two marginals differ by at most `Lip(f)` times a Cauchy–Schwarz product of
+second moments (Section 3 of Berman and Ortega-Cerdà, *Sampling of real multivariate polynomials
+and pluripotential theory*). Then the passage from Lipschitz test functions to `LiminfGE` and
+`LimsupLE`, by inf- and sup-convolution, and to sets with negligible boundary. See
+`blueprint/M02_Kernel.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -25,6 +29,39 @@ section Plan
 
 variable {X : Type*} [MeasurableSpace X] [PseudoMetricSpace X] [OpensMeasurableSpace X]
   {ν : Measure X}
+
+/-- The Cauchy–Schwarz inequality for a finite family of pairs of functions of `L²`. -/
+theorem abs_sum_integral_mul_le {X ι : Type*} [MeasurableSpace X] {ν : Measure X} (s : Finset ι)
+    {u g : ι → X → ℝ} (hu : ∀ a ∈ s, MemLp (u a) 2 ν) (hg : ∀ a ∈ s, MemLp (g a) 2 ν) {A B : ℝ}
+    (hA : ∑ a ∈ s, ∫ x, u a x ^ 2 ∂ν ≤ A) (hB : ∑ a ∈ s, ∫ x, g a x ^ 2 ∂ν ≤ B) :
+    |∑ a ∈ s, ∫ x, u a x * g a x ∂ν| ≤ √(A * B) := by
+  have hu0 : ∀ a, 0 ≤ ∫ x, u a x ^ 2 ∂ν := fun a ↦ integral_nonneg fun x ↦ sq_nonneg _
+  have hg0 : ∀ a, 0 ≤ ∫ x, g a x ^ 2 ∂ν := fun a ↦ integral_nonneg fun x ↦ sq_nonneg _
+  have hbound : ∀ a ∈ s, |∫ x, u a x * g a x ∂ν| ≤
+      √(∫ x, u a x ^ 2 ∂ν) * √(∫ x, g a x ^ 2 ∂ν) := fun a ha ↦ by
+    have h2 : ENNReal.ofReal 2 = 2 := by norm_num
+    have hp : MemLp (fun x ↦ |u a x|) (ENNReal.ofReal 2) ν := h2 ▸ (hu a ha).abs
+    have hq : MemLp (fun x ↦ |g a x|) (ENNReal.ofReal 2) ν := h2 ▸ (hg a ha).abs
+    have hcs := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
+      (ae_of_all _ fun x ↦ abs_nonneg _) (ae_of_all _ fun x ↦ abs_nonneg _) hp hq
+    simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow, ← abs_mul] at hcs
+    exact abs_integral_le_integral_abs.trans hcs
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum hbound).trans ?_)
+  rw [Real.sqrt_mul ((Finset.sum_nonneg fun a _ ↦ hu0 a).trans hA)]
+  have hcs := Real.sum_mul_le_sqrt_mul_sqrt s
+    (fun a ↦ √(∫ x, u a x ^ 2 ∂ν)) (fun a ↦ √(∫ x, g a x ^ 2 ∂ν))
+  simp only [Real.sq_sqrt, hu0, hg0] at hcs
+  exact hcs.trans (by gcongr)
+
+/-- The integral of `f` with respect to the normalized counting measure `N⁻¹ ∑_{a ∈ S} δ_a`. -/
+theorem lintegral_countingMeasure_ofReal {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {N : ℕ} (hN : 0 < N) (S : Finset X) (f : X → ℝ≥0) :
+    ∫⁻ x, f x ∂countingMeasure N S = ENNReal.ofReal ((N : ℝ)⁻¹ * ∑ a ∈ S, (f a : ℝ)) := by
+  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
+  rw [ENNReal.ofReal_mul (inv_nonneg.2 hN'.le), ENNReal.ofReal_inv_of_pos hN',
+    ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun a _ ↦ (f a).coe_nonneg]
+  simp only [countingMeasure, lintegral_smul_measure, lintegral_finsetSum_measure,
+    lintegral_dirac, smul_eq_mul, ENNReal.ofReal_coe_nnreal]
 
 /-- The transport plan `∑ δ_a × v_a g_a ν`: the integral of a Lipschitz function with respect to
 the difference of its marginals. -/
@@ -59,36 +96,21 @@ theorem abs_sum_sub_integral_le (s : Finset X) {v g : X → X → ℝ} {f : X �
     rw [mul_comm, ← integral_const_mul, ← integral_sub ((hvg a ha).const_mul _) (hfvg a ha)]
     congr 1 with x
     ring
-  have hbound : ∀ a ∈ s, |∫ x, (f a - f x) * v a x * g a x ∂ν| ≤
-      L * (√(∫ x, dist a x ^ 2 * v a x ^ 2 ∂ν) * √(∫ x, g a x ^ 2 ∂ν)) := fun a ha ↦ by
-    have h2 : ENNReal.ofReal 2 = 2 := by norm_num
-    have hp : MemLp (fun x ↦ |dist a x * v a x|) (ENNReal.ofReal 2) ν := h2 ▸ (hdv a ha).abs
-    have hq : MemLp (fun x ↦ |g a x|) (ENNReal.ofReal 2) ν := h2 ▸ (hg a ha).abs
-    have hcs := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
-      (ae_of_all _ fun x ↦ abs_nonneg _) (ae_of_all _ fun x ↦ abs_nonneg _) hp hq
-    simp only [Real.rpow_two, sq_abs, mul_pow, ← Real.sqrt_eq_rpow] at hcs
-    have hint : Integrable (fun x ↦ |dist a x * v a x| * |g a x|) ν :=
-      (hdv a ha).abs.integrable_mul (hg a ha).abs
-    refine (abs_integral_le_integral_abs).trans ?_
-    refine (integral_mono (hug a ha).abs (hint.const_mul L) fun x ↦ ?_).trans ?_
-    · simp only [abs_mul, abs_of_nonneg (dist_nonneg (x := a) (y := x)), ← mul_assoc]
-      gcongr
-      rw [← Real.dist_eq]
-      exact hf.dist_le_mul a x
-    · rw [integral_const_mul]
-      exact mul_le_mul_of_nonneg_left hcs L.coe_nonneg
-  have hA0 : ∀ a ∈ s, 0 ≤ ∫ x, dist a x ^ 2 * v a x ^ 2 ∂ν :=
-    fun a _ ↦ integral_nonneg fun x ↦ by positivity
-  have hB0 : ∀ a ∈ s, 0 ≤ ∫ x, g a x ^ 2 ∂ν := fun a _ ↦ integral_nonneg fun x ↦ sq_nonneg _
+  have hsq : ∑ a ∈ s, ∫ x, ((f a - f x) * v a x) ^ 2 ∂ν ≤ (L : ℝ) ^ 2 * A := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_left hA (sq_nonneg _))
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun a ha ↦ ?_
+    have hi : Integrable (fun x ↦ dist a x ^ 2 * v a x ^ 2) ν := by
+      simpa only [mul_pow] using (hdv a ha).integrable_sq
+    rw [← integral_const_mul]
+    refine integral_mono (hu a ha).integrable_sq (hi.const_mul _) fun x ↦ ?_
+    rw [mul_pow, ← mul_assoc, ← mul_pow (L : ℝ)]
+    refine mul_le_mul_of_nonneg_right (sq_le_sq.2 ?_) (sq_nonneg _)
+    rw [abs_of_nonneg (mul_nonneg L.coe_nonneg dist_nonneg), ← Real.dist_eq]
+    exact hf.dist_le_mul a x
   rw [heq]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum hbound).trans ?_)
-  rw [← Finset.mul_sum, Real.sqrt_mul ((Finset.sum_nonneg hA0).trans hA)]
-  refine mul_le_mul_of_nonneg_left ?_ L.coe_nonneg
-  have hcs := Real.sum_mul_le_sqrt_mul_sqrt s
-    (fun a ↦ √(∫ x, dist a x ^ 2 * v a x ^ 2 ∂ν)) (fun a ↦ √(∫ x, g a x ^ 2 ∂ν))
-  rw [Finset.sum_congr rfl fun a ha ↦ Real.sq_sqrt (hA0 a ha),
-    Finset.sum_congr rfl fun a ha ↦ Real.sq_sqrt (hB0 a ha)] at hcs
-  exact hcs.trans (by gcongr)
+  refine (abs_sum_integral_mul_le s hu hg hsq hB).trans_eq ?_
+  rw [mul_assoc, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq L.coe_nonneg]
 
 end Plan
 

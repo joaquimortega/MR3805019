@@ -9,6 +9,7 @@ NOTEBOOK: with "algebraic"="zero set of polynomials", Theorem 3 is false: the ov
 
 ## Implementation notes (`Examples/Circle`, `Examples/Oval`)
 * SIMPLIFICATION (oval, dimension): the spanning family `x^i y^j`, `i ≤ 2`, `i + j ≤ k`, and a strong induction on the exponent of `x` with `x³ = y² + x`; the separate degree bounds of `a, b, c` are not needed.
+* Shared private facts of the oval: `cubic_pos`, `neg_one_le_of_mem_oval`. Both examples use `polyFun_eq_sum` and `sum_exponents_le` of `Algebra/PolySpace`.
 
 ## Implementation notes (`Main`)
 * `theorem5` follows the paper (Proposition 15, Corollary 13, `exists_abs_le_of_bessel`). `theorem5_general` uses `IsInterpolating.exists_abs_le`, which holds for every weighted measure and does not need these results (SIMPLIFICATION, NOTEBOOK 1.3).

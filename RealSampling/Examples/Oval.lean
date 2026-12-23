@@ -10,10 +10,12 @@ public import RealSampling.Algebra.HilbertFunction
 /-!
 # An oval of an elliptic curve
 
-The bounded component of `y² = x³ - x` is a compact submanifold contained in an algebraic curve,
-so it satisfies the Bernstein inequality, but it is not the set of zeros of polynomials. This
-shows that in Theorem 3 "algebraic" cannot mean "set of zeros of polynomials". See
-`blueprint/M15_Examples.md`.
+The bounded component of `y² = x³ - x` is a compact smooth curve contained in an algebraic curve,
+so it satisfies the Bernstein inequality, but it is not the set of zeros of polynomials. This shows
+that in Theorem 3 of Berman and Ortega-Cerdà, *Sampling of real multivariate polynomials and
+pluripotential theory*, "algebraic" cannot mean "set of zeros of polynomials". The charts are
+`x` as parameter where `y ≠ 0`, and `y` as parameter at the three points with `y = 0`; a
+polynomial that vanishes on the oval vanishes on the whole curve. See `blueprint/M15_Examples.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -25,6 +27,21 @@ namespace RealSampling
 
 /-- The bounded component of the real elliptic curve `y² = x³ - x`. -/
 def oval : Set (Rn 2) := {x | x 1 ^ 2 = x 0 ^ 3 - x 0 ∧ x 0 ≤ 0}
+
+/-- The cubic `t³ - t` is positive on `(-1, 0)`. -/
+private theorem cubic_pos {t : ℝ} (h1 : -1 < t) (h2 : t < 0) : 0 < t ^ 3 - t := by
+  have : 0 < -t * ((1 - t) * (1 + t)) :=
+    mul_pos (by linarith) (mul_pos (by linarith) (by linarith))
+  linear_combination this
+
+/-- The points of the oval have `x ≥ -1`. -/
+private theorem neg_one_le_of_mem_oval {z : Rn 2} (hz : z ∈ oval) : -1 ≤ z 0 := by
+  obtain ⟨h2, -⟩ := hz
+  by_contra h
+  have h5 : 0 < -z 0 * ((-1 - z 0) * (1 - z 0)) :=
+    mul_pos (by linarith) (mul_pos (by linarith [not_le.1 h]) (by linarith))
+  have : -z 0 * ((-1 - z 0) * (1 - z 0)) = -(z 0 ^ 3 - z 0) := by ring
+  linarith [sq_nonneg (z 1)]
 
 /-- A parametrization with a linear left inverse has an injective differential. -/
 private theorem injective_fderiv_of_leftInverse {g : Rn 1 → Rn 2} {V : Set (Rn 1)}
@@ -70,11 +87,6 @@ private theorem chart_x {x : Rn 2} (hx : x ∈ oval) (hy : x 1 ≠ 0) :
     rcases hy.lt_or_gt with h | h
     · exact ⟨-1, by norm_num, by linarith⟩
     · exact ⟨1, by norm_num, by linarith⟩
-  have hφ : ∀ t : ℝ, -1 < t → t < 0 → 0 < t ^ 3 - t := by
-    intro t h1 h2
-    have : 0 < -t * ((1 - t) * (1 + t)) :=
-      mul_pos (by linarith) (mul_pos (by linarith) (by linarith))
-    linear_combination this
   set U : Set (Rn 2) := {z | -1 < z 0 ∧ z 0 < 0 ∧ 0 < s * z 1}
   set V : Set (Rn 1) := {u | -1 < u 0 ∧ u 0 < 0}
   set g : Rn 1 → Rn 2 := fun u ↦ !₂[u 0, s * √(u 0 ^ 3 - u 0)] with hg
@@ -84,25 +96,21 @@ private theorem chart_x {x : Rn 2} (hx : x ∈ oval) (hy : x 1 ≠ 0) :
   have hgd : ContDiffOn ℝ ∞ g V := by
     refine contDiff_pair contDiff_coord.contDiffOn (contDiffOn_const.mul ?_)
     exact (((contDiff_coord.pow 3).sub contDiff_coord).contDiffOn).sqrt fun u hu ↦
-      (hφ _ hu.1 hu.2).ne'
+      (cubic_pos hu.1 hu.2).ne'
   have hinv : ∀ u ∈ V, proj 0 (g u) = u := by
     intro u _
     ext j
     rw [proj_apply, Subsingleton.elim j 0]
     simp [hg]
   have hxU : x ∈ U := by
-    obtain ⟨h1, h2⟩ := hx
     have h3 : 0 < x 1 ^ 2 := by positivity
     have h4 : x 0 < 0 := by
-      refine h2.lt_of_ne fun h ↦ ?_
-      rw [h1, h] at h3
+      refine hx.2.lt_of_ne fun h ↦ ?_
+      rw [hx.1, h] at h3
       norm_num at h3
-    refine ⟨?_, h4, hsx⟩
-    by_contra h
-    have h5 : 0 ≤ -x 0 * ((-1 - x 0) * (1 - x 0)) :=
-      mul_nonneg (by linarith) (mul_nonneg (by linarith [not_lt.1 h]) (by linarith))
-    have : -x 0 * ((-1 - x 0) * (1 - x 0)) = -(x 0 ^ 3 - x 0) := by ring
-    linarith
+    refine ⟨(neg_one_le_of_mem_oval hx).lt_of_ne fun h ↦ ?_, h4, hsx⟩
+    rw [hx.1, ← h] at h3
+    norm_num at h3
   have hUo : IsOpen U := by
     have h0 : Continuous fun z : Rn 2 ↦ z 0 := (EuclideanSpace.proj (𝕜 := ℝ) 0).continuous
     have h1 : Continuous fun z : Rn 2 ↦ z 1 := (EuclideanSpace.proj (𝕜 := ℝ) 1).continuous
@@ -114,7 +122,7 @@ private theorem chart_x {x : Rn 2} (hx : x ∈ oval) (hy : x 1 ≠ 0) :
   ext z
   constructor
   · rintro ⟨u, hu, rfl⟩
-    have hpos := hφ _ hu.1 hu.2
+    have hpos := cubic_pos hu.1 hu.2
     have h0 : g u 0 = u 0 := by simp [hg]
     have h1 : g u 1 = s * √(u 0 ^ 3 - u 0) := by simp [hg]
     refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_⟩
@@ -284,13 +292,8 @@ theorem isCompact_oval : IsCompact oval := by
   refine Metric.isCompact_of_isClosed_isBounded ?_ ?_
   · exact (isClosed_eq (h1.pow 2) ((h0.pow 3).sub h0)).inter (isClosed_le h0 continuous_const)
   · refine (Metric.isBounded_closedBall (x := (0 : Rn 2)) (r := 2)).subset fun z hz ↦ ?_
+    have h4 := neg_one_le_of_mem_oval hz
     obtain ⟨h2, h3⟩ := hz
-    have h4 : -1 ≤ z 0 := by
-      by_contra h
-      have h5 : 0 < -z 0 * ((-1 - z 0) * (1 - z 0)) :=
-        mul_pos (by linarith) (mul_pos (by linarith [not_le.1 h]) (by linarith))
-      have : -z 0 * ((-1 - z 0) * (1 - z 0)) = -(z 0 ^ 3 - z 0) := by ring
-      linarith [sq_nonneg (z 1)]
     have h7 : z 0 ^ 2 ≤ 1 := by
       rw [sq_le_one_iff_abs_le_one, abs_le]
       exact ⟨h4, by linarith⟩
@@ -336,16 +339,10 @@ theorem hasAlgebraicDimLE_oval : HasAlgebraicDimLE 1 oval := by
   have hle : polySpace oval k ≤ Submodule.span ℝ (gens k : Set (oval → ℝ)) := by
     intro f hf
     obtain ⟨p, hp, rfl⟩ := mem_polySpace_iff.1 hf
-    have hsum : polyFun oval p = ∑ d ∈ p.support,
-        p.coeff d • fun x : oval ↦ (x : Rn 2) 0 ^ d 0 * (x : Rn 2) 1 ^ d 1 := by
-      funext x
-      rw [polyFun_apply, MvPolynomial.eval_eq', Finset.sum_apply]
-      simp [Fin.prod_univ_two]
-    rw [hsum]
-    refine sum_mem fun d hd ↦ Submodule.smul_mem _ _ (monomial_mem_span k _ _ ?_)
-    have := MvPolynomial.le_totalDegree hd
-    rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl, Fin.sum_univ_two] at this
-    exact this.trans hp
+    rw [polyFun_eq_sum]
+    refine sum_mem fun d hd ↦ Submodule.smul_mem _ _ ?_
+    simp only [Fin.prod_univ_two]
+    exact monomial_mem_span k _ _ (by simpa only [Fin.sum_univ_two] using sum_exponents_le hp hd)
   have hcard : (gens k).card ≤ 3 * (k + 1) := by
     classical
     refine Finset.card_image_le.trans ((Finset.card_filter_le _ _).trans ?_)
@@ -369,11 +366,7 @@ theorem not_isAlgebraicSet_oval : ¬ IsAlgebraicSet oval := by
     obtain ⟨a, b, hab⟩ := exists_reduction p
     have hvan : ∀ t ∈ Ioo (-1 : ℝ) 0, a.eval t = 0 ∧ b.eval t = 0 := by
       intro t ht
-      have hpos : 0 < t ^ 3 - t := by
-        have : 0 < -t * ((1 - t) * (1 + t)) :=
-          mul_pos (by linarith [ht.2])
-            (mul_pos (by linarith [ht.2]) (by linarith [ht.1]))
-        linear_combination this
+      have hpos := cubic_pos ht.1 ht.2
       have key : ∀ y : ℝ, y ^ 2 = t ^ 3 - t → a.eval t + b.eval t * y = 0 := by
         intro y hy
         have hmem : (!₂[t, y] : Rn 2) ∈ oval := ⟨by simpa using hy, by simpa using ht.2.le⟩

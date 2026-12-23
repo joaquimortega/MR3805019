@@ -11,7 +11,11 @@ public import RealSampling.Algebra.HilbertFunction
 /-!
 # The off-diagonal estimate of the reproducing kernel
 
-Theorem 17 of the paper. See `blueprint/M03_OffDiagonal.md`.
+Theorem 17 of Berman and Ortega-Cerdà, *Sampling of real multivariate polynomials and
+pluripotential theory*: `k⁻ⁿ ∬ K_k(x, y)² |x - y|² ≤ C / k`. The double integral is expressed in
+an orthonormal basis as a trace, which is bounded by the increment of `dim H_k`. The file also has
+the facts on weighted measures and the estimate of the first marginal of the transport plans used
+for Theorems 1 and 5. See `blueprint/M03_OffDiagonal.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -220,16 +224,7 @@ theorem IsWeightedMeasure.isFiniteMeasure_weightedMeasure {μ : Measure M} {φ :
   · filter_upwards [mem_ae_iff.2 hS0] with x hx
     exact ENNReal.ofReal_le_ofReal ((Real.le_norm_self _).trans (hC x hx))
 
-/-- A continuous function is in `Lᵖ` of a finite measure with compact support. -/
-theorem memLp_of_continuous_of_compl {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [SecondCountableTopology X] {ν : Measure X} [IsFiniteMeasure ν]
-    {S : Set X} (hS : IsCompact S) (hS0 : ν Sᶜ = 0) {f : X → ℝ} (hf : Continuous f)
-    (p : ℝ≥0∞) : MemLp f p ν := by
-  obtain ⟨C, hC⟩ := hS.exists_bound_of_continuousOn hf.continuousOn
-  refine MemLp.of_bound hf.aestronglyMeasurable C ?_
-  filter_upwards [mem_ae_iff.2 hS0] with x hx
-  exact hC x hx
-
+/-- `H_j(M)` is a subspace of `L²(e^{-kφ} μ)`. -/
 theorem IsWeightedMeasure.isL2Space {μ : Measure M} {φ : M → ℝ} (h : IsWeightedMeasure M μ φ)
     (j k : ℕ) : IsL2Space (polySpace M j) (weightedMeasure μ φ k) := by
   have := h.isFiniteMeasure_weightedMeasure k
@@ -303,6 +298,19 @@ theorem integral_dist_sq_mul_sq_le {ν : Measure M} [IsFiniteMeasure ν] {k : �
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   ring
 
+/-- The off-diagonal estimate in degree `k ≥ 1`, from a bound `C` of the relative increments of
+the dimension. -/
+theorem integral_dist_sq_mul_sq_le_div {ν : Measure M} [IsFiniteMeasure ν] {k : ℕ} (hk : 1 ≤ k)
+    (hV : IsL2Space (polySpace M k) ν) {R : ℝ} (hR : ∀ᵐ x : M ∂ν, ‖(x : Rn m)‖ ≤ R)
+    {K : M → M → ℝ} (hK : IsKernel (polySpace M k) ν K) {C : ℝ}
+    (hC : ∀ j : ℕ, (dimPoly M (j + 1) : ℝ) - dimPoly M j ≤
+      C * (dimPoly M (j + 1) / (j + 1))) :
+    ∫ x, ∫ y, dist x y ^ 2 * K x y ^ 2 ∂ν ∂ν ≤ 2 * m * R ^ 2 * (C * (dimPoly M k / k)) := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by lia⟩
+  refine (integral_dist_sq_mul_sq_le hV hR hK).trans ?_
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  exact_mod_cast hC j
+
 /-- **Theorem 17.** Let `M` be an `n`-dimensional real algebraic variety, possibly singular, and
 let `ν k` be finite non-degenerate measures on `M` with support in a fixed compact set. Then `k⁻ⁿ
 ∬ K_k(x, y)² |x - y|² ≤ C / k`. -/
@@ -352,7 +360,7 @@ theorem sum_integral_dist_sq_mul_le {ν : Measure M} [IsFiniteMeasure ν] {S : S
     ∑ a ∈ s, ∫ x, dist a x ^ 2 * K a x ^ 2 * w a ∂ν ≤
       D * ∫ x, ∫ y, dist x y ^ 2 * K x y ^ 2 ∂ν ∂ν := by
   have hint : ∀ f : M → ℝ, Continuous f → Integrable f ν := fun f hf ↦
-    memLp_one_iff_integrable.1 (memLp_of_continuous_of_compl hS hS0 hf 1)
+    integrable_of_continuous_of_compl hS hS0 hf
   have hKc : ∀ a, Continuous (K a) := fun a ↦ continuous_of_mem_polySpace (hK.mem a)
   have hc : ∀ a, Continuous fun x ↦ dist a x ^ 2 * K a x ^ 2 * w a := fun a ↦ by
     have := hKc a
@@ -382,6 +390,21 @@ theorem sum_integral_dist_sq_mul_le {ν : Measure M} [IsFiniteMeasure ν] {S : S
   rw [← integral_finsetSum _ fun a _ ↦ hint _ (hc a), ← integral_const_mul]
   exact integral_mono (integrable_finsetSum _ fun a _ ↦ hint _ (hc a))
     ((integrable_dist_sq_mul_sq hV hR hK).2.1.const_mul D) hpt
+
+/-- The first marginal for the normalized kernels `K(a, ·) / √(w a)`. -/
+theorem sum_integral_dist_sq_mul_div_sqrt_le {ν : Measure M} [IsFiniteMeasure ν] {S : Set M}
+    (hS : IsCompact S) (hS0 : ν Sᶜ = 0) {R : ℝ} (hR : ∀ᵐ x : M ∂ν, ‖(x : Rn m)‖ ≤ R) {j : ℕ}
+    (hV : IsL2Space (polySpace M j) ν) {K : M → M → ℝ} (hK : IsKernel (polySpace M j) ν K)
+    (s : Finset M) {w : M → ℝ} (hw : ∀ a, 0 ≤ w a) {D : ℝ}
+    (hB : ∀ f ∈ polySpace M (j + 1), ∑ a ∈ s, f a ^ 2 / w a ≤ D * ∫ x, f x ^ 2 ∂ν) :
+    ∑ a ∈ s, ∫ x, dist a x ^ 2 * (K a x / √(w a)) ^ 2 ∂ν ≤
+      D * ∫ x, ∫ y, dist x y ^ 2 * K x y ^ 2 ∂ν ∂ν := by
+  have h : ∀ a x, dist a x ^ 2 * (K a x / √(w a)) ^ 2 =
+      dist a x ^ 2 * K a x ^ 2 * (w a)⁻¹ := fun a x ↦ by
+    rw [div_pow, Real.sq_sqrt (hw a), div_eq_mul_inv, mul_assoc]
+  simp only [h]
+  exact sum_integral_dist_sq_mul_le hS hS0 hR hV hK s _ fun f hf ↦ by
+    simpa only [div_eq_mul_inv] using hB f hf
 
 /-- The arithmetic at the end of the transport estimates. -/
 theorem inv_mul_sqrt_mul_le {N k E F P Q : ℝ} (hN : 0 < N) (hk : 0 < k) (hE : 0 ≤ E)

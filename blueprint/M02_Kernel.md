@@ -26,3 +26,5 @@ convergence. Measures of open sets: `1_Ω` is the increasing limit of continuous
 * The dual frame and dual basis are first proved in an abstract finite-dimensional inner product
   space (`dual_frame_aux`, `dual_basis_aux`); the dual basis comes from the Gram map.
 * After the implementation the unused hypothesis `hV` was removed from `IsKernel.eq_sum` and `IsKernel.diag_le_mul`, and the instances of the section `Weak` are assumed only where they are used.
+* `memLp_of_continuous_of_compl` and `integrable_of_continuous_of_compl` are in `Hilbert/Kernel`, with `IsKernel.div_const_mem` (the normalized kernels belong to `V`).
+* `Hilbert/Transport` has the Cauchy–Schwarz inequality for finite families `abs_sum_integral_mul_le` and the integral against a counting measure `lintegral_countingMeasure_ofReal`.

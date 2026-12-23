@@ -13,3 +13,4 @@ approximate `f` uniformly there by a polynomial (Weierstrass), whose restriction
 ## Implementation notes
 * SIMPLIFICATION (zeros): no irreducible factors. `Polynomial.exists_prod_multiset_X_sub_C_mul` gives `q = s g` with `g` without real root, so of constant sign; if `g` is not constant, `deg s ≤ k` and `0 = ∫ s q = ∫ s² g`.
 * SIMPLIFICATION (sampling equality): no orthonormal basis; `f - ∑ (f(x)/K(x,x)) K(x,·)` has degree `≤ k` and `k+1` zeros.
+* Steps as private lemmas: `card_roots_succ`, `nodup_roots_succ`, `mem_convexHull_of_isRoot`; `integral_quotient_mul`; `integral_sq_succ_le` (the norm of `q_{k+1}` is minimal); `norm_discrepancy_le` (Lipschitz functions) and `norm_discrepancy_sub_le` (approximation).

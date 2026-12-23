@@ -12,8 +12,11 @@ public import RealSampling.Equilibrium
 /-!
 # Necessary condition for sampling
 
-Theorem 1 of the paper, for every weak limit of the Bergman measures. The moderate growth (2.2) is
-not needed. See `blueprint/M04_Sampling.md`.
+Theorem 1 of Berman and Ortega-Cerdà, *Sampling of real multivariate polynomials and
+pluripotential theory*, for every weak limit of the Bergman measures: the density of a sampling
+sequence is at least the limit. The moderate growth (2.2) is not needed. The proof builds, from the
+dual frame of the normalized kernels, a transport plan between the measures of the points and the
+Bergman measures whose cost tends to zero by Theorem 17. See `blueprint/M04_Sampling.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -62,7 +65,7 @@ private theorem integral_weightedMeasure_succ (hμ : IsWeightedMeasure M μ φ) 
     · exact ENNReal.measurable_ofReal.comp (Continuous.measurable (by fun_prop))
     · exact ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top
   have hint : ∀ j : ℕ, Integrable (fun x ↦ Real.exp (-(j * φ x)) * f x) μ := fun j ↦
-    memLp_one_iff_integrable.1 (memLp_of_continuous_of_compl hS hS0 (by fun_prop) 1)
+    integrable_of_continuous_of_compl hS hS0 (by fun_prop)
   have hexp : ∀ x, Real.exp (-(((k + 1 : ℕ) : ℝ) * φ x)) =
       Real.exp (-(φ x)) * Real.exp (-(k * φ x)) := fun x ↦ by
     rw [← Real.exp_add]
@@ -81,6 +84,27 @@ private theorem integral_weightedMeasure_succ (hμ : IsWeightedMeasure M μ φ) 
     rw [hexp, mul_assoc]
     exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (neg_le.1 (abs_le.1 (hc x hx)).1))
       (mul_nonneg (Real.exp_pos _).le (hf0 x))
+
+/-- The sampling inequalities in degree `k + 1`, with the norm of `L²(e^{-kφ} μ)` instead of that
+of `L²(e^{-(k+1)φ} μ)`. -/
+private theorem sampling_succ (hμ : IsWeightedMeasure M μ φ) {S : Set M} (hS : IsCompact S)
+    (hS0 : μ Sᶜ = 0) {c : ℝ} (hc : ∀ x ∈ S, |φ x| ≤ c) {C : ℝ} (hC0 : 0 < C)
+    (hC : ∀ k : ℕ, 1 ≤ k → ∀ f ∈ polySpace M k,
+      C⁻¹ * ∫ x, f x ^ 2 ∂weightedMeasure μ φ k ≤ ∑ a ∈ Λ k, f a ^ 2 / K k a a ∧
+        ∑ a ∈ Λ k, f a ^ 2 / K k a a ≤ C * ∫ x, f x ^ 2 ∂weightedMeasure μ φ k)
+    (k : ℕ) {f : M → ℝ} (hf : f ∈ polySpace M (k + 1)) :
+    C⁻¹ * Real.exp (-c) * ∫ x, f x ^ 2 ∂weightedMeasure μ φ k ≤
+        ∑ a ∈ Λ (k + 1), f a ^ 2 / K (k + 1) a a ∧
+      ∑ a ∈ Λ (k + 1), f a ^ 2 / K (k + 1) a a ≤
+        C * Real.exp c * ∫ x, f x ^ 2 ∂weightedMeasure μ φ k := by
+  have h := hC (k + 1) (by lia) f hf
+  have hw := integral_weightedMeasure_succ hμ hS hS0 hc k
+    ((continuous_of_mem_polySpace hf).pow 2) fun x ↦ sq_nonneg _
+  constructor
+  · rw [mul_assoc]
+    exact (mul_le_mul_of_nonneg_left hw.1 (inv_nonneg.2 hC0.le)).trans h.1
+  · rw [mul_assoc]
+    exact h.2.trans (mul_le_mul_of_nonneg_left hw.2 hC0.le)
 
 /-- The estimate of the distance between `σ_k` and `β_k` in the proof of Theorem 1, in dual form:
 there are weights `0 ≤ c_λ ≤ 1` with `|N_k⁻¹ ∑ c_λ f(λ) - N_k⁻¹ ∫ f B_k dμ| ≤ C Lip(f) / √k`. The
@@ -105,7 +129,7 @@ theorem IsSampling.exists_weights (hμ : IsWeightedMeasure M μ φ) (hK : IsPoly
     (div_le_iff₀ (hN k)).1 (hC4 (mem_range_self k))
   have hC40 : 0 ≤ C4 :=
     (div_nonneg (hN 1).le (hN 0).le).trans (hC4 (mem_range_self 0))
-  set A : ℝ := C⁻¹ * Real.exp (-c0) with hAdef
+  set A : ℝ := C⁻¹ * Real.exp (-c0)
   have hA : 0 < A := mul_pos (inv_pos.2 hCpos) (Real.exp_pos _)
   set E : ℝ := C * Real.exp c0 * (2 * m * R ^ 2 * C2) with hE
   set F : ℝ := max C3 0 * C4 * A⁻¹ with hF
@@ -113,16 +137,11 @@ theorem IsSampling.exists_weights (hμ : IsWeightedMeasure M μ φ) (hK : IsPoly
   have hF0 : 0 ≤ F := mul_nonneg (mul_nonneg (le_max_right _ _) hC40) (inv_nonneg.2 hA.le)
   refine ⟨√(E * F), fun k hk ↦ ?_⟩
   have := hμ.isFiniteMeasure_weightedMeasure k
-  set ν := weightedMeasure μ φ k with hν
+  set ν := weightedMeasure μ φ k
   have hν0 : ν Sᶜ = 0 := weightedMeasure_compl_eq_zero hS0 k
   have hVk := hμ.isL2Space k k
   set v : M → M → ℝ := fun a x ↦ K k a x / √(K (k + 1) a a) with hv
-  have hvmem : ∀ a, v a ∈ polySpace M k := fun a ↦ by
-    have : v a = (√(K (k + 1) a a))⁻¹ • K k a := by
-      funext x
-      simp [hv, div_eq_inv_mul]
-    rw [this]
-    exact Submodule.smul_mem _ _ ((hK k).mem a)
+  have hvmem : ∀ a, v a ∈ polySpace M k := fun a ↦ (hK k).div_const_mem a _
   have hsq : ∀ a, √(K (k + 1) a a) ^ 2 = K (k + 1) a a := fun a ↦
     Real.sq_sqrt (hK.diag_pos hμ _ a).le
   have hframe : ∀ f ∈ polySpace M k, A * ∫ x, f x ^ 2 ∂ν ≤
@@ -134,11 +153,7 @@ theorem IsSampling.exists_weights (hμ : IsWeightedMeasure M μ φ) (hK : IsPoly
       simp only [hv]
       ring
     simp only [h1, div_pow, hsq]
-    refine le_trans ?_ (hC (k + 1) (by lia) f (polySpace_mono k.le_succ hf)).1
-    rw [hAdef, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hCpos.le)
-    exact (integral_weightedMeasure_succ hμ hS hS0 hc0 k
-      ((continuous_of_mem_polySpace hf).pow 2) fun x ↦ sq_nonneg _).1
+    exact (sampling_succ hμ hS hS0 hc0 hCpos hC k (polySpace_mono k.le_succ hf)).1
   obtain ⟨g, hg, hrec⟩ := hVk.exists_dual_frame (Λ (k + 1)) (fun a _ ↦ hvmem a) hA hframe
   refine ⟨fun a ↦ ∫ x, v a x * g a x ∂ν, fun a ha ↦ ⟨(hg a ha).2.2.1, (hg a ha).2.2.2⟩,
     fun f L hf ↦ ?_⟩
@@ -154,24 +169,10 @@ theorem IsSampling.exists_weights (hμ : IsWeightedMeasure M μ φ) (hK : IsPoly
     have hRae : ∀ᵐ x : M ∂ν, ‖(x : Rn m)‖ ≤ R := by
       filter_upwards [mem_ae_iff.2 hν0] with x hx
       exact hR x hx
-    have h1 := sum_integral_dist_sq_mul_le hS hν0 hRae hVk (hK k) (Λ (k + 1))
-      (fun a ↦ (K (k + 1) a a)⁻¹) (D := C * Real.exp c0) fun f hf ↦ by
-        simp only [← div_eq_mul_inv]
-        refine (hC (k + 1) (by lia) f hf).2.trans ?_
-        rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left (integral_weightedMeasure_succ hμ hS hS0 hc0 k
-          ((continuous_of_mem_polySpace hf).pow 2) fun x ↦ sq_nonneg _).2 hCpos.le
-    have h2 : ∫ x, ∫ y, dist x y ^ 2 * K k x y ^ 2 ∂ν ∂ν ≤
-        2 * m * R ^ 2 * (C2 * (dimPoly M k / k)) := by
-      obtain ⟨i, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by lia⟩
-      refine (integral_dist_sq_mul_sq_le hVk hRae (hK (i + 1))).trans ?_
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      exact_mod_cast hC2 i
-    have h3 : ∀ a x, dist a x ^ 2 * v a x ^ 2 =
-        dist a x ^ 2 * K k a x ^ 2 * (K (k + 1) a a)⁻¹ := fun a x ↦ by
-      simp only [hv, div_pow, hsq]
-      ring
-    simp only [h3]
+    have h1 := sum_integral_dist_sq_mul_div_sqrt_le hS hν0 hRae hVk (hK k) (Λ (k + 1))
+      (w := fun a ↦ K (k + 1) a a) (fun a ↦ (hK.diag_pos hμ _ a).le) (D := C * Real.exp c0)
+      fun f hf ↦ (sampling_succ hμ hS hS0 hc0 hCpos hC k hf).2
+    have h2 := integral_dist_sq_mul_sq_le_div hk hVk hRae (hK k) hC2
     refine h1.trans ((mul_le_mul_of_nonneg_left h2 (by positivity)).trans_eq ?_)
     rw [hE]
     ring
@@ -212,17 +213,15 @@ theorem IsSampling.liminfGE (hM : IsClosed M) (hμ : IsWeightedMeasure M μ φ)
   obtain ⟨C, hC⟩ := hΛ.exists_weights hμ hK
   refine liminfGE_of_lipschitz fun f ⟨L, hL⟩ hfs ↦ ?_
   set g : M → ℝ := fun x ↦ (f x : ℝ) with hg
-  have hgL : LipschitzWith L g := by
-    have h : Isometry ((↑) : ℝ≥0 → ℝ) := Isometry.of_dist_eq fun _ _ ↦ rfl
-    have := h.lipschitzWith.comp hL
-    rwa [one_mul] at this
+  have hgL : LipschitzWith L g :=
+    LipschitzWith.of_dist_le_mul hL.dist_le_mul
   have hgs : HasCompactSupport g := hfs.comp_left NNReal.coe_zero
   have hgi : Integrable g μeq := hgL.continuous.integrable_of_hasCompactSupport hgs
   set t : ℕ → ℝ := fun k ↦
     (dimPoly M k : ℝ)⁻¹ * ∫ x, g x * K k x x ∂weightedMeasure μ φ k with ht
   set r : ℕ → ℝ := fun k ↦
     (dimPoly M k : ℝ) / dimPoly M (k + 1) * (t k - C * L / √k)
-  set F : ℕ → ℝ≥0∞ := fun k ↦ ∫⁻ x, f x ∂countingMeasure (dimPoly M k) (Λ k) with hF
+  set F : ℕ → ℝ≥0∞ := fun k ↦ ∫⁻ x, f x ∂countingMeasure (dimPoly M k) (Λ k)
   have hrlim : Tendsto r atTop (𝓝 (∫ x, g x ∂μeq)) := by
     have h1 : Tendsto (fun k ↦ (dimPoly M k : ℝ) / dimPoly M (k + 1)) atTop (𝓝 1) := by
       have := (tendsto_dimPoly_succ_div hne).inv₀ one_ne_zero
@@ -235,11 +234,8 @@ theorem IsSampling.liminfGE (hM : IsClosed M) (hμ : IsWeightedMeasure M μ φ)
   have hle : ∀ k, 1 ≤ k → ENNReal.ofReal (r k) ≤ F (k + 1) := by
     intro k hk
     have hF' : F (k + 1) =
-        ENNReal.ofReal ((dimPoly M (k + 1) : ℝ)⁻¹ * ∑ a ∈ Λ (k + 1), g a) := by
-      rw [ENNReal.ofReal_mul (inv_nonneg.2 (hN _).le), ENNReal.ofReal_inv_of_pos (hN _),
-        ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun a _ ↦ (f a).coe_nonneg]
-      simp only [hF, countingMeasure, lintegral_smul_measure, lintegral_finsetSum_measure,
-        lintegral_dirac, smul_eq_mul, ENNReal.ofReal_coe_nnreal]
+        ENNReal.ofReal ((dimPoly M (k + 1) : ℝ)⁻¹ * ∑ a ∈ Λ (k + 1), g a) :=
+      lintegral_countingMeasure_ofReal (dimPoly_pos hne _) _ f
     rw [hF']
     refine ENNReal.ofReal_le_ofReal ?_
     obtain ⟨c, hc, h⟩ := hC k hk

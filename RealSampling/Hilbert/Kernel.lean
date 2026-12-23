@@ -10,8 +10,11 @@ public import RealSampling.Defs
 /-!
 # Finite-dimensional spaces with a reproducing kernel
 
-Elementary theory of the reproducing kernel of a finite-dimensional space of functions in `L²(ν)`,
-and the canonical dual frame. See `blueprint/M02_Kernel.md`.
+Elementary theory of the reproducing kernel of a finite-dimensional space `V` of functions in
+`L²(ν)`: it is built from an orthonormal basis, it is unique and symmetric, `K(x, x)` is extremal
+and its integral is `dim V`. Then the canonical dual frame and the dual basis of a Riesz sequence,
+used in the transport estimates of Berman and Ortega-Cerdà, *Sampling of real multivariate
+polynomials and pluripotential theory* (Sections 1 and 3). See `blueprint/M02_Kernel.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -30,17 +33,37 @@ structure IsL2Space (V : Submodule ℝ (X → ℝ)) (ν : Measure X) : Prop wher
   memLp : ∀ f ∈ V, MemLp f 2 ν
   eq_zero : ∀ f ∈ V, f =ᵐ[ν] 0 → f = 0
 
+/-- A continuous function is in `Lᵖ` of a finite measure with compact support. -/
+theorem memLp_of_continuous_of_compl {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [SecondCountableTopology X] {ν : Measure X} [IsFiniteMeasure ν]
+    {S : Set X} (hS : IsCompact S) (hS0 : ν Sᶜ = 0) {f : X → ℝ} (hf : Continuous f)
+    (p : ℝ≥0∞) : MemLp f p ν := by
+  obtain ⟨C, hC⟩ := hS.exists_bound_of_continuousOn hf.continuousOn
+  refine MemLp.of_bound hf.aestronglyMeasurable C ?_
+  filter_upwards [mem_ae_iff.2 hS0] with x hx
+  exact hC x hx
+
+/-- A continuous function is integrable for a finite measure with compact support. -/
+theorem integrable_of_continuous_of_compl {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [SecondCountableTopology X] {ν : Measure X} [IsFiniteMeasure ν]
+    {S : Set X} (hS : IsCompact S) (hS0 : ν Sᶜ = 0) {f : X → ℝ} (hf : Continuous f) :
+    Integrable f ν :=
+  memLp_one_iff_integrable.1 (memLp_of_continuous_of_compl hS hS0 hf 1)
+
 variable {V W : Submodule ℝ (X → ℝ)} {ν ν' : Measure X} {K K' : X → X → ℝ}
 
+/-- The product of two functions of `V` is integrable. -/
 theorem IsL2Space.integrable_mul (hV : IsL2Space V ν) {f g : X → ℝ} (hf : f ∈ V) (hg : g ∈ V) :
-    Integrable (fun x ↦ f x * g x) ν := by
-  exact (hV.memLp f hf).integrable_mul (hV.memLp g hg)
+    Integrable (fun x ↦ f x * g x) ν :=
+  (hV.memLp f hf).integrable_mul (hV.memLp g hg)
 
+/-- A subspace of a subspace of `L²(ν)` is a subspace of `L²(ν)`. -/
 theorem IsL2Space.mono (hW : IsL2Space W ν) (h : V ≤ W) : IsL2Space V ν := by
   have := hW.finiteDimensional
   exact ⟨Submodule.finiteDimensional_of_le h, fun f hf ↦ hW.memLp f (h hf),
     fun f hf ↦ hW.eq_zero f (h hf)⟩
 
+/-- The norm of a nonzero function of `V` is positive. -/
 theorem IsL2Space.integral_sq_pos (hV : IsL2Space V ν) {f : X → ℝ} (hf : f ∈ V) (h0 : f ≠ 0) :
     0 < ∫ x, f x ^ 2 ∂ν := by
   refine (integral_nonneg fun x ↦ sq_nonneg (f x)).lt_of_ne fun h ↦ h0 (hV.eq_zero f hf ?_)
@@ -120,6 +143,7 @@ private theorem IsL2Space.isONB_model (hV : IsL2Space V ν) {ι : Type*} [Fintyp
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [real_inner_comm, hV.inner_model_symm, LinearEquiv.symm_apply_apply]
 
+/-- `V` has an orthonormal basis with `dim V` elements. -/
 theorem IsL2Space.exists_isONB (hV : IsL2Space V ν) :
     ∃ e : Fin (Module.finrank ℝ V) → X → ℝ, IsONB V ν e := by
   have := hV.finiteDimensional_model
@@ -161,6 +185,7 @@ theorem IsKernel.eq_sum (hK : IsKernel V ν K) {ι : Type*} [Fintype ι] [Decida
   rw [he.span (K x) (hK.mem x) y]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hK.reproducing (e i) (he.mem i) x]
 
+/-- A finite-dimensional subspace of `L²(ν)` has a reproducing kernel. -/
 theorem exists_isKernel (hV : IsL2Space V ν) : ∃ K, IsKernel V ν K := by
   obtain ⟨e, he⟩ := hV.exists_isONB
   refine ⟨fun x y ↦ ∑ i, e i x * e i y, fun x ↦ ?_, fun f hf x ↦ ?_⟩
@@ -179,24 +204,38 @@ theorem exists_isKernel (hV : IsL2Space V ν) : ∃ K, IsKernel V ν K := by
       simp only [mul_assoc]
       exact (hV.integrable_mul (he.mem i) hf).const_mul _
 
+/-- The reproducing kernel is unique. -/
 theorem IsKernel.unique (hV : IsL2Space V ν) (hK : IsKernel V ν K) (hK' : IsKernel V ν K') :
     K = K' := by
   obtain ⟨e, he⟩ := hV.exists_isONB
   funext x y
   rw [hK.eq_sum he, hK'.eq_sum he]
 
+/-- The reproducing kernel is symmetric. -/
 theorem IsKernel.symm (hV : IsL2Space V ν) (hK : IsKernel V ν K) (x y : X) : K x y = K y x := by
   obtain ⟨e, he⟩ := hV.exists_isONB
   rw [hK.eq_sum he, hK.eq_sum he]
   simp only [mul_comm]
 
+/-- `K(x, x)` is the square of the norm of `K(x, ·)`. -/
 theorem IsKernel.diag_eq (hK : IsKernel V ν K) (x : X) : K x x = ∫ y, K x y ^ 2 ∂ν := by
   simp only [sq]
   exact (hK.reproducing _ (hK.mem x) x).symm
 
+/-- `K(x, x)` is nonnegative. -/
 theorem IsKernel.diag_nonneg (hK : IsKernel V ν K) (x : X) : 0 ≤ K x x := by
   rw [hK.diag_eq]
   exact integral_nonneg fun y ↦ sq_nonneg _
+
+/-- The quotients of the functions `K(x, ·)` by constants belong to `V`; this is used for the
+normalized kernels `K(x, ·) / √(K(x, x))`. -/
+theorem IsKernel.div_const_mem (hK : IsKernel V ν K) (x : X) (c : ℝ) :
+    (fun y ↦ K x y / c) ∈ V := by
+  have : (fun y ↦ K x y / c) = c⁻¹ • K x := by
+    funext y
+    exact div_eq_inv_mul _ _
+  rw [this]
+  exact V.smul_mem _ (hK.mem x)
 
 /-- The extremal property (1.7) of the kernel, the inequality. -/
 theorem IsKernel.sq_le (hV : IsL2Space V ν) (hK : IsKernel V ν K) {f : X → ℝ} (hf : f ∈ V) (x : X) :
@@ -208,6 +247,7 @@ theorem IsKernel.sq_le (hV : IsL2Space V ν) (hK : IsKernel V ν K) {f : X → �
   rw [hK.reproducing f hf x, hK.reproducing _ (hK.mem x) x] at h
   simpa only [sq] using h
 
+/-- `K(x, x)` is positive if some function of `V` does not vanish at `x`. -/
 theorem IsKernel.diag_pos (hV : IsL2Space V ν) (hK : IsKernel V ν K) {f : X → ℝ} (hf : f ∈ V)
     {x : X} (hx : f x ≠ 0) : 0 < K x x := by
   refine (hK.diag_nonneg x).lt_of_ne fun h ↦ ?_
@@ -234,6 +274,7 @@ theorem IsKernel.integral_diag (hV : IsL2Space V ν) (hK : IsKernel V ν K) :
   rw [integral_finsetSum _ fun i _ ↦ hV.integrable_mul (he.mem i) (he.mem i)]
   simp [he.integral_mul]
 
+/-- `x ↦ K(x, x)` is integrable. -/
 theorem IsKernel.integrable_diag (hV : IsL2Space V ν) (hK : IsKernel V ν K) :
     Integrable (fun x ↦ K x x) ν := by
   obtain ⟨e, he⟩ := hV.exists_isONB
@@ -257,11 +298,11 @@ theorem IsKernel.diag_le_mul (hW : IsL2Space W ν') (hK : IsKernel V ν K)
 
 section Frame
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
-  {ι : Type*}
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*}
 
 /-- The canonical dual frame in a finite-dimensional inner product space. -/
-private theorem dual_frame_aux (s : Finset ι) (w : ι → H) {A : ℝ} (hA : 0 < A)
+private theorem dual_frame_aux [FiniteDimensional ℝ H] (s : Finset ι) (w : ι → H) {A : ℝ}
+    (hA : 0 < A)
     (h : ∀ f, A * ‖f‖ ^ 2 ≤ ∑ a ∈ s, inner ℝ f (w a) ^ 2) :
     ∃ g : ι → H, (∀ a ∈ s, ‖g a‖ ^ 2 ≤ A⁻¹ ∧ 0 ≤ inner ℝ (w a) (g a) ∧
         inner ℝ (w a) (g a) ≤ 1) ∧ ∀ f, f = ∑ a ∈ s, inner ℝ f (w a) • g a := by
@@ -301,8 +342,7 @@ private theorem dual_frame_aux (s : Finset ι) (w : ι → H) {A : ℝ} (hA : 0 
     simp only [map_smul]
 
 /-- The dual basis of a Riesz sequence in an inner product space, by its coefficients. -/
-private theorem dual_basis_aux {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    [DecidableEq ι] (s : Finset ι) (w : ι → H) {A : ℝ} (hA : 0 < A)
+private theorem dual_basis_aux [DecidableEq ι] (s : Finset ι) (w : ι → H) {A : ℝ} (hA : 0 < A)
     (h : ∀ c : ι → ℝ, A * ∑ a ∈ s, c a ^ 2 ≤ ‖∑ a ∈ s, c a • w a‖ ^ 2) {a : ι} (ha : a ∈ s) :
     ∃ c : ι → ℝ, ‖∑ b ∈ s, c b • w b‖ ^ 2 ≤ A⁻¹ ∧
       ∀ b ∈ s, inner ℝ (w b) (∑ d ∈ s, c d • w d) = if b = a then 1 else 0 := by

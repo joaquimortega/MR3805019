@@ -14,3 +14,4 @@ Let `v_a=K_k(a,·)/√K_{k+1}(a,a)`, `a∈Λ_{k+1}`. For `f∈H_k⊂H_{k+1}`: `�
 ## Implementation notes
 * The written proof is followed. `M = ∅` is treated apart (constant `0`).
 * The bound `N_{k+1} ≤ C N_k` comes from the convergence `N_{k+1} / N_k → 1` (a convergent sequence is bounded).
+* The comparison of the norms of degree `k` and `k + 1` in the sampling inequalities is the private lemma `sampling_succ`.

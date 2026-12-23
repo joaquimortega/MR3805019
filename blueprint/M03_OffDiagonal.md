@@ -10,3 +10,4 @@ Everything is a finite sum of products of integrals, so Fubini is trivial (`inte
 * The written proof is followed. Fubini and `[SFinite ν]` are not needed (rv2, F7).
 * `OffDiagonal.lean` also contains the facts shared by M04 and M05: `IsWeightedMeasure.exists_isCompact_bounds`, `IsPolyKernel.diag_pos`,
   `sum_integral_dist_sq_mul_le` (the first marginal of both transport plans) and `inv_mul_sqrt_mul_le`.
+* Also shared by M04 and M05: `integral_dist_sq_mul_sq_le_div` (the estimate in degree `k` in terms of `N_k / k`) and `sum_integral_dist_sq_mul_div_sqrt_le` (first marginal for normalized kernels).

@@ -22,7 +22,8 @@ of dimension `≤C_0(2Jk)^n`. If `J+1>n!·2^nC_0`, `J≥1`, the kernel is not ze
 
 ## Implementation notes
 * Everything is proved as written above (16 declarations). The Rees algebra is `rees M` in `Algebra/HilbertFunction`; its homogeneous components are `reesPiece M d`.
-* `isInternal_reesPiece` needs `maxHeartbeats 800000`: the unifier spends a long time on the additive structures of the subalgebra of polynomials.
 * SIMPLIFICATION: the lower bound of `hasAlgebraicDimLE_iff` is `N_k ≥ (k/D)^d / d!` for all `k ≥ 1` (no case `k < D`).
 * The increments (both forms) follow from one lemma: a positive sequence `v` bounds a sequence `u` up to a constant if both are eventually polynomials with `deg u ≤ deg v`.
-* `totalDegree_aeval_le` (substitution of polynomials of degree `≤ D`) is public in `Algebra/PolySpace`.
+* `isInternal_reesPiece` declares the additive group of `rees M` before applying the Mathlib lemma; this avoids an expensive unification of instances.
+* `totalDegree_aeval_le` (public in `Algebra/PolySpace`) is now a corollary of `MvPolynomial.totalDegree_aeval_le` of Tau Ceti.
+* `sum_exponents_le` (in `Algebra/PolySpace`) and `add_one_pow_div_factorial_le_choose` (in `Algebra/HilbertFunction`) are public helpers. The upper bound uses the private lemma `polySpace_le_map_of_filtration`; the relation of `Geometry/Relation` uses the private counting lemma `exists_linear_relation`.

@@ -13,8 +13,12 @@ public import TauCeti.RingTheory.MvPolynomial.Finrank
 /-!
 # The Hilbert function of a real algebraic variety
 
-The dimension `N_k` of `H_k(M)` is a polynomial in `k` for large `k`, of degree the dimension of
-the smallest algebraic set that contains `M`. See `blueprint/M01_Hilbert.md`.
+The dimension `N_k` of `H_k(M)` is a polynomial in `k` for large `k` (Hilbert–Serre, applied to
+the Rees algebra of the filtration by the spaces `H_k(M)`), and the smallest algebraic set that
+contains `M` has dimension at most `n` if and only if `N_k = O(kⁿ)` (by Noether normalization).
+Consequences: estimates of the increments `N_{k+1} - N_k` and `N_{k+1} / N_k → 1`. These are the
+facts on `N_k` used by Berman and Ortega-Cerdà, *Sampling of real multivariate polynomials and
+pluripotential theory* (Section 1). See `blueprint/M01_Hilbert.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology Polynomial
@@ -80,9 +84,7 @@ private theorem rees_le_adjoin : rees M ≤ Algebra.adjoin ℝ (Set.range (reesG
       simp [polyFun_apply, MvPolynomial.eval_eq']
     rw [hsum, map_sum]
     refine Finset.sum_congr rfl fun α hα ↦ ?_
-    have hα' : ∑ i, α i ≤ d := by
-      refine le_trans ?_ ((MvPolynomial.le_totalDegree hα).trans hp)
-      rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+    have hα' : ∑ i, α i ≤ d := sum_exponents_le hp hα
     rw [← smul_monomial]
     congr 1
     simp only [reesGen]
@@ -137,11 +139,11 @@ private theorem iSup_reesPiece : ⨆ d, reesPiece M d = ⊤ := by
   refine Submodule.sum_mem _ fun n _ ↦ Submodule.mem_iSup_of_mem (n : ℤ) fun e he ↦ ?_
   exact coeff_monomial_of_ne _ (by omega)
 
-set_option maxHeartbeats 800000 in
--- unifying the two additive structures of the Rees algebra is expensive
-private theorem isInternal_reesPiece : DirectSum.IsInternal (reesPiece M) :=
-  (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (R := ℝ) (M := rees M)
-    iSupIndep_reesPiece iSup_reesPiece :)
+private theorem isInternal_reesPiece : DirectSum.IsInternal (reesPiece M) := by
+  -- declaring the additive group first avoids an expensive unification of instances
+  let : AddCommGroup (rees M) := inferInstance
+  exact DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (R := ℝ) (M := rees M)
+    iSupIndep_reesPiece iSup_reesPiece
 
 /-- The component of degree `k` of the Rees algebra is `H_k(M)`. -/
 private def reesPieceEquiv (M : Set (Rn m)) (k : ℕ) : polySpace M k ≃ₗ[ℝ] reesPiece M k where
@@ -212,16 +214,12 @@ private theorem exists_le_mul_of_eventually_eval {u v : ℕ → ℝ} (hv : ∀ k
 /-- The difference `P(X + 1) - P(X)` has degree less than the degree of `P`. -/
 private theorem degree_comp_X_add_one_sub {P : ℝ[X]} (hP : P ≠ 0) :
     (P.comp (X + 1)).degree = P.degree ∧ (P.comp (X + 1) - P).degree + 1 ≤ P.degree := by
-  have hn : (X + 1 : ℝ[X]).natDegree = 1 := by rw [← C_1, natDegree_X_add_C]
-  have hl : (X + 1 : ℝ[X]).leadingCoeff = 1 := by rw [← C_1, leadingCoeff_X_add_C]
-  have hlc : (P.comp (X + 1)).leadingCoeff = P.leadingCoeff := by
-    rw [leadingCoeff_comp (by omega), hl, one_pow, mul_one]
-  have hR : P.comp (X + 1) ≠ 0 := by
-    rw [← leadingCoeff_ne_zero, hlc, leadingCoeff_ne_zero]
-    exact hP
-  have hd : (P.comp (X + 1)).degree = P.degree := by
-    rw [degree_eq_natDegree hR, degree_eq_natDegree hP, natDegree_comp, hn, mul_one]
-  exact ⟨hd, Nat.WithBot.add_one_le_of_lt (hd ▸ degree_sub_lt_left hd hR hlc)⟩
+  have h : P.comp (X + 1) = taylor 1 P := by rw [taylor_apply, C_1]
+  rw [h]
+  refine ⟨degree_taylor P 1, Nat.WithBot.add_one_le_of_lt ?_⟩
+  refine (degree_sub_lt_left (degree_taylor P 1) ?_ (leadingCoeff_taylor 1 P)).trans_eq
+    (degree_taylor P 1)
+  rwa [Ne, taylor_eq_zero]
 
 /-- `N_k` is a real polynomial in `k` for large `k`. -/
 private theorem exists_realHilbertPolynomial (M : Set (Rn m)) :
@@ -321,6 +319,40 @@ private theorem exists_fin_sum_mul {P R : Type*} [CommRing P] [CommRing R] [Alge
   obtain ⟨J, b, hb⟩ := Module.Finite.exists_fin (R := P) (M := R)
   exact ⟨J, b, fun r ↦ (Submodule.mem_span_range_iff_exists_fun _).1 (hb ▸ Submodule.mem_top)⟩
 
+/-- A filtration of the coordinate ring that contains `1` in degree `0`, and such that
+multiplication by a coordinate raises the degree by one, contains `H_k(M)` in degree `k`. -/
+private theorem polySpace_le_map_of_filtration
+    (W : ℕ → Submodule ℝ (MvPolynomial (Fin m) ℝ ⧸ idealOf M)) (hW : Monotone W) (hone : 1 ∈ W 0)
+    (hstep : ∀ (i : Fin m) (k : ℕ), ∀ r ∈ W k,
+      Ideal.Quotient.mk (idealOf M) (MvPolynomial.X i) * r ∈ W (k + 1)) (k : ℕ) :
+    polySpace M k ≤ (W k).map (coordFun M).toLinearMap := by
+  set x : Fin m → MvPolynomial (Fin m) ℝ ⧸ idealOf M :=
+    fun i ↦ Ideal.Quotient.mk (idealOf M) (MvPolynomial.X i) with hx
+  have hpow (i : Fin m) (t k : ℕ) (r) (hr : r ∈ W k) : x i ^ t * r ∈ W (k + t) := by
+    induction t with
+    | zero => simpa using hr
+    | succ t ih =>
+      rw [pow_succ', mul_assoc]
+      exact hstep i _ _ ih
+  have hprod (α : Fin m → ℕ) (s : Finset (Fin m)) : ∏ i ∈ s, x i ^ α i ∈ W (∑ i ∈ s, α i) := by
+    induction s using Finset.induction with
+    | empty => simpa using hone
+    | insert i s hi ih =>
+      rw [Finset.prod_insert hi, Finset.sum_insert hi, add_comm (α i)]
+      exact hpow i _ _ _ ih
+  intro f hf
+  obtain ⟨p, hp, rfl⟩ := mem_polySpace_iff.1 hf
+  refine ⟨Ideal.Quotient.mk (idealOf M) p, ?_, coordFun_mk p⟩
+  rw [p.as_sum, map_sum]
+  refine Submodule.sum_mem _ fun α hα ↦ ?_
+  have : Ideal.Quotient.mk (idealOf M) (MvPolynomial.monomial α (p.coeff α)) =
+      p.coeff α • ∏ i, x i ^ α i := by
+    rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+      ← MvPolynomial.smul_eq_C_mul, ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul, map_prod]
+    simp only [map_pow, Ideal.Quotient.mkₐ_eq_mk, hx]
+  rw [this]
+  exact Submodule.smul_mem _ _ (hW (sum_exponents_le hp hα) (hprod α Finset.univ))
+
 /-- Upper bound of the Hilbert function, for a coordinate ring finite over `d` variables. -/
 private theorem exists_dimPoly_le {d : ℕ}
     (g : MvPolynomial (Fin d) ℝ →ₐ[ℝ] MvPolynomial (Fin m) ℝ ⧸ idealOf M) (hg : g.Finite) :
@@ -369,35 +401,8 @@ private theorem exists_dimPoly_le {d : ℕ}
     · simp only [Finset.mul_sum, mul_left_comm (x i), ← ha, map_sum, map_mul, Finset.sum_mul,
         mul_assoc]
       exact Finset.sum_comm
-  have hpow (i : Fin m) (t k : ℕ) (r) (hr : r ∈ W k) : x i ^ t * r ∈ W (k + t) := by
-    induction t with
-    | zero => simpa using hr
-    | succ t ih =>
-      rw [pow_succ', mul_assoc]
-      exact hstep i _ _ ih
-  have hprod (α : Fin m → ℕ) (s : Finset (Fin m)) : ∏ i ∈ s, x i ^ α i ∈ W (∑ i ∈ s, α i) := by
-    induction s using Finset.induction with
-    | empty => simpa using hone
-    | insert i s hi ih =>
-      rw [Finset.prod_insert hi, Finset.sum_insert hi, add_comm (α i)]
-      exact hpow i _ _ _ ih
-  have hle (k : ℕ) :
-      polySpace M k ≤ (W k).map (coordFun M).toLinearMap := by
-    intro f hf
-    obtain ⟨p, hp, rfl⟩ := mem_polySpace_iff.1 hf
-    refine ⟨Ideal.Quotient.mk (idealOf M) p, ?_, coordFun_mk p⟩
-    rw [p.as_sum, map_sum]
-    refine Submodule.sum_mem _ fun α hα ↦ ?_
-    have hα' : ∑ i, α i ≤ k := by
-      refine le_trans ?_ ((MvPolynomial.le_totalDegree hα).trans hp)
-      rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
-    have : Ideal.Quotient.mk (idealOf M) (MvPolynomial.monomial α (p.coeff α)) =
-        p.coeff α • ∏ i, x i ^ α i := by
-      rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
-        ← MvPolynomial.smul_eq_C_mul, ← Ideal.Quotient.mkₐ_eq_mk ℝ, map_smul, map_prod]
-      simp only [map_pow, Ideal.Quotient.mkₐ_eq_mk, x]
-    rw [this]
-    exact Submodule.smul_mem _ _ (hWmono hα' (hprod α Finset.univ))
+  have hle (k : ℕ) : polySpace M k ≤ (W k).map (coordFun M).toLinearMap :=
+    polySpace_le_map_of_filtration W hWmono hone hstep k
   refine ⟨J * ((2 * D + d : ℕ) : ℝ) ^ d, fun k hk ↦ ?_⟩
   have hfin : dimPoly M k ≤ J * (D * (k + 1) + d).choose d := by
     have h1 : dimPoly M k ≤ Module.finrank ℝ ((W k).map (coordFun M).toLinearMap) :=
@@ -412,6 +417,13 @@ private theorem exists_dimPoly_le {d : ℕ}
   have := hfin.trans (Nat.mul_le_mul_left J
     ((Nat.choose_le_pow _ _).trans (Nat.pow_le_pow_left hN d)))
   rw [mul_pow, ← mul_assoc] at this
+  exact_mod_cast this
+
+/-- The lower bound `(t + 1)ᵈ / d! ≤ binom (t + d) d`. -/
+theorem add_one_pow_div_factorial_le_choose (d t : ℕ) :
+    ((t : ℝ) + 1) ^ d / d.factorial ≤ ((t + d).choose d : ℝ) := by
+  have := Nat.pow_le_choose (α := ℝ) d (t + d)
+  rw [show t + d + 1 - d = t + 1 by rw [add_right_comm, Nat.add_sub_cancel]] at this
   exact_mod_cast this
 
 /-- Lower bound of the Hilbert function, for a coordinate ring that contains `d` variables. -/
@@ -451,10 +463,8 @@ private theorem exists_le_dimPoly {d : ℕ}
       rw [add_mul, one_mul]
       exact (Nat.lt_div_mul_add hD1).le
     exact_mod_cast this
-  have h2 : (((k / D : ℕ) : ℝ) + 1) ^ d / d.factorial ≤ ((k / D + d).choose d : ℝ) := by
-    have := Nat.pow_le_choose (α := ℝ) d (k / D + d)
-    rw [show k / D + d + 1 - d = k / D + 1 by rw [add_right_comm, Nat.add_sub_cancel]] at this
-    exact_mod_cast this
+  have h2 : (((k / D : ℕ) : ℝ) + 1) ^ d / d.factorial ≤ ((k / D + d).choose d : ℝ) :=
+    add_one_pow_div_factorial_le_choose d (k / D)
   have h3 : (k / D + d).choose d ≤ dimPoly M k :=
     (hdim _).trans (dimPoly_mono (Nat.mul_div_le k D))
   calc ((D : ℝ) ^ d * d.factorial)⁻¹ * (k : ℝ) ^ d = ((k : ℝ) / D) ^ d / d.factorial := by

@@ -11,9 +11,12 @@ public import RealSampling.Algebra.PolySpace
 /-!
 # The circle
 
-Example 6 of the paper: on the circle, `H_k(M)` is the space of trigonometric polynomials of
-degree at most `k`, and the complexification is parametrized by `ℂ*`. See
-`blueprint/M15_Examples.md`.
+Example 6 of Berman and Ortega-Cerdà, *Sampling of real multivariate polynomials and
+pluripotential theory*: on the circle, `H_k(M)` is the space of trigonometric polynomials of
+degree at most `k`, and the complexification is parametrized by `ℂ*`. Multiplication by `cos` and
+`sin` raises the trigonometric degree by one, and Chebyshev polynomials give the converse; a
+polynomial that vanishes on the circle vanishes on the image of `ℂ*` since it vanishes there on an
+infinite set. See `blueprint/M15_Examples.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -63,6 +66,14 @@ private theorem sin_mem_trig {j k : ℕ} (h : j ≤ k) : (fun θ : ℝ ↦ Real.
   · intro hj
     exact absurd (Finset.mem_range.2 (Nat.lt_succ_of_le h)) hj
 
+private theorem exists_eq_sum_of_mem_trig {k : ℕ} {g : ℝ → ℝ} (hg : g ∈ trig k) :
+    ∃ a b : ℕ → ℝ, g = ∑ j ∈ Finset.range (k + 1),
+      (a j • (fun θ : ℝ ↦ Real.cos (j * θ)) + b j • fun θ : ℝ ↦ Real.sin (j * θ)) := by
+  obtain ⟨a, b, hab⟩ := hg
+  refine ⟨a, b, ?_⟩
+  ext θ
+  simp [hab θ, Finset.sum_apply]
+
 /-- Multiplication by `cos` and by `sin` raises the degree by at most one. -/
 private theorem mul_mem_trig {k : ℕ} {g : ℝ → ℝ} (hg : g ∈ trig k) :
     g * Real.cos ∈ trig (k + 1) ∧ g * Real.sin ∈ trig (k + 1) := by
@@ -110,11 +121,7 @@ private theorem mul_mem_trig {k : ℕ} {g : ℝ → ℝ} (hg : g ∈ trig k) :
       simp only [Pi.mul_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
       rw [e2, e0, Real.cos_add, Real.cos_sub]
       ring
-  obtain ⟨a, b, hab⟩ := hg
-  have hsum : g = ∑ j ∈ Finset.range (k + 1),
-      (a j • (fun θ : ℝ ↦ Real.cos (j * θ)) + b j • fun θ : ℝ ↦ Real.sin (j * θ)) := by
-    ext θ
-    simp [hab θ, Finset.sum_apply]
+  obtain ⟨a, b, hsum⟩ := exists_eq_sum_of_mem_trig hg
   have hle : ∀ j ∈ Finset.range (k + 1), j ≤ k := fun j hj ↦
     Nat.le_of_lt_succ (Finset.mem_range.1 hj)
   rw [hsum, Finset.sum_mul, Finset.sum_mul]
@@ -145,11 +152,8 @@ private theorem pow_mem_trig (a b : ℕ) :
     ring
 
 private theorem trig_mono : Monotone trig := by
-  refine monotone_nat_of_le_succ fun k g ⟨a, b, h⟩ ↦ ?_
-  have hsum : g = ∑ j ∈ Finset.range (k + 1),
-      (a j • (fun θ : ℝ ↦ Real.cos (j * θ)) + b j • fun θ : ℝ ↦ Real.sin (j * θ)) := by
-    ext θ
-    simp [h θ, Finset.sum_apply]
+  refine monotone_nat_of_le_succ fun k g hg ↦ ?_
+  obtain ⟨a, b, hsum⟩ := exists_eq_sum_of_mem_trig hg
   rw [hsum]
   refine sum_mem fun j hj ↦ ?_
   have hj' : j ≤ k + 1 := by
@@ -169,11 +173,8 @@ private theorem totalDegree_aeval_X_le {m : ℕ} (i : Fin m) (q : Polynomial ℝ
 
 private theorem eval_aeval_X {m : ℕ} (i : Fin m) (q : Polynomial ℝ) (v : Fin m → ℝ) :
     MvPolynomial.eval v (Polynomial.aeval (MvPolynomial.X i) q) = q.eval (v i) := by
-  rw [Polynomial.aeval_def, Polynomial.hom_eval₂, MvPolynomial.eval_X]
-  have : (MvPolynomial.eval v).comp (algebraMap ℝ (MvPolynomial (Fin m) ℝ)) = RingHom.id ℝ := by
-    ext r
-    simp [MvPolynomial.algebraMap_eq]
-  rw [this, Polynomial.eval₂_id]
+  change MvPolynomial.aeval v (Polynomial.aeval (MvPolynomial.X i) q) = _
+  rw [← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X, Polynomial.coe_aeval_eq_eval]
 
 private theorem exists_circlePoint (x : circle) : ∃ θ, circlePoint θ = x := by
   obtain ⟨x, hx⟩ := x
@@ -229,10 +230,8 @@ private theorem jouk_mem {τ : ℂ} (hτ : τ ≠ 0) : jouk τ ∈ complexificat
     (Polynomial.C (1 / 2) * (Polynomial.X ^ 2 + 1)) ^ d 0 *
     (Polynomial.C (1 / (2 * Complex.I)) * (Polynomial.X ^ 2 - 1)) ^ d 1 *
     Polynomial.X ^ (N - (d 0 + d 1)) with hQ
-  have hdeg : ∀ d ∈ p.support, d 0 + d 1 ≤ N := by
-    intro d hd
-    have := MvPolynomial.le_totalDegree hd
-    rwa [Finsupp.sum_fintype _ _ fun _ ↦ rfl, Fin.sum_univ_two] at this
+  have hdeg : ∀ d ∈ p.support, d 0 + d 1 ≤ N := fun d hd ↦ by
+    simpa only [Fin.sum_univ_two] using sum_exponents_le le_rfl hd
   have haeval : ∀ v : Fin 2 → ℂ, MvPolynomial.aeval v p =
       ∑ d ∈ p.support, (p.coeff d : ℂ) * (v 0 ^ d 0 * v 1 ^ d 1) := by
     intro v
@@ -294,13 +293,11 @@ theorem mem_polySpace_circle_iff (k : ℕ) (f : circle → ℝ) :
       have hsum : (fun θ ↦ polyFun circle p (circlePoint θ)) =
           ∑ d ∈ p.support, p.coeff d • fun θ ↦ Real.cos θ ^ d 0 * Real.sin θ ^ d 1 := by
         ext θ
-        rw [polyFun_apply, MvPolynomial.eval_eq', Finset.sum_apply]
+        rw [polyFun_eq_sum, Finset.sum_apply, Finset.sum_apply]
         simp [circlePoint, Fin.prod_univ_two]
       rw [hsum]
       refine sum_mem fun d hd ↦ Submodule.smul_mem _ _ (trig_mono ?_ (pow_mem_trig _ _))
-      have := MvPolynomial.le_totalDegree hd
-      rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl, Fin.sum_univ_two] at this
-      exact this.trans hp
+      simpa only [Fin.sum_univ_two] using sum_exponents_le hp hd
     exact h
   · rintro ⟨a, b, h⟩
     refine mem_polySpace_iff.2 ⟨∑ j ∈ Finset.range (k + 1),

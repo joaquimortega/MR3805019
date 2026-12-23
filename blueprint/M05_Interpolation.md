@@ -16,5 +16,6 @@ First marginal: `⟨κ_a,g_a⟩=1`. So the difference in the statement is `N_k�
 ## Implementation notes
 * SIMPLIFICATION: `‖β_a‖²` is computed directly from the reproducing property, `‖β_a‖² = (K_k(a,a) - K'(a,a)) / K_k(a,a)`, and then expanded in the
   orthonormal basis of `H_k` adapted to `H_{k-1}`; no projection on the orthogonal complement is needed.
-* The dual basis, the identity `κ = ` diagonal of the kernel of `span κ_a`, and `0 ≤ κ ≤ K_k` are in `IsInterpolating.exists_dual`, used by both estimates.
-* The error term of `exists_abs_le` is the private lemma `abs_sum_integral_sub_mul_le`.
+* The dual basis, the identity `κ = ` diagonal of the kernel of `span κ_a`, `0 ≤ κ ≤ K_k` and `∑ ‖g_a‖² ≤ C N_k` are in `IsInterpolating.exists_dual`, used by both estimates.
+* The steps of `exists_abs_le` are private lemmas: `sum_integral_sq_kernel_sub_le` (the orthogonal part), `integral_dist_sq_mul_sq_le_half` (off-diagonal estimate in degree `k - 1`), `sum_sub_integral_split` (splitting of the error), `abs_sum_integral_sub_mul_le` (error term), `mul_abs_add_le` (final addition).
+* The cut-off in `limsupLE_of_abs_le` is Urysohn's lemma (`exists_continuous_one_zero_of_isCompact`), not an explicit function of the norm.
