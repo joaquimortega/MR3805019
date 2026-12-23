@@ -232,21 +232,25 @@ theorem exists_le_vol_ball (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) :
   rw [mul_comm]
   exact mul_le_mul_of_nonneg_left (by linarith) measureReal_nonneg
 
+/-- The volume of a compact submanifold charges every nonempty open set. -/
+theorem isOpenPosMeasure_vol (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) :
+    (vol n M).IsOpenPosMeasure := by
+  refine ⟨fun U hU ⟨x, hx⟩ h0 ↦ ?_⟩
+  obtain ⟨c, hc, h⟩ := exists_le_vol_ball hM hs
+  obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.1 hU x hx
+  have h1 := h x (min r 1) (lt_min hr one_pos) (min_le_right _ _)
+  have h2 : (vol n M).real (ball x (min r 1)) = 0 := by
+    rw [measureReal_def, measure_mono_null ((ball_subset_ball (min_le_left _ _)).trans hsub) h0,
+      ENNReal.toReal_zero]
+  have : 0 < c * min r 1 ^ n := mul_pos hc (pow_pos (lt_min hr one_pos) n)
+  linarith
+
 /-- A function of `H_k(M)` that vanishes almost everywhere is zero. -/
 theorem isL2Space_vol (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) (k : ℕ) :
     IsL2Space (polySpace M k) (vol n M) := by
   have := isFiniteMeasure_vol hM hs
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
-  have hpos : (vol n M).IsOpenPosMeasure := by
-    obtain ⟨c, hc, h⟩ := exists_le_vol_ball hM hs
-    refine ⟨fun U hU ⟨x, hx⟩ h0 ↦ ?_⟩
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU x hx
-    have h1 := h x (min ε 1) (lt_min hε one_pos) (min_le_right _ _)
-    have h2 : (vol n M).real (ball x (min ε 1)) = 0 := by
-      rw [measureReal_def, measure_mono_null ((ball_subset_ball (min_le_left _ _)).trans hball)
-        h0, ENNReal.toReal_zero]
-    have : 0 < c * (min ε 1) ^ n := mul_pos hc (pow_pos (lt_min hε one_pos) n)
-    linarith
+  have := isOpenPosMeasure_vol hM hs
   have hcont : ∀ f ∈ polySpace M k, Continuous f := by
     rintro _ ⟨p, -, rfl⟩
     exact (contDiff_eval p).continuous.comp continuous_subtypeVal

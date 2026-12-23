@@ -6,3 +6,8 @@
 So the linear map `H_k→ℝ^{L N^n}`, `p↦`averages, is injective: `N_k≤L⌈Ak⌉^n≤Ck^n`, and `hasAlgebraicDimLE_iff` gives the claim. The integrability of the gradient is needed only for `lintegral`: use `lintegral` everywhere.
 The paper takes balls `B_M(λ,ε/k)` of an `ε`-net instead of cubes in charts; with cubes no net and no Poincaré inequality on `M` are needed. The function `p` is a polynomial representative of degree `≤k` of the element of `H_k`.
 *Details* (review rv4): (i) `exists_lintegral_chart_le` needs a measurable function on `ℝᵐ`: `F(y)=1_{g(cube)}(y)‖D(p∘g)(P(y-a))‖^q`, `F≤2^q|∇_tp|^q` on `M` by `norm_fderiv_le`. (ii) For `q=∞` the hypothesis bounds the essential supremum of `|∇_tp|`; it passes to the cube a.e. by the comparison of measures and everywhere by continuity of `D(p∘g)`.
+
+## Implementation notes
+* Theorem 11 is proved. The cubes are closed boxes, disjoint up to null sets; Poincaré is Tau Ceti's, with constant `2 vol(B(0,1)) √n^{n+1} s`.
+* SIMPLIFICATION: for `q = ∞` the gradient bound holds everywhere on `M` (continuity of `∇ₜp` and positivity of the volume on open sets), so no a.e. argument in the cube is needed.
+* SIMPLIFICATION: the measurable function on `ℝᵐ` for `exists_lintegral_chart_le` is `y ↦ ‖D(p∘g)(P(y-a))‖^q`, without an indicator.
