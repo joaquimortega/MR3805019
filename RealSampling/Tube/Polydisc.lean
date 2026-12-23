@@ -37,18 +37,6 @@ theorem isCompact_polydisc (n : ℕ) (r : ℝ) : IsCompact (polydisc n r) := by
   exact (PiLp.continuousLinearEquiv 2 ℂ (fun _ : Fin n ↦ ℂ)).toHomeomorph.isCompact_preimage.2
     (isCompact_univ_pi fun _ ↦ isCompact_closedBall _ _)
 
-/-- The closed cube is a product of intervals. -/
-theorem cube_eq_preimage_pi (n : ℕ) (r : ℝ) :
-    cube n r = WithLp.ofLp ⁻¹' (univ.pi fun _ : Fin n ↦ Icc (-r) r) := by
-  ext u
-  simp [cube, abs_le, Pi.le_def, forall_and]
-
-/-- The closed cube is compact. -/
-theorem isCompact_cube (n : ℕ) (r : ℝ) : IsCompact (cube n r) := by
-  rw [cube_eq_preimage_pi]
-  exact (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)).toHomeomorph.isCompact_preimage.2
-    (isCompact_univ_pi fun _ ↦ isCompact_Icc)
-
 /-- The closed cube is measurable. -/
 theorem measurableSet_cube (n : ℕ) (r : ℝ) : MeasurableSet (cube n r) :=
   (isCompact_cube n r).measurableSet

@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import RealSampling.Equilibrium
+public import RealSampling.Geometry.Charts
 public import TauCeti.Analysis.Complex.JensenFormula
 
 /-!
@@ -213,9 +213,6 @@ private theorem bFun_le_circleAverage (c d : ℂ) :
     nlinarith [h1.trans (h2.trans h3)]
   refine le_of_tendsto ?_ key
   simpa using (tendsto_const_div_atTop_nhds_zero_nat (Real.log 4)).const_sub (bFun c)
-
-/-- The imaginary part of a vector of `ℂᵐ`. -/
-def imPart (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).im
 
 /-- The function `2 maxᵢ b(zᵢ / S)`, which gives the lower bound in (2.3). -/
 private def lowerFun (S : ℝ) (z : Cn m) : ℝ := 2 * ‖fun i ↦ bFun (z i / S)‖

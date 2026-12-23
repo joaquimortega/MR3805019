@@ -421,6 +421,12 @@ variable {m n : ℕ} {M : Set (Rn m)}
 /-- The value of a real polynomial at a point of `ℂᵐ`. -/
 def cEval (p : MvPolynomial (Fin m) ℝ) (z : Cn m) : ℂ := MvPolynomial.aeval (fun i ↦ z i) p
 
+/-- The real part of a vector of `ℂᵐ`. -/
+def rePart (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).re
+
+/-- The imaginary part of a vector of `ℂᵐ`. -/
+def imPart (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).im
+
 end RealSampling
 
 end
@@ -471,32 +477,6 @@ namespace RealSampling
 
 /-- The bounded component of the real elliptic curve `y² = x³ - x`. -/
 def oval : Set (Rn 2) := {x | x 1 ^ 2 = x 0 ^ 3 - x 0 ∧ x 0 ≤ 0}
-
-end RealSampling
-
-end
-
-end
-
-run_cmd do
-  let source := `RealSampling.Extremal.LowerBound
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Filter Topology
-
-open scoped ENNReal NNReal ContDiff
-
-@[expose] public noncomputable section
-
-namespace RealSampling
-
-variable {m : ℕ} {M : Set (Rn m)}
-
-/-- The imaginary part of a vector of `ℂᵐ`. -/
-def imPart (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).im
 
 end RealSampling
 

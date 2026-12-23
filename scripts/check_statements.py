@@ -63,6 +63,8 @@ APPROVED: dict[str, str] = {
     "limsupLE_of_lipschitz": "instances moved from the section variables",
     "LimsupLE.measure_le_of_frontier": "instances moved from the section variables",
     "lemma8": "unused hypothesis p.totalDegree ≤ k removed",
+    "exists_norm_chart_le": "unused hypothesis ρ ≤ 1 removed",
+    "exists_setIntegral_tube_chart_le": "moved to Tube/TubeEstimate, unused hypothesis ρ ≤ 1 removed",
     "integral_dist_sq_mul_sq_le": "unused instance IsFiniteMeasure removed",
     "weightedMeasure_zero": "moved to Hilbert/OffDiagonal and stated for any measurable space",
     # Vendored file `Extremal/Hormander/Levi`: lemmas that this project does not use.

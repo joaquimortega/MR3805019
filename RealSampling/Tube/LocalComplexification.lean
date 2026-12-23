@@ -28,28 +28,22 @@ namespace RealSampling
 
 variable {m n : ℕ} {M : Set (Rn m)}
 
-/-- The real parts of the coordinates of a point of `ℂᵐ`. -/
-def reCoords (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).re
-
-/-- The imaginary parts of the coordinates of a point of `ℂᵐ`. -/
-def imCoords (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).im
-
-private theorem norm_sq_eq_reCoords_imCoords (z :
-    Cn m) : ‖z‖ ^ 2 = ‖reCoords z‖ ^ 2 + ‖imCoords z‖ ^ 2 := by
-  simp only [EuclideanSpace.norm_sq_eq, reCoords, imCoords, ← Finset.sum_add_distrib]
+private theorem norm_sq_eq_rePart_imPart (z :
+    Cn m) : ‖z‖ ^ 2 = ‖rePart z‖ ^ 2 + ‖imPart z‖ ^ 2 := by
+  simp only [EuclideanSpace.norm_sq_eq, rePart, imPart, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Complex.sq_norm, Complex.normSq_apply, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
   ring
 
-private theorem reCoords_add_imCoords (z : Cn m) :
-    toCn (reCoords z) + Complex.I • toCn (imCoords z) = z := by
+private theorem rePart_add_imPart (z : Cn m) :
+    toCn (rePart z) + Complex.I • toCn (imPart z) = z := by
   ext i
-  simp [toCn, reCoords, imCoords, mul_comm Complex.I, Complex.re_add_im]
+  simp [toCn, rePart, imPart, mul_comm Complex.I, Complex.re_add_im]
 
 /-- The imaginary part is at most as long as the vector. -/
-theorem norm_imCoords_le (z : Cn m) : ‖imCoords z‖ ≤ ‖z‖ :=
+theorem norm_imPart_le (z : Cn m) : ‖imPart z‖ ≤ ‖z‖ :=
   le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _)
-    (by rw [norm_sq_eq_reCoords_imCoords z]; exact le_add_of_nonneg_left (sq_nonneg _))
+    (by rw [norm_sq_eq_rePart_imPart z]; exact le_add_of_nonneg_left (sq_nonneg _))
 
 /-- The complexification of the linear map `P`. -/
 def complexifyCLM (P : Rn m →L[ℝ] Rn n) : Cn m →L[ℂ] Cn n :=
@@ -75,17 +69,17 @@ private theorem apply_eq_sum (P : Rn m →L[ℝ] Rn n) (u : Rn m) (i : Fin n) :
   conv_lhs => rw [h1, map_sum]
   simp
 
-private theorem reCoords_complexifyCLM (P :
-    Rn m →L[ℝ] Rn n) (v : Cn m) : reCoords (complexifyCLM P v) = P (reCoords v) := by
+private theorem rePart_complexifyCLM (P :
+    Rn m →L[ℝ] Rn n) (v : Cn m) : rePart (complexifyCLM P v) = P (rePart v) := by
   ext i
   rw [apply_eq_sum]
-  simp [reCoords, complexifyCLM_apply, Complex.re_sum, mul_comm]
+  simp [rePart, complexifyCLM_apply, Complex.re_sum, mul_comm]
 
-private theorem imCoords_complexifyCLM (P :
-    Rn m →L[ℝ] Rn n) (v : Cn m) : imCoords (complexifyCLM P v) = P (imCoords v) := by
+private theorem imPart_complexifyCLM (P :
+    Rn m →L[ℝ] Rn n) (v : Cn m) : imPart (complexifyCLM P v) = P (imPart v) := by
   ext i
   rw [apply_eq_sum]
-  simp [imCoords, complexifyCLM_apply, Complex.im_sum, mul_comm]
+  simp [imPart, complexifyCLM_apply, Complex.im_sum, mul_comm]
 
 /-- The complexification of a contraction is a contraction. -/
 theorem norm_complexifyCLM_le {P : Rn m →L[ℝ] Rn n} (hP : ‖P‖ ≤ 1) (v : Cn m) :
@@ -93,17 +87,17 @@ theorem norm_complexifyCLM_le {P : Rn m →L[ℝ] Rn n} (hP : ‖P‖ ≤ 1) (v 
   refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) ?_
   have h : ∀ u : Rn m, ‖P u‖ ≤ ‖u‖ := fun u ↦
     (P.le_of_opNorm_le hP u).trans_eq (one_mul _)
-  rw [norm_sq_eq_reCoords_imCoords, norm_sq_eq_reCoords_imCoords v,
-    reCoords_complexifyCLM, imCoords_complexifyCLM]
+  rw [norm_sq_eq_rePart_imPart, norm_sq_eq_rePart_imPart v,
+    rePart_complexifyCLM, imPart_complexifyCLM]
   gcongr <;> exact h _
 
 /-- The imaginary parts of `P_ℂ v` are bounded by the imaginary part of `v`. -/
 theorem abs_im_complexifyCLM_le {P : Rn m →L[ℝ] Rn n} (hP : ‖P‖ ≤ 1) (v : Cn m) (i : Fin n) :
-    |(complexifyCLM P v i).im| ≤ ‖imCoords v‖ := by
-  have h1 := PiLp.norm_apply_le (imCoords (complexifyCLM P v)) i
-  rw [imCoords_complexifyCLM] at h1
-  change |imCoords (complexifyCLM P v) i| ≤ ‖imCoords v‖
-  rw [imCoords_complexifyCLM]
+    |(complexifyCLM P v i).im| ≤ ‖imPart v‖ := by
+  have h1 := PiLp.norm_apply_le (imPart (complexifyCLM P v)) i
+  rw [imPart_complexifyCLM] at h1
+  change |imPart (complexifyCLM P v) i| ≤ ‖imPart v‖
+  rw [imPart_complexifyCLM]
   exact h1.trans ((P.le_of_opNorm_le hP _).trans_eq (one_mul _))
 
 /-- The projection of a complex chart, as an identity of linear maps. -/
@@ -273,10 +267,10 @@ private theorem exists_injective_fderiv_coordinates (h : IsNonsingularVariety n 
   have h1 : complexifyCLM P w = 0 := congrArg Prod.fst hw
   have h2 : ∀ v : b, fderiv ℂ (cEval (p v)) (toCn a) w = 0 := fun v ↦
     congrFun (congrArg Prod.snd hw) v
-  have h3 : ∀ v : b, inner ℝ (v : Rn m) (reCoords w) = 0 ∧ inner ℝ (v : Rn m) (imCoords w) = 0 := by
+  have h3 : ∀ v : b, inner ℝ (v : Rn m) (rePart w) = 0 ∧ inner ℝ (v : Rn m) (imPart w) = 0 := by
     intro v
     have h4 := h2 v
-    rw [← reCoords_add_imCoords w, map_add, map_smul, fderiv_cEval_toCn, fderiv_cEval_toCn, ← hpv v,
+    rw [← rePart_add_imPart w, map_add, map_smul, fderiv_cEval_toCn, fderiv_cEval_toCn, ← hpv v,
       smul_eq_mul] at h4
     exact ⟨by simpa using congrArg Complex.re h4, by simpa using congrArg Complex.im h4⟩
   have hspan : ∀ u : Rn m, (∀ v : b, inner ℝ (v : Rn m) u = 0) → ∀ v ∈ S, inner ℝ v u = 0 := by
@@ -288,19 +282,19 @@ private theorem exists_injective_fderiv_coordinates (h : IsNonsingularVariety n 
     | zero => exact inner_zero_left _
     | add x y _ _ hx hy => rw [inner_add_left, hx, hy, add_zero]
     | smul c x _ hx => rw [inner_smul_left, hx, mul_zero]
-  have hre : reCoords w = 0 := by
+  have hre : rePart w = 0 := by
     refine eq_zero_of_inner_gradient h ha hρ hg ?_
       (hspan _ fun v ↦ (h3 v).1)
-    rw [← reCoords_complexifyCLM, h1]
+    rw [← rePart_complexifyCLM, h1]
     ext
-    simp [reCoords]
-  have him : imCoords w = 0 := by
+    simp [rePart]
+  have him : imPart w = 0 := by
     refine eq_zero_of_inner_gradient h ha hρ hg ?_
       (hspan _ fun v ↦ (h3 v).2)
-    rw [← imCoords_complexifyCLM, h1]
+    rw [← imPart_complexifyCLM, h1]
     ext
-    simp [imCoords]
-  rw [← reCoords_add_imCoords w, hre, him]
+    simp [imPart]
+  rw [← rePart_add_imPart w, hre, him]
   ext i
   simp [toCn]
 

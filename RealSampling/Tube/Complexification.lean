@@ -87,11 +87,11 @@ private theorem exists_cover (hM : IsCompact M) (h : IsNonsingularVariety n M) :
     exact hza.trans_le (min_le_right _ _)
   · rw [← hw]
     refine (abs_im_complexifyCLM_le hca.norm_le _ j).trans_lt ?_
-    have h1 : imCoords (z - toCn a) = imCoords (z - toCn x) := by
+    have h1 : imPart (z - toCn a) = imPart (z - toCn x) := by
       ext
-      simp [imCoords, toCn]
+      simp [imPart, toCn]
     rw [h1]
-    exact (norm_imCoords_le _).trans_lt (by rwa [← dist_eq_norm])
+    exact (norm_imPart_le _).trans_lt (by rwa [← dist_eq_norm])
 
 /-- The integral on a Lipschitz image for the Hausdorff measure. -/
 private theorem setLIntegral_hausdorff_image_le {G : Cn n → Cn m} {T : Set (Cn n)}
@@ -515,17 +515,17 @@ private theorem image_subset_complexTube {a : Rn m} {ρ : ℝ} {P : Rn m →L[�
   have hwρ : w ∈ polydisc n ρ := fun j ↦
     (Complex.norm_le_abs_re_add_abs_im _).trans (by linarith [(hw j).1, (hw j).2])
   refine ⟨hGV (mem_image_of_mem G hwρ), mem_thickening_iff.2 ?_⟩
-  have hre : reCoords w ∈ cube n ρ := fun j ↦ by
+  have hre : rePart w ∈ cube n ρ := fun j ↦ by
     change |(w j).re| ≤ ρ
     linarith [(hw j).1]
-  have hrec : toCn (reCoords w) ∈ polydisc n ρ := fun j ↦ by simpa [toCn] using hre j
+  have hrec : toCn (rePart w) ∈ polydisc n ρ := fun j ↦ by simpa [toCn] using hre j
   refine ⟨_, mem_image_of_mem toCn (hc.mem _ hre), ?_⟩
   rw [← hc.real _ hre]
   refine (hc.dist_le_complex w hwρ _ hrec).trans_lt ?_
-  have h1 : ‖w - toCn (reCoords w)‖ ≤ (n + 1) * δ := by
+  have h1 : ‖w - toCn (rePart w)‖ ≤ (n + 1) * δ := by
     refine norm_le_succ_mul hδ0.le fun j ↦ ?_
-    have h2 : (w - toCn (reCoords w)) j = (w j).im * Complex.I := by
-      apply Complex.ext <;> simp [toCn, reCoords]
+    have h2 : (w - toCn (rePart w)) j = (w j).im * Complex.I := by
+      apply Complex.ext <;> simp [toCn, rePart]
     rw [h2, norm_mul, Complex.norm_I, mul_one, Complex.norm_real]
     exact (hw j).2.le
   have h3 : 2 * ((n + 1) * δ) = 1 / (2 * k) := by

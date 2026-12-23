@@ -58,10 +58,11 @@ structure IsComplexChart (M : Set (Rn m)) (a : Rn m) (ρ : ℝ) (P : Rn m →L[�
   real : ∀ u ∈ cube n ρ, G (toCn u) = toCn (g u)
   dist_le_complex : ∀ z ∈ polydisc n ρ, ∀ w ∈ polydisc n ρ, dist (G z) (G w) ≤ 2 * dist z w
 
-/-- A coordinate of a vector is at most its norm. -/
-theorem norm_apply_le_norm_euclidean {𝕜 : Type*} [RCLike 𝕜] {k : ℕ}
-    (u : EuclideanSpace 𝕜 (Fin k)) (i : Fin k) : ‖u i‖ ≤ ‖u‖ :=
-  PiLp.norm_apply_le u i
+/-- The real part of a vector of `ℂᵐ`. -/
+def rePart (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).re
+
+/-- The imaginary part of a vector of `ℂᵐ`. -/
+def imPart (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).im
 
 /-- The norm of a vector all whose coordinates are at most `r` is at most `(k + 1) r`. -/
 theorem norm_le_succ_mul {𝕜 : Type*} [RCLike 𝕜] {k : ℕ} {u : EuclideanSpace 𝕜 (Fin k)} {r : ℝ}

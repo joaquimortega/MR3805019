@@ -37,19 +37,21 @@ private theorem exists_hausdorffMeasure_eq_smul_volume (n : ℕ) :
   exact ⟨_, Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _,
     Measure.isAddLeftInvariant_eq_smul _ _⟩
 
-private theorem cube_eq_preimage (n : ℕ) (r : ℝ) :
+/-- The closed cube is a product of intervals. -/
+theorem cube_eq_preimage_pi (n : ℕ) (r : ℝ) :
     cube n r = WithLp.ofLp ⁻¹' (univ.pi fun _ : Fin n ↦ Icc (-r) r) := by
   ext u
   simp [cube, abs_le, Pi.le_def, forall_and]
 
-private theorem isCompact_cube (n : ℕ) (r : ℝ) : IsCompact (cube n r) := by
-  rw [cube_eq_preimage]
+/-- The closed cube is compact. -/
+theorem isCompact_cube (n : ℕ) (r : ℝ) : IsCompact (cube n r) := by
+  rw [cube_eq_preimage_pi]
   exact (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n ↦ ℝ)).toHomeomorph.isCompact_preimage.2
     (isCompact_univ_pi fun _ ↦ isCompact_Icc)
 
 private theorem volume_cube (n : ℕ) {r : ℝ} (hr : 0 ≤ r) :
     volume (cube n r) = ENNReal.ofReal ((2 * r) ^ n) := by
-  rw [cube_eq_preimage, (PiLp.volume_preserving_ofLp (Fin n)).measure_preimage
+  rw [cube_eq_preimage_pi, (PiLp.volume_preserving_ofLp (Fin n)).measure_preimage
     (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc).nullMeasurableSet, volume_pi_pi]
   simp only [Real.volume_Icc, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   rw [ENNReal.ofReal_pow (by positivity), sub_neg_eq_add, two_mul]

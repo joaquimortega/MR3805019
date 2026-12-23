@@ -41,5 +41,5 @@ NOTEBOOK: in the paper `U_k={z∈X:|y|≤1/k}`; this set can be unbounded even i
   Lemma 8 in `Tube/Complexification`.
 * Shared steps: `le_pow_mul_lintegral_pi_of_update` (iteration over the variables), `polyRetract`
   (retraction onto a polydisc) and `segmentMeasure` (real segment in `ℂ`), in `Tube/Polydisc`.
-* Names: `rpow_integral_le` is now `rpow_integral_abs_le`; `reV`, `imV`, `cproj` are now `reCoords`,
-  `imCoords`, `complexifyCLM`.
+* Names: `rpow_integral_le` is now `rpow_integral_abs_le`; `reV`, `imV`, `cproj` are now `rePart`,
+  `imPart`, `complexifyCLM`.
