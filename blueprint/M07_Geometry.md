@@ -37,3 +37,11 @@ Let `τ=∇_tp(x)`, `F=p∘g`. For `w∈ℝⁿ`: `DF(u)w=⟨∇p,Dg(u)w⟩=⟨τ
 (`LipschitzOnWith.hausdorffMeasure_image_le`; the inclusion of the subtype is an isometry: `Isometry.hausdorffMeasure_image`). Both lemmas for functions: the measures `g_*(dx|_{S})` and `vol|_{g(S)}` are comparable, then `lintegral_mono'` and `lintegral_map`.
 **Balls.** `r≤ρ`: `closedBall x r⊂g(cube r)`, `|cube r|=(2r)^n`; for `r>ρ` use the finite total volume: a finite number of balls of radius `ρ` cover `M`. Lower bound: `g(cube(r/(4(n+1))))⊂ball x r` for `r≤ρ`, and for `ρ<r≤1` monotonicity.
 **`isL2Space_vol`.** A continuous function that vanishes a.e. vanishes, because each ball has positive volume.
+
+## Implementation notes (`Charts`, `Volume`)
+* Charts are built from a germ defined on a Euclidean ball (`IsGerm`, private) that is exact near the centre (`g (P (y - a)) = y`); a translation of the parameter then gives all nearby
+  centres, with `ρ = σ/(4(n+1))`. The germ is `2`-Lipschitz directly (not `3/2`).
+* SIMPLIFICATION: in `continuous_tangentialGradient` the projection `A (AᵀA)⁻¹ Aᵀ` is checked with `Submodule.eq_starProjection_of_mem_of_inner_eq_zero`. The equality of tangent space and range of `Dg`
+  (`dist (g u) a < ρ`, rv3 F2) is proved with the retraction `z ↦ g (P (z - a))` and `HasFDerivWithinAt.unique_on`.
+* Volume balls: lower bound with the cube of half side `ρr/(4(n+1))` for all `r ≤ 1`, so no case distinction (and `n = 0` needs none).
+* Public helpers for later modules: `norm_apply_le_norm_euclidean`, `norm_le_succ_mul`, `IsGraphChart.proj_mem_cube`, `contDiff_eval`.
