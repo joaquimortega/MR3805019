@@ -19,3 +19,10 @@ Noether normalization (Mathlib `exists_finite_inj_algHom_of_fg`, `exists_integra
 
 **Relation (`exists_relation`).** Let `N_k≤C_0k^n` for `k≥1`. The space of `A(z,w)=Σ_{j≤J}a_j(z)w^j`, `deg a_j≤Jk`, has dimension `(J+1)binom(Jk+n,n)≥(J+1)(Jk)^n/n!`. The map `A↦A(ℓ(x),p(x))|_M` goes to `H_{2Jk}(M)` (degree `≤Jk+Jk`),
 of dimension `≤C_0(2Jk)^n`. If `J+1>n!·2^nC_0`, `J≥1`, the kernel is not zero (`LinearMap.ker_ne_bot_of_finrank_lt`; dimensions: `TauCeti.finrank_restrictTotalDegree`). `J` does not depend on `ℓ`, `k`, `p`.
+
+## Implementation notes
+* Everything is proved as written above (16 declarations). The Rees algebra is `rees M` in `Algebra/HilbertFunction`; its homogeneous components are `reesPiece M d`.
+* `isInternal_reesPiece` needs `maxHeartbeats 800000`: the unifier spends a long time on the additive structures of the subalgebra of polynomials.
+* SIMPLIFICATION: the lower bound of `hasAlgebraicDimLE_iff` is `N_k ≥ (k/D)^d / d!` for all `k ≥ 1` (no case `k < D`).
+* The increments (both forms) follow from one lemma: a positive sequence `v` bounds a sequence `u` up to a constant if both are eventually polynomials with `deg u ≤ deg v`.
+* `totalDegree_aeval_le` (substitution of polynomials of degree `≤ D`) is public in `Algebra/PolySpace`.
