@@ -43,13 +43,8 @@ variable {n : ℕ}
 
 /-- The relations of a function on a set form a radical ideal. -/
 theorem isRadical_iInf_ker {α R S : Type*} [CommRing R] [CommRing S] [IsReduced S] (U : Set α)
-    (φ : α → R →+* S) : (⨅ x ∈ U, RingHom.ker (φ x)).IsRadical := by
-  rintro p ⟨k, hk⟩
-  simp only [Submodule.mem_iInf, RingHom.mem_ker] at hk ⊢
-  intro x hx
-  have := hk x hx
-  rw [map_pow] at this
-  exact IsReduced.eq_zero _ ⟨k, this⟩
+    (φ : α → R →+* S) : (⨅ x ∈ U, RingHom.ker (φ x)).IsRadical :=
+  Ideal.isRadical_iInf _ fun x ↦ Ideal.isRadical_iInf _ fun _ ↦ Ideal.isRadical_bot.comap (φ x)
 
 /-- The one-dimensional case. -/
 theorem analyticAt_of_relation_one {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a : ℝ} (ha : a ∈ U)
@@ -70,61 +65,25 @@ theorem analyticAt_of_relation_one {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen 
 /-- A linear change of coordinates of `ℝᵐ⁺¹` that sends the last basis vector to `e ≠ 0`. -/
 theorem exists_continuousLinearEquiv_apply_eq {m : ℕ} {e : Rn (m + 1)} (he : e ≠ 0) :
     ∃ L : ((Fin m → ℝ) × ℝ) ≃L[ℝ] Rn (m + 1), L (0, 1) = e := by
-  obtain ⟨i, hi⟩ : ∃ i, e i ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact he (PiLp.ext h)
-  set L : ((Fin m → ℝ) × ℝ) →ₗ[ℝ] Rn (m + 1) :=
-    (∑ j : Fin m, ((LinearMap.proj j).comp (LinearMap.fst ℝ (Fin m → ℝ) ℝ)).smulRight
-      (EuclideanSpace.single (i.succAbove j) (1 : ℝ))) +
-      (LinearMap.snd ℝ (Fin m → ℝ) ℝ).smulRight e with hL
-  have happ : ∀ p k, L p k =
-      (∑ j : Fin m, p.1 j * (EuclideanSpace.single (i.succAbove j) (1 : ℝ) : Rn (m + 1)) k) +
-        p.2 * e k := by
-    intro p k
-    simp [hL, Pi.single_apply]
-  have hinj : Function.Injective L := by
-    refine (injective_iff_map_eq_zero L).2 fun p hp ↦ ?_
-    have h2 : p.2 = 0 := by
-      have := happ p i
-      simp only [hp, PiLp.zero_apply, PiLp.single_apply] at this
-      rw [Finset.sum_eq_zero fun j _ ↦ by rw [ite_eq_right (Fin.succAbove_ne i j).symm, mul_zero],
-        zero_add, eq_comm, mul_eq_zero] at this
-      exact this.resolve_right hi
-    refine Prod.ext (funext fun j ↦ ?_) h2
-    have := happ p (i.succAbove j)
-    simp only [hp, PiLp.zero_apply, PiLp.single_apply, h2, zero_mul, add_zero,
-      Fin.succAbove_right_inj, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-      ite_true] at this
-    exact this.symm
-  have hdim : Module.finrank ℝ ((Fin m → ℝ) × ℝ) = Module.finrank ℝ (Rn (m + 1)) := by simp
-  refine ⟨(LinearMap.linearEquivOfInjective L hinj hdim).toContinuousLinearEquiv, ?_⟩
-  change L (0, 1) = e
-  ext k
-  simp [happ]
+  let L₀ : ((Fin m → ℝ) × ℝ) ≃L[ℝ] Rn (m + 1) := ContinuousLinearEquiv.ofFinrankEq (by simp)
+  have h1 : ((0 : Fin m → ℝ), (1 : ℝ)) ≠ 0 := by simp [Prod.ext_iff]
+  obtain ⟨A, hA⟩ := SeparatingDual.exists_continuousLinearEquiv_apply_eq (R := ℝ)
+    (L₀.map_eq_zero_iff.not.2 h1) he
+  exact ⟨L₀.trans A, hA⟩
 
-/-- The several-variable case at one point, for a relation with a Bezout identity. -/
-theorem analyticAt_of_bezout_mv {m : ℕ} {h : Rn (m + 1) → ℝ} {U : Set (Rn (m + 1))}
-    (hU : IsOpen U) (hh : ContDiffOn ℝ ∞ h U)
-    {Q A B : Polynomial (MvPolynomial (Fin (m + 1)) ℝ)} {D : MvPolynomial (Fin (m + 1)) ℝ}
-    (hD : D ≠ 0) (hbez : A * Q + B * derivative Q = C D)
-    (hrel : ∀ x ∈ U, Q.eval₂ (MvPolynomial.eval fun i ↦ x i) (h x) = 0)
-    {x₀ : Rn (m + 1)} (hx₀ : x₀ ∈ U) : AnalyticAt ℝ h x₀ := by
-  -- a direction `e` along which `D` does not vanish identically
-  obtain ⟨e, t₀, he, ht₀⟩ : ∃ e : Rn (m + 1), ∃ t₀ : ℝ, e ≠ 0 ∧
-      MvPolynomial.eval (fun i ↦ (x₀ + t₀ • e) i) D ≠ 0 := by
-    obtain ⟨z, hz⟩ : ∃ z : Fin (m + 1) → ℝ, MvPolynomial.eval z D ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hD (MvPolynomial.funext fun z ↦ by rw [h z, map_zero])
-    set z' : Rn (m + 1) := WithLp.toLp 2 z
-    rcases eq_or_ne z' x₀ with hzx | hzx
-    · refine ⟨EuclideanSpace.single 0 1, 0, by simp, ?_⟩
-      simpa [← hzx, z'] using hz
-    · refine ⟨z' - x₀, 1, sub_ne_zero.2 hzx, ?_⟩
-      simpa [z'] using hz
-  obtain ⟨L, hL⟩ := exists_continuousLinearEquiv_apply_eq he
-  set aff : (Fin m → ℝ) × ℝ → Rn (m + 1) := fun p ↦ x₀ + L p with haff
+/-- The substitution `x = x₀ + L (x', t)`, `y = y` in the polynomials `q (x) y ^ j`: it
+evaluates correctly at the real points, commutes with `∂_y`, and the image of a polynomial in `x`
+does not depend on `y`. -/
+private lemma exists_change_of_variables {m : ℕ} (x₀ e : Rn (m + 1))
+    (L : ((Fin m → ℝ) × ℝ) ≃L[ℝ] Rn (m + 1)) (hL : L (0, 1) = e) :
+    ∃ Ψ : Polynomial (MvPolynomial (Fin (m + 1)) ℝ) →+* MvPolynomial (Fin m ⊕ Fin 2) ℝ,
+      (∀ (p : (Fin m → ℝ) × ℝ) (y : ℝ) (P : Polynomial (MvPolynomial (Fin (m + 1)) ℝ)),
+        MvPolynomial.aeval (polyPoint p.1 p.2 y) (Ψ P) =
+          P.eval₂ (MvPolynomial.eval fun i ↦ (x₀ + L p) i) y) ∧
+      (∀ P, Ψ (derivative P) = MvPolynomial.pderiv (Sum.inr 1) (Ψ P)) ∧
+      ∀ (q : MvPolynomial (Fin (m + 1)) ℝ) (x' : Fin m → ℂ) (t y y' : ℂ),
+        MvPolynomial.aeval (polyPoint x' t y) (Ψ (C q)) =
+          MvPolynomial.aeval (polyPoint x' t y') (Ψ (C q)) := by
   -- the polynomials in the new coordinates
   set c : Fin m → Rn (m + 1) := fun j ↦ L (Pi.single j 1, 0) with hc
   set ρ : MvPolynomial (Fin (m + 1)) ℝ →ₐ[ℝ] MvPolynomial (Fin m ⊕ Fin 2) ℝ :=
@@ -148,27 +107,27 @@ theorem analyticAt_of_bezout_mv {m : ℕ} {h : Rn (m + 1) → ℝ} {U : Set (Rn 
     simp [polyPoint]
   have hρ_real : ∀ (p : (Fin m → ℝ) × ℝ) (y : ℝ) (q : MvPolynomial (Fin (m + 1)) ℝ),
       MvPolynomial.aeval (polyPoint p.1 p.2 y) (ρ q) =
-        MvPolynomial.eval (fun i ↦ aff p i) q := by
+        MvPolynomial.eval (fun i ↦ (x₀ + L p) i) q := by
     intro p y q
     have hp : p = p.2 • ((0 : Fin m → ℝ), (1 : ℝ)) + ∑ j, p.1 j • (Pi.single j 1, (0 : ℝ)) := by
       refine Prod.ext ?_ ?_
       · simp [Prod.fst_sum, ← Pi.single_smul', Finset.univ_sum_single]
       · simp [Prod.snd_sum]
-    have hcoord : ∀ i, aff p i = x₀ i + e i * p.2 + ∑ j, c j i * p.1 j := by
+    have hcoord : ∀ i, (x₀ + L p) i = x₀ i + e i * p.2 + ∑ j, c j i * p.1 j := by
       intro i
       have : L p = p.2 • e + ∑ j, p.1 j • c j := by
         conv_lhs => rw [hp]
         rw [map_add, map_smul, map_sum, hL]
         simp only [map_smul, hc]
-      simp [haff, this, mul_comm, add_assoc]
+      simp [this, mul_comm, add_assoc]
     rw [hρ_eval ℝ, funext hcoord]
     rfl
   have hΨ_real : ∀ (p : (Fin m → ℝ) × ℝ) (y : ℝ) (P : Polynomial (MvPolynomial (Fin (m + 1)) ℝ)),
       MvPolynomial.aeval (polyPoint p.1 p.2 y) (Ψ P) =
-        P.eval₂ (MvPolynomial.eval fun i ↦ aff p i) y := by
+        P.eval₂ (MvPolynomial.eval fun i ↦ (x₀ + L p) i) y := by
     intro p y P
     have : (MvPolynomial.aeval (R := ℝ) (polyPoint p.1 p.2 y)).toRingHom.comp Ψ =
-        eval₂RingHom (MvPolynomial.eval fun i ↦ aff p i) y := by
+        eval₂RingHom (MvPolynomial.eval fun i ↦ (x₀ + L p) i) y := by
       refine Polynomial.ringHom_ext (fun q ↦ ?_) ?_
       · simp only [RingHom.comp_apply, hΨC, AlgHom.toRingHom_eq_coe, coe_eval₂RingHom, eval₂_C]
         exact hρ_real p y q
@@ -191,22 +150,46 @@ theorem analyticAt_of_bezout_mv {m : ℕ} {h : Rn (m + 1) → ℝ} {U : Set (Rn 
       rw [pow_succ, ← mul_assoc, derivative_mul, derivative_X, mul_one, map_add,
         map_mul Ψ (derivative _), ih, map_mul Ψ (C a * X ^ k), MvPolynomial.pderiv_mul, hΨX,
         MvPolynomial.pderiv_X_self, mul_one]
+  refine ⟨Ψ, hΨ_real, hΨd, fun q x' t y y' ↦ ?_⟩
+  rw [hΨC, hρ_eval ℂ, hρ_eval ℂ]
+
+/-- The several-variable case at one point, for a relation with a Bezout identity. -/
+theorem analyticAt_of_bezout_mv {m : ℕ} {h : Rn (m + 1) → ℝ} {U : Set (Rn (m + 1))}
+    (hU : IsOpen U) (hh : ContDiffOn ℝ ∞ h U)
+    {Q A B : Polynomial (MvPolynomial (Fin (m + 1)) ℝ)} {D : MvPolynomial (Fin (m + 1)) ℝ}
+    (hD : D ≠ 0) (hbez : A * Q + B * derivative Q = C D)
+    (hrel : ∀ x ∈ U, Q.eval₂ (MvPolynomial.eval fun i ↦ x i) (h x) = 0)
+    {x₀ : Rn (m + 1)} (hx₀ : x₀ ∈ U) : AnalyticAt ℝ h x₀ := by
+  -- a direction `e` along which `D` does not vanish identically
+  obtain ⟨e, t₀, he, ht₀⟩ : ∃ e : Rn (m + 1), ∃ t₀ : ℝ, e ≠ 0 ∧
+      MvPolynomial.eval (fun i ↦ (x₀ + t₀ • e) i) D ≠ 0 := by
+    obtain ⟨z, hz⟩ : ∃ z : Fin (m + 1) → ℝ, MvPolynomial.eval z D ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hD (MvPolynomial.funext fun z ↦ by rw [h z, map_zero])
+    set z' : Rn (m + 1) := WithLp.toLp 2 z
+    rcases eq_or_ne z' x₀ with hzx | hzx
+    · refine ⟨EuclideanSpace.single 0 1, 0, by simp, ?_⟩
+      simpa [← hzx, z'] using hz
+    · refine ⟨z' - x₀, 1, sub_ne_zero.2 hzx, ?_⟩
+      simpa [z'] using hz
+  obtain ⟨L, hL⟩ := exists_continuousLinearEquiv_apply_eq he
+  -- the polynomials in the new coordinates
+  set aff : (Fin m → ℝ) × ℝ → Rn (m + 1) := fun p ↦ x₀ + L p with haff
+  obtain ⟨Ψ, hΨ_real, hΨd, hΨy⟩ := exists_change_of_variables x₀ e L hL
   have haffc : ContDiff ℝ ∞ aff := contDiff_const.add L.contDiff
   have hf : AnalyticAt ℝ (fun p ↦ h (aff p)) 0 := by
-    refine analyticAt_zero_of_bezout (F := Ψ Q) (A := Ψ A) (B := Ψ B) (D := ρ D)
-      (W := aff ⁻¹' U) ?_ ?_ ?_ (hU.preimage haffc.continuous) (by simpa [haff] using hx₀)
-      (hh.comp haffc.contDiffOn (mapsTo_preimage _ _)) fun p hp ↦ ?_
-    · rw [← hΨd, ← map_mul, ← map_mul, ← map_add, hbez, hΨC]
-    · intro x' t y
-      rw [hρ_eval ℂ, hρ_eval ℂ]
+    refine analyticAt_zero_of_bezout (F := Ψ Q) (A := Ψ A) (B := Ψ B) (D := Ψ (C D))
+      (W := aff ⁻¹' U) ?_ (fun x' t y ↦ hΨy D x' t y 0) ?_ (hU.preimage haffc.continuous)
+      (by simpa [haff] using hx₀) (hh.comp haffc.contDiffOn (mapsTo_preimage _ _)) fun p hp ↦ ?_
+    · rw [← hΨd, ← map_mul, ← map_mul, ← map_add, hbez]
     · refine ⟨t₀, ?_⟩
-      have h0 := hρ_real (0, t₀) 0 D
-      have : aff (0, t₀) = x₀ + t₀ • e := by
+      have h0 : L (0, t₀) = t₀ • e := by
         have h01 : ((0 : Fin m → ℝ), t₀) = t₀ • ((0 : Fin m → ℝ), (1 : ℝ)) := by simp
-        simp only [haff]
         rw [h01, map_smul, hL]
-      rw [this] at h0
-      rwa [h0]
+      have h := hΨ_real (0, t₀) 0 (C D)
+      rw [h0, eval₂_C] at h
+      rwa [h]
     · rw [hΨ_real]
       exact hrel _ hp
   have hinv : AnalyticAt ℝ (fun x ↦ L.symm (x - x₀)) x₀ :=

@@ -11,3 +11,4 @@ The paper takes balls `B_M(λ,ε/k)` of an `ε`-net instead of cubes in charts; 
 * Theorem 11 is proved. The cubes are closed boxes, disjoint up to null sets; Poincaré is Tau Ceti's, with constant `2 vol(B(0,1)) √n^{n+1} s`.
 * SIMPLIFICATION: for `q = ∞` the gradient bound holds everywhere on `M` (continuity of `∇ₜp` and positivity of the volume on open sets), so no a.e. argument in the cube is needed.
 * SIMPLIFICATION: the measurable function on `ℝᵐ` for `exists_lintegral_chart_le` is `y ↦ ‖D(p∘g)(P(y-a))‖^q`, without an indicator.
+* The proof is split into `polyFun_eq_zero_of_mean_zero_top` (`q = ∞`), `polyFun_ae_eq_zero_of_mean_zero` (`q < ∞`) and the dimension count `dimPoly_le_card_mul_pow`.

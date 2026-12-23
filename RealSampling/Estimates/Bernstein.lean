@@ -10,7 +10,9 @@ public import RealSampling.Tube.Majorant
 /-!
 # The Bernstein inequality and the upper bound of the kernel
 
-Theorem 9 and the upper bound in (1.4). See `blueprint/M09_Estimates.md`.
+Theorem 9 and the upper bound in (1.4) of the paper (Berman and Ortega-Cerdà, MR3805019). Both
+follow from the majorants of `RealSampling.Tube.Majorant`; the case `q = ∞` is obtained by letting
+the exponent tend to infinity. See `blueprint/M09_Estimates.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -157,123 +159,139 @@ theorem exists_abs_sub_le_sup (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
   rw [mul_one] at hlim
   exact ge_of_tendsto hlim ((eventually_ne_atTop 0).mono key)
 
+private lemma polyFun_mem_polySpace_totalDegree (p : MvPolynomial (Fin m) ℝ) :
+    polyFun M p ∈ polySpace M p.totalDegree :=
+  Submodule.mem_map_of_mem ((MvPolynomial.mem_restrictTotalDegree _ _ _).2 le_rfl)
+
+private lemma tangentialGradient_eq_zero_of_totalDegree (p : MvPolynomial (Fin m) ℝ)
+    (hp : p.totalDegree = 0) : tangentialGradient M p = 0 := by
+  funext x
+  rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C] at hp
+  have : (fun y : Rn m ↦ MvPolynomial.eval (fun i ↦ y i) p) = fun _ ↦ p.coeff 0 := by
+    funext y
+    conv_lhs => rw [hp]
+    simp
+  simp [tangentialGradient, this]
+
+/-- The Bernstein inequality in `L^∞(M)`. -/
+private lemma bernsteinInequality_top (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
+    (ha : HasAlgebraicDimLE n M) : BernsteinInequality n M ⊤ := by
+  have : CompactSpace M := isCompact_iff_compactSpace.1 hM
+  have := isFiniteMeasure_vol hM hs
+  obtain ⟨C, hC, hsup⟩ := exists_abs_sub_le_sup hM hs ha
+  have := isOpenPosMeasure_vol hM hs
+  refine ⟨(2 * C).toNNReal, fun p ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos p.totalDegree with hd | hd
+  · simp [tangentialGradient_eq_zero_of_totalDegree p hd]
+  have : (0 : ℝ) < p.totalDegree := by exact_mod_cast hd
+  have hcont := continuous_polyFun (M := M) p
+  have hfin : eLpNorm (polyFun M p) ⊤ (vol n M) ≠ ⊤ :=
+    (hcont.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).eLpNorm_ne_top
+  set B := (eLpNorm (polyFun M p) ⊤ (vol n M)).toReal with hBdef
+  have hB : ∀ x, |polyFun M p x| ≤ B := by
+    have hae : ∀ᵐ x ∂vol n M, |polyFun M p x| ≤ B := by
+      rw [eLpNorm_exponent_top hcont.aestronglyMeasurable] at hfin hBdef
+      filter_upwards [eNorm_ae_le_eLpNormEssSup (polyFun M p) (vol n M)] with x hx
+      have := ENNReal.toReal_mono hfin hx
+      rwa [toReal_eNorm, Real.norm_eq_abs, ← hBdef] at this
+    have hcl : IsClosed {x : M | |polyFun M p x| ≤ B} :=
+      isClosed_le hcont.abs continuous_const
+    intro x
+    have : {x : M | |polyFun M p x| ≤ B} = univ := by
+      rw [← hcl.closure_eq]
+      exact (Measure.dense_of_ae hae).closure_eq
+    exact this.ge (mem_univ x)
+  have hgrad : ∀ y, ‖tangentialGradient M p y‖ ≤ 2 * C * p.totalDegree * B := by
+    intro y
+    have : 0 ≤ B := ENNReal.toReal_nonneg
+    have := norm_tangentialGradient_le_of_lip hM hs p y (δ := 1 / (2 * p.totalDegree))
+      (L := C * B * p.totalDegree) (by positivity) (by positivity) fun x hx ↦ by
+        have h := hsup _ hd _ (polyFun_mem_polySpace_totalDegree p) B hB x y hx
+        linarith
+    linarith
+  rw [eLpNorm_exponent_top (continuous_tangentialGradient hM hs p).aestronglyMeasurable]
+  refine (eLpNormEssSup_le_of_ae_bound (Eventually.of_forall hgrad)).trans (le_of_eq ?_)
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity), hBdef,
+    ENNReal.ofReal_toReal hfin, ENNReal.ofReal_natCast]
+  rfl
+
+/-- The Bernstein inequality in `L^q(M)`, `1 ≤ q < ∞`. -/
+private lemma bernsteinInequality_of_ne_top (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
+    (ha : HasAlgebraicDimLE n M) {q : ℝ≥0∞} (hq : 1 ≤ q) (hqt : q ≠ ⊤) :
+    BernsteinInequality n M q := by
+  have : CompactSpace M := isCompact_iff_compactSpace.1 hM
+  have := isFiniteMeasure_vol hM hs
+  obtain ⟨C, hC, hmaj⟩ := exists_isMajorant hM hs ha
+  have hC0 : 0 < C := by linarith
+  set r := q.toReal with hr
+  have hr1 : 1 ≤ r := by
+    have := ENNReal.toReal_mono hqt hq
+    simpa using this
+  have hr0 : 0 < r := by linarith
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+  refine ⟨(2 * C).toNNReal, fun p ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos p.totalDegree with hd | hd
+  · simp [tangentialGradient_eq_zero_of_totalDegree p hd]
+  set k := p.totalDegree
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hd
+  have hcont := continuous_polyFun (M := M) p
+  obtain ⟨S, hS⟩ := hmaj k hd r hr1 _ (polyFun_mem_polySpace_totalDegree p)
+  have hpt : ∀ y, ‖tangentialGradient M p y‖ ^ r ≤ (2 * k) ^ r * S y := by
+    intro y
+    have hS0 := hS.nonneg y
+    have h := norm_tangentialGradient_le_of_lip hM hs p y (δ := 1 / (2 * k))
+      (L := k * S y ^ r⁻¹) (by positivity) (by positivity) fun x hx ↦ by
+        have hxk : dist x y ≤ 1 / k := hx.trans (by gcongr; linarith)
+        have h := hS.diff x y y hxk (by rw [dist_self]; positivity)
+        have h' := Real.rpow_le_rpow (by positivity) h (inv_nonneg.2 hr0.le)
+        rw [Real.rpow_rpow_inv (abs_nonneg _) hr0.ne', Real.mul_rpow (by positivity) hS0,
+          Real.rpow_rpow_inv (by positivity) hr0.ne'] at h'
+        linarith
+    have h' := Real.rpow_le_rpow (norm_nonneg _) (h.trans_eq (show
+      2 * (k * S y ^ r⁻¹) = 2 * k * S y ^ r⁻¹ by ring)) hr0.le
+    rwa [Real.mul_rpow (by positivity) (by positivity), Real.rpow_inv_rpow hS0 hr0.ne'] at h'
+  have hfr : Integrable (fun y ↦ |polyFun M p y| ^ r) (vol n M) :=
+    (hcont.abs.rpow_const fun _ ↦ Or.inr hr0.le).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  have hmain : ∫⁻ y, ‖tangentialGradient M p y‖ₑ ^ r ∂vol n M ≤
+      ENNReal.ofReal ((2 * C * k) ^ r) * ∫⁻ y, ‖polyFun M p y‖ₑ ^ r ∂vol n M := by
+    have e1 : ∫⁻ y, ‖polyFun M p y‖ₑ ^ r ∂vol n M =
+        ENNReal.ofReal (∫ y, |polyFun M p y| ^ r ∂vol n M) := by
+      rw [ofReal_integral_eq_lintegral_ofReal hfr (Eventually.of_forall fun y ↦ by positivity)]
+      refine lintegral_congr fun y ↦ ?_
+      rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hr0.le]
+    calc ∫⁻ y, ‖tangentialGradient M p y‖ₑ ^ r ∂vol n M
+        ≤ ∫⁻ y, ENNReal.ofReal ((2 * k) ^ r * S y) ∂vol n M := by
+          refine lintegral_mono fun y ↦ ?_
+          dsimp only
+          rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr0.le]
+          exact ENNReal.ofReal_le_ofReal (hpt y)
+      _ = ENNReal.ofReal ((2 * k) ^ r * ∫ y, S y ∂vol n M) := by
+          rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal
+            (hS.integrable.const_mul _)
+            (Eventually.of_forall fun y ↦ mul_nonneg (by positivity) (hS.nonneg y))]
+      _ ≤ ENNReal.ofReal ((2 * C * k) ^ r * ∫ y, |polyFun M p y| ^ r ∂vol n M) := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          rw [show 2 * C * (k : ℝ) = 2 * k * C by ring,
+            Real.mul_rpow (x := 2 * (k : ℝ)) (by positivity) hC0.le, mul_assoc]
+          exact mul_le_mul_of_nonneg_left hS.integral_le (by positivity)
+      _ = _ := by rw [ENNReal.ofReal_mul (by positivity), e1]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hqt
+      (continuous_tangentialGradient hM hs p).aestronglyMeasurable,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hqt hcont.aestronglyMeasurable, ← hr]
+  refine (ENNReal.rpow_le_rpow hmain (by positivity)).trans (le_of_eq ?_)
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
+    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hr0.le, one_div,
+    ENNReal.rpow_rpow_inv hr0.ne', ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_natCast]
+  rfl
+
 /-- **Theorem 9**: the Bernstein inequality in `L^q(M)`, `1 ≤ q ≤ ∞`. -/
 theorem theorem9 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) (ha : HasAlgebraicDimLE n M)
     {q : ℝ≥0∞} (hq : 1 ≤ q) : BernsteinInequality n M q := by
-  have : CompactSpace M := isCompact_iff_compactSpace.1 hM
-  have := isFiniteMeasure_vol hM hs
-  have hmem : ∀ p : MvPolynomial (Fin m) ℝ, polyFun M p ∈ polySpace M p.totalDegree := fun p ↦
-    Submodule.mem_map_of_mem ((MvPolynomial.mem_restrictTotalDegree _ _ _).2 le_rfl)
-  have hzero : ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree = 0 → tangentialGradient M p = 0 := by
-    intro p hp
-    funext x
-    rw [MvPolynomial.totalDegree_eq_zero_iff_eq_C] at hp
-    have : (fun y : Rn m ↦ MvPolynomial.eval (fun i ↦ y i) p) = fun _ ↦ p.coeff 0 := by
-      funext y
-      conv_lhs => rw [hp]
-      simp
-    simp [tangentialGradient, this]
   by_cases hqt : q = ⊤
   · subst hqt
-    obtain ⟨C, hC, hsup⟩ := exists_abs_sub_le_sup hM hs ha
-    have := isOpenPosMeasure_vol hM hs
-    refine ⟨(2 * C).toNNReal, fun p ↦ ?_⟩
-    rcases Nat.eq_zero_or_pos p.totalDegree with hd | hd
-    · simp [hzero p hd]
-    have : (0 : ℝ) < p.totalDegree := by exact_mod_cast hd
-    have hcont := continuous_polyFun (M := M) p
-    have hfin : eLpNorm (polyFun M p) ⊤ (vol n M) ≠ ⊤ :=
-      (hcont.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).eLpNorm_ne_top
-    set B := (eLpNorm (polyFun M p) ⊤ (vol n M)).toReal with hBdef
-    have hB : ∀ x, |polyFun M p x| ≤ B := by
-      have hae : ∀ᵐ x ∂vol n M, |polyFun M p x| ≤ B := by
-        rw [eLpNorm_exponent_top hcont.aestronglyMeasurable] at hfin hBdef
-        filter_upwards [eNorm_ae_le_eLpNormEssSup (polyFun M p) (vol n M)] with x hx
-        have := ENNReal.toReal_mono hfin hx
-        rwa [toReal_eNorm, Real.norm_eq_abs, ← hBdef] at this
-      have hcl : IsClosed {x : M | |polyFun M p x| ≤ B} :=
-        isClosed_le hcont.abs continuous_const
-      intro x
-      have : {x : M | |polyFun M p x| ≤ B} = univ := by
-        rw [← hcl.closure_eq]
-        exact (Measure.dense_of_ae hae).closure_eq
-      exact this.ge (mem_univ x)
-    have hgrad : ∀ y, ‖tangentialGradient M p y‖ ≤ 2 * C * p.totalDegree * B := by
-      intro y
-      have : 0 ≤ B := ENNReal.toReal_nonneg
-      have := norm_tangentialGradient_le_of_lip hM hs p y (δ := 1 / (2 * p.totalDegree))
-        (L := C * B * p.totalDegree) (by positivity) (by positivity) fun x hx ↦ by
-          have h := hsup _ hd _ (hmem p) B hB x y hx
-          linarith
-      linarith
-    rw [eLpNorm_exponent_top (continuous_tangentialGradient hM hs p).aestronglyMeasurable]
-    refine (eLpNormEssSup_le_of_ae_bound (Eventually.of_forall hgrad)).trans (le_of_eq ?_)
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity), hBdef,
-      ENNReal.ofReal_toReal hfin, ENNReal.ofReal_natCast]
-    rfl
-  · obtain ⟨C, hC, hmaj⟩ := exists_isMajorant hM hs ha
-    have hC0 : 0 < C := by linarith
-    set r := q.toReal with hr
-    have hr1 : 1 ≤ r := by
-      have := ENNReal.toReal_mono hqt hq
-      simpa using this
-    have hr0 : 0 < r := by linarith
-    have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
-    refine ⟨(2 * C).toNNReal, fun p ↦ ?_⟩
-    rcases Nat.eq_zero_or_pos p.totalDegree with hd | hd
-    · simp [hzero p hd]
-    set k := p.totalDegree
-    have hk0 : (0 : ℝ) < k := by exact_mod_cast hd
-    have hcont := continuous_polyFun (M := M) p
-    obtain ⟨S, hS⟩ := hmaj k hd r hr1 _ (hmem p)
-    have hpt : ∀ y, ‖tangentialGradient M p y‖ ^ r ≤ (2 * k) ^ r * S y := by
-      intro y
-      have hS0 := hS.nonneg y
-      have h := norm_tangentialGradient_le_of_lip hM hs p y (δ := 1 / (2 * k))
-        (L := k * S y ^ r⁻¹) (by positivity) (by positivity) fun x hx ↦ by
-          have hxk : dist x y ≤ 1 / k := hx.trans (by gcongr; linarith)
-          have h := hS.diff x y y hxk (by rw [dist_self]; positivity)
-          have h' := Real.rpow_le_rpow (by positivity) h (inv_nonneg.2 hr0.le)
-          rw [Real.rpow_rpow_inv (abs_nonneg _) hr0.ne', Real.mul_rpow (by positivity) hS0,
-            Real.rpow_rpow_inv (by positivity) hr0.ne'] at h'
-          linarith
-      have h' := Real.rpow_le_rpow (norm_nonneg _) (h.trans_eq (show
-        2 * (k * S y ^ r⁻¹) = 2 * k * S y ^ r⁻¹ by ring)) hr0.le
-      rwa [Real.mul_rpow (by positivity) (by positivity), Real.rpow_inv_rpow hS0 hr0.ne'] at h'
-    have hfr : Integrable (fun y ↦ |polyFun M p y| ^ r) (vol n M) :=
-      (hcont.abs.rpow_const fun _ ↦ Or.inr hr0.le).integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)
-    have hmain : ∫⁻ y, ‖tangentialGradient M p y‖ₑ ^ r ∂vol n M ≤
-        ENNReal.ofReal ((2 * C * k) ^ r) * ∫⁻ y, ‖polyFun M p y‖ₑ ^ r ∂vol n M := by
-      have e1 : ∫⁻ y, ‖polyFun M p y‖ₑ ^ r ∂vol n M =
-          ENNReal.ofReal (∫ y, |polyFun M p y| ^ r ∂vol n M) := by
-        rw [ofReal_integral_eq_lintegral_ofReal hfr (Eventually.of_forall fun y ↦ by positivity)]
-        refine lintegral_congr fun y ↦ ?_
-        rw [Real.eNorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hr0.le]
-      calc ∫⁻ y, ‖tangentialGradient M p y‖ₑ ^ r ∂vol n M
-          ≤ ∫⁻ y, ENNReal.ofReal ((2 * k) ^ r * S y) ∂vol n M := by
-            refine lintegral_mono fun y ↦ ?_
-            dsimp only
-            rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr0.le]
-            exact ENNReal.ofReal_le_ofReal (hpt y)
-        _ = ENNReal.ofReal ((2 * k) ^ r * ∫ y, S y ∂vol n M) := by
-            rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal
-              (hS.integrable.const_mul _)
-              (Eventually.of_forall fun y ↦ mul_nonneg (by positivity) (hS.nonneg y))]
-        _ ≤ ENNReal.ofReal ((2 * C * k) ^ r * ∫ y, |polyFun M p y| ^ r ∂vol n M) := by
-            refine ENNReal.ofReal_le_ofReal ?_
-            rw [show 2 * C * (k : ℝ) = 2 * k * C by ring,
-              Real.mul_rpow (x := 2 * (k : ℝ)) (by positivity) hC0.le, mul_assoc]
-            exact mul_le_mul_of_nonneg_left hS.integral_le (by positivity)
-        _ = _ := by rw [ENNReal.ofReal_mul (by positivity), e1]
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hqt
-        (continuous_tangentialGradient hM hs p).aestronglyMeasurable,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hqt hcont.aestronglyMeasurable, ← hr]
-    refine (ENNReal.rpow_le_rpow hmain (by positivity)).trans (le_of_eq ?_)
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-      ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hr0.le, one_div,
-      ENNReal.rpow_rpow_inv hr0.ne', ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_natCast]
-    rfl
+    exact bernsteinInequality_top hM hs ha
+  · exact bernsteinInequality_of_ne_top hM hs ha hq hqt
 
 end RealSampling

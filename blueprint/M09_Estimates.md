@@ -15,3 +15,4 @@ Bernstein–Markov: `Ck^n≤C_εe^{εk}`; `k=0` separately (`K_0` is bounded: `K
 * SIMPLIFICATION: the peak integral uses the finite dyadic bound `(1+s)^{-p} ≤ 1_{s≤1}+Σ_{j≤J}2^{-pj}1_{s≤2^{j+1}}` for `s ≤ 2^J`, with `p = 4(n+1)`.
 * SIMPLIFICATION: the three cases of Theorem 9 use one lemma: a Lipschitz bound `L` at `y` gives `‖∇ₜp(y)‖ ≤ 2L`. For `k = 0` in Bernstein–Markov, `K_0 ≤ K_1` (comparison of kernels).
 * New public lemma `isOpenPosMeasure_vol` (in `Estimates/Bernstein`).
+* Theorem 9 is split into the private lemmas `bernsteinInequality_top` and `bernsteinInequality_of_ne_top`; the peak functions into `exists_polyFun_eq_eval_sq_dist` and `integral_sq_le_of_decay`.

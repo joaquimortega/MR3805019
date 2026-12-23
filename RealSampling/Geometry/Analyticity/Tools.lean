@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
-public import TauCeti.Analysis.Analytic.Complexification.Basic
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 public import RealSampling.Geometry.Analyticity.Implicit
 public import RealSampling.Geometry.Analyticity.OneVariable
@@ -115,6 +114,12 @@ theorem analyticAt_slice {F A B D : MvPolynomial (Fin m ⊕ Fin 2) ℝ}
 
 /-! ## Contour integrals and derivatives -/
 
+/-- The real punctured neighbourhoods of `0` map to the complex ones. -/
+theorem tendsto_ofReal_nhdsNE_zero : Tendsto (fun t : ℝ ↦ (t : ℂ)) (𝓝[≠] 0) (𝓝[≠] 0) :=
+  tendsto_nhdsWithin_iff.2
+    ⟨(continuous_ofReal.tendsto' 0 0 ofReal_zero).mono_left nhdsWithin_le_nhds,
+      eventually_nhdsWithin_of_forall fun _ ht ↦ ofReal_ne_zero.2 ht⟩
+
 /-- Differentiation under a contour integral. -/
 theorem hasDerivAt_circleIntegral_of_analyticAt {f : ℂ × ℂ → ℂ} {f' : ℂ → ℂ} {s : ℂ} {r : ℝ}
     (hr : 0 ≤ r) (hf : ∀ η ∈ sphere (0 : ℂ) r, AnalyticAt ℂ f (s, η))
@@ -164,10 +169,8 @@ theorem circleIntegral_mul_pow_eq_zero_of_bounded {μ : ℂ → ℂ} {r : ℝ} (
   have hord : 0 ≤ meromorphicOrderAt μ 0 := by
     by_contra h
     have h1 := tendsto_cobounded_of_meromorphicOrderAt_neg (not_le.1 h)
-    have h2 : Tendsto (fun t : ℝ ↦ (t : ℂ)) (𝓝[>] 0) (𝓝[≠] 0) := by
-      refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-      · exact (continuous_ofReal.tendsto' 0 0 ofReal_zero).mono_left nhdsWithin_le_nhds
-      · exact eventually_nhdsWithin_of_forall fun t ht ↦ ofReal_ne_zero.2 (ne_of_gt ht)
+    have h2 : Tendsto (fun t : ℝ ↦ (t : ℂ)) (𝓝[>] 0) (𝓝[≠] 0) :=
+      tendsto_ofReal_nhdsNE_zero.mono_left (nhdsWithin_mono _ fun _ ht ↦ ne_of_gt ht)
     have h3 := (tendsto_norm_cobounded_atTop.comp (h1.comp h2)).eventually_gt_atTop C
     obtain ⟨t, ht, htC⟩ := (h3.and (Ioo_mem_nhdsGT hr)).exists
     exact (hbd t htC).not_gt ht

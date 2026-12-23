@@ -23,7 +23,7 @@ NOTEBOOK: "M is algebraic" must mean "contained in an algebraic set of the same 
 * Public helpers in `Estimates/Carleson`: `exists_finset_separated_cover` (finite maximal separated sets),
   `exists_card_le_of_separated` (packing bound), `UniformlySeparated.exists_card_ball_le`,
   `sum_setIntegral_ball_le` (integrals over balls with bounded overlap), `lintegral_countingMeasure`,
-  `countingMeasure_apply`. `exists_colouring` is copied from MR2956935.
+  `countingMeasure_apply_eq_ncard_div`. `exists_colouring` is copied from MR2956935.
 * SIMPLIFICATION: all counting arguments (Cor. 13, Prop. 14, 16, the nets) use the single packing bound
   `#S ≤ C ((R + δ) / δ)ⁿ` for `δ`-separated points within distance `R` of a point.
 * Prop. 14: the two sampling inequalities are first rewritten with `dV` and `k⁻ⁿ` (`exists_sampling_vol`,

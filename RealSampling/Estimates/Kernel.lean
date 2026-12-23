@@ -24,6 +24,7 @@ namespace RealSampling
 
 variable {m n : ℕ} {M : Set (Rn m)} {μ : Measure M} {K : ℕ → M → M → ℝ}
 
+/-- With the weight `φ = 0` the measure `e^{-kφ} μ` is `μ`. -/
 theorem weightedMeasure_zero (μ : Measure M) (k : ℕ) :
     weightedMeasure μ (fun _ ↦ 0) k = μ := by
   have : (fun _ : M ↦ ENNReal.ofReal (Real.exp (-(k * 0)))) = 1 := by
@@ -48,6 +49,8 @@ private lemma IsVolumeForm.isFiniteMeasure' (hM : IsCompact M) (hs : IsSmoothSub
   obtain ⟨w, hw, -, rfl⟩ := hμ
   exact isFiniteMeasure_withDensity_ofReal (integrable_of_continuous _ hw).hasFiniteIntegral
 
+/-- The integrals of nonnegative continuous functions with respect to a volume form and to the
+volume of `M` are comparable. -/
 theorem IsVolumeForm.exists_integral_le (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (hμ : IsVolumeForm n M μ) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ f : M → ℝ, Continuous f → (∀ x, 0 ≤ f x) →
@@ -78,6 +81,8 @@ theorem IsVolumeForm.exists_integral_le (hM : IsCompact M) (hs : IsSmoothSubmani
   have := mul_le_mul_of_nonneg_right (hwC' x) (hf0 x)
   rwa [one_mul, mul_assoc] at this
 
+/-- A volume form on a compact submanifold, with the weight `0`, satisfies the standing assumptions
+on the measure and the weight; in particular it does not charge only the zeros of a polynomial. -/
 theorem IsVolumeForm.isWeightedMeasure (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (hμ : IsVolumeForm n M μ) : IsWeightedMeasure M μ fun _ ↦ 0 := by
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
@@ -87,6 +92,7 @@ theorem IsVolumeForm.isWeightedMeasure (hM : IsCompact M) (hs : IsSmoothSubmanif
     (Submodule.mem_map_of_mem ((MvPolynomial.mem_restrictTotalDegree _ _ _).2 le_rfl))
     (hμ.absolutelyContinuous.2.ae_le hp)
 
+/-- A volume form on a compact submanifold has full support. -/
 theorem IsVolumeForm.support_eq (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (hμ : IsVolumeForm n M μ) : μ.support = univ := by
   have := isOpenPosMeasure_vol hM hs
@@ -164,6 +170,8 @@ private lemma IsVolumeForm.kernel_zero_le (hM : IsCompact M) (hs : IsSmoothSubma
     (isKernel_of_isPolyKernel hK 1) h01 (C := 1) zero_le_one (fun f _ ↦ (one_mul _).ge) x
   rwa [one_mul] at h
 
+/-- **Theorem 2**: a volume form has the Bernstein-Markov property: `K_k(x, x)` grows
+subexponentially in `k`. -/
 theorem IsVolumeForm.bernsteinMarkov (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) (hμ : IsVolumeForm n M μ)
     (hK : IsPolyKernel M μ (fun _ ↦ 0) K) : BernsteinMarkov μ (fun _ ↦ 0) K := by
@@ -187,6 +195,8 @@ theorem IsVolumeForm.bernsteinMarkov (hM : IsCompact M) (hs : IsSmoothSubmanifol
     linarith
   exact h'.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.exp_nonneg _))
 
+/-- **Theorem 2**: a volume form has moderate growth: `K_{k+1}(x, x)` is bounded by a constant
+times `K_k(x, x)`. -/
 theorem IsVolumeForm.moderateGrowth (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) (hμ : IsVolumeForm n M μ)
     (hK : IsPolyKernel M μ (fun _ ↦ 0) K) : ModerateGrowth μ K := by

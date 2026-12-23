@@ -53,6 +53,14 @@ theorem isBigO_evalEval_sub (P : ℝ[X][X]) {u v : ℝ → ℝ} {a y : ℝ} (hu 
   refine (h.comp_tendsto ht).trans (isBigO_of_le _ fun x ↦ ?_)
   simp [Prod.norm_def]
 
+private lemma eventually_sub_ne_zero (a : ℝ) : ∀ᶠ x in 𝓝[≠] a, x - a ≠ 0 :=
+  eventually_nhdsWithin_of_forall fun _ hx ↦ sub_ne_zero.2 hx
+
+private lemma tendsto_sub_pow (a : ℝ) {n : ℕ} (hn : n ≠ 0) :
+    Tendsto (fun x ↦ (x - a) ^ n) (𝓝 a) (𝓝 0) := by
+  have : Tendsto (fun x ↦ (x - a) ^ n) (𝓝 a) (𝓝 ((a - a) ^ n)) := (tendsto_id.sub_const a).pow _
+  rwa [sub_self, zero_pow hn] at this
+
 /-- A polynomial that vanishes to order `m` at `a`, as a function, is divisible by
 `(X - a) ^ m`. -/
 theorem X_sub_C_pow_dvd_of_isBigO {p : ℝ[X]} {a : ℝ} {m : ℕ}
@@ -64,8 +72,7 @@ theorem X_sub_C_pow_dvd_of_isBigO {p : ℝ[X]} {a : ℝ} {m : ℕ}
   rcases le_or_gt m k with hmk | hkm
   · exact (pow_dvd_pow _ hmk).trans ⟨q, hpq⟩
   refine absurd (dvd_iff_isRoot.2 ?_) hq
-  have hne : ∀ᶠ x in 𝓝[≠] a, x - a ≠ 0 :=
-    eventually_nhdsWithin_of_forall fun x hx ↦ sub_ne_zero.2 hx
+  have hne := eventually_sub_ne_zero a
   have hq0 : (fun x ↦ q.eval x) =O[𝓝[≠] a] fun x ↦ (x - a) ^ (m - k) := by
     have h' := h.mul (isBigO_refl (fun x ↦ ((x - a) ^ k)⁻¹) (𝓝[≠] a))
     refine h'.congr' (hne.mono fun x hx ↦ ?_) (hne.mono fun x hx ↦ ?_)
@@ -73,11 +80,8 @@ theorem X_sub_C_pow_dvd_of_isBigO {p : ℝ[X]} {a : ℝ} {m : ℕ}
       simp only [hpq, eval_mul, eval_pow, eval_sub, eval_X, eval_C]
       field_simp
     · exact (pow_sub₀ _ hx hkm.le).symm
-  have h0 : Tendsto (fun x ↦ (x - a) ^ (m - k)) (𝓝[≠] a) (𝓝 0) := by
-    have : Tendsto (fun x ↦ (x - a) ^ (m - k)) (𝓝 a) (𝓝 ((a - a) ^ (m - k))) :=
-      (tendsto_id.sub_const a).pow _
-    rw [sub_self, zero_pow (Nat.sub_ne_zero_of_lt hkm)] at this
-    exact this.mono_left nhdsWithin_le_nhds
+  have h0 : Tendsto (fun x ↦ (x - a) ^ (m - k)) (𝓝[≠] a) (𝓝 0) :=
+    (tendsto_sub_pow a (Nat.sub_ne_zero_of_lt hkm)).mono_left nhdsWithin_le_nhds
   exact tendsto_nhds_unique (q.continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
     (hq0.trans_tendsto h0)
 
@@ -97,8 +101,7 @@ theorem exists_order_of_mul_eq_eval {g b : ℝ → ℝ} {U : Set ℝ} (hU : IsOp
       ((hg.mono hεU).of_le (WithTop.coe_le_coe.2 le_top))
     rw [nhdsWithin_eq_nhds.2 (Metric.ball_mem_nhds a hε)] at this
     exact this.mono nhdsWithin_le_nhds
-  have hne : ∀ᶠ x in 𝓝[≠] a, x - a ≠ 0 :=
-    eventually_nhdsWithin_of_forall fun x hx ↦ sub_ne_zero.2 hx
+  have hne := eventually_sub_ne_zero a
   by_cases hex : ∃ r, iteratedDerivWithin r g s a ≠ 0
   · classical
     set r := Nat.find hex
@@ -136,48 +139,42 @@ theorem exists_order_of_mul_eq_eval {g b : ℝ → ℝ} {U : Set ℝ} (hU : IsOp
     have := (le_rootMultiplicity_iff hD).2 (X_sub_C_pow_dvd_of_isBigO hDm)
     omega
 
-/-- **The one-variable case**: a smooth function with `Q(x, h x) = 0`, where `Q` satisfies a
-Bezout identity `A Q + B ∂_y Q = D(x)` with `D ≠ 0`, is analytic. -/
-theorem analyticAt_of_bezout {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a : ℝ} (ha : a ∈ U)
-    (hh : ContDiffOn ℝ ∞ h U) {Q A B : ℝ[X][X]} {D : ℝ[X]} (hD : D ≠ 0)
-    (hbez : A * Q + B * derivative Q = C D) (hrel : ∀ x ∈ U, Q.evalEval x (h x) = 0) :
-    AnalyticAt ℝ h a := by
-  have hUa : U ∈ 𝓝 a := hU.mem_nhds ha
-  have hhc : ContinuousAt h a := hh.continuousOn.continuousAt hUa
-  have hne : ∀ᶠ x in 𝓝[≠] a, x - a ≠ 0 :=
-    eventually_nhdsWithin_of_forall fun x hx ↦ sub_ne_zero.2 hx
-  set g : ℝ → ℝ := fun x ↦ (derivative Q).evalEval x (h x)
-  have hg : ContDiffOn ℝ ∞ g U := ContDiffOn.evalEval_polynomial _ contDiffOn_id hh
-  obtain ⟨r, c, hc, hlim⟩ := exists_order_of_mul_eq_eval (b := fun x ↦ B.evalEval x (h x)) hU ha
-    hg ((ContDiffOn.evalEval_polynomial B contDiffOn_id hh).continuousOn.continuousAt hUa) hD
-    fun x hx ↦ by
-      have := congrArg (evalEval x (h x)) hbez
-      rwa [evalEval_add, evalEval_mul, evalEval_mul, hrel x hx, mul_zero, zero_add,
-        evalEval_C] at this
-  -- the Taylor polynomial of `h` of degree `2r + 1`
+/-- The Taylor polynomial of a smooth function, with its remainder. -/
+private lemma exists_taylor_polynomial {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a : ℝ}
+    (ha : a ∈ U) (hh : ContDiffOn ℝ ∞ h U) (N : ℕ) :
+    ∃ T : ℝ[X], T.eval a = h a ∧ (fun x ↦ h x - T.eval x) =O[𝓝 a] fun x ↦ (x - a) ^ (N + 1) := by
   obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU a ha
   set s := Metric.ball a ε
   have has : a ∈ s := Metric.mem_ball_self hε
-  set T : ℝ[X] := ∑ k ∈ Finset.range (2 * r + 1 + 1),
+  set T : ℝ[X] := ∑ k ∈ Finset.range (N + 1),
     C ((k.factorial : ℝ)⁻¹ * iteratedDerivWithin k h s a) * (X - C a) ^ k with hTdef
-  have hT : ∀ x, T.eval x = taylorWithinEval h (2 * r + 1) s a x := by
+  have hT : ∀ x, T.eval x = taylorWithinEval h N s a x := by
     intro x
     rw [taylor_within_apply, hTdef, eval_finsetSum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [eval_mul, eval_C, eval_pow, eval_sub, eval_X, smul_eq_mul]
     ring
-  have hTa : T.eval a = h a := by rw [hT, taylorWithinEval_self]
-  have hhT : (fun x ↦ h x - T.eval x) =O[𝓝 a] fun x ↦ (x - a) ^ (2 * r + 2) := by
-    have h1 := taylor_isLittleO (n := 2 * r + 2) (convex_ball a ε) has
-      ((hh.mono hεU).of_le (WithTop.coe_le_coe.2 le_top))
-    rw [nhdsWithin_eq_nhds.2 (Metric.ball_mem_nhds a hε)] at h1
-    have h2 := h1.isBigO.add ((isBigO_refl (fun x : ℝ ↦ (x - a) ^ (2 * r + 2)) (𝓝 a)
-      ).const_mul_left ((((2 * r + 1 + 1 : ℝ) * (2 * r + 1).factorial)⁻¹) *
-        iteratedDerivWithin (2 * r + 2) h s a))
-    refine h2.congr_left fun x ↦ ?_
-    rw [hT, show 2 * r + 2 = 2 * r + 1 + 1 by ring, taylorWithinEval_succ, smul_eq_mul]
-    push_cast
-    ring
+  refine ⟨T, by rw [hT, taylorWithinEval_self], ?_⟩
+  have h1 := taylor_isLittleO (n := N + 1) (convex_ball a ε) has
+    ((hh.mono hεU).of_le (WithTop.coe_le_coe.2 le_top))
+  rw [nhdsWithin_eq_nhds.2 (Metric.ball_mem_nhds a hε)] at h1
+  have h2 := h1.isBigO.add ((isBigO_refl (fun x : ℝ ↦ (x - a) ^ (N + 1)) (𝓝 a)
+    ).const_mul_left (((N + 1 : ℝ) * N.factorial)⁻¹ * iteratedDerivWithin (N + 1) h s a))
+  refine h2.congr_left fun x ↦ ?_
+  rw [hT, taylorWithinEval_succ, smul_eq_mul]
+  ring
+
+/-- If the Taylor polynomial `T` of `h` has degree `2r + 1` and `∂_y Q (x, h x)` has order `r`,
+then `Q (x, T x)` vanishes to order `2r + 2` and `∂_y Q (x, T x)` to order exactly `r`. -/
+private lemma exists_factorisation {h : ℝ → ℝ} {U : Set ℝ} {a : ℝ} (hUa : U ∈ 𝓝 a)
+    (hhc : ContinuousAt h a) {Q : ℝ[X][X]} (hrel : ∀ x ∈ U, Q.evalEval x (h x) = 0)
+    {r : ℕ} {c : ℝ} (hlim : Tendsto (fun x ↦ (derivative Q).evalEval x (h x) / (x - a) ^ r)
+      (𝓝[≠] a) (𝓝 c))
+    {T : ℝ[X]} (hTa : T.eval a = h a)
+    (hhT : (fun x ↦ h x - T.eval x) =O[𝓝 a] fun x ↦ (x - a) ^ (2 * r + 2)) :
+    ∃ a₁ b : ℝ[X], Q.eval T = (X - C a) ^ (2 * r + 2) * a₁ ∧
+      (derivative Q).eval T = (X - C a) ^ r * b ∧ b.eval a = c := by
+  have hne := eventually_sub_ne_zero a
   have hTc : Tendsto (fun x ↦ T.eval x) (𝓝 a) (𝓝 (h a)) := hTa ▸ T.continuous.tendsto a
   have hbig : ∀ P : ℝ[X][X], (fun x ↦ P.evalEval x (T.eval x) - P.evalEval x (h x))
       =O[𝓝 a] fun x ↦ (x - a) ^ (2 * r + 2) := fun P ↦
@@ -186,21 +183,17 @@ theorem analyticAt_of_bezout {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a 
   have hcomp : ∀ (P : ℝ[X][X]) (x : ℝ), (P.eval T).eval x = P.evalEval x (T.eval x) := by
     intro P x
     rw [← coe_evalRingHom, ← eval₂_hom, ← eval_map, coe_evalRingHom, map_evalRingHom_eval]
-  -- `Q(x, T x)` vanishes to order `2r + 2`
   obtain ⟨a₁, ha₁⟩ : (X - C a) ^ (2 * r + 2) ∣ Q.eval T := by
     refine X_sub_C_pow_dvd_of_isBigO (IsBigO.mono ?_ nhdsWithin_le_nhds)
     refine (hbig Q).congr' ?_ EventuallyEq.rfl
     filter_upwards [hUa] with x hx
     rw [hcomp, hrel x hx, sub_zero]
-  -- `∂_y Q(x, T x)` vanishes to order exactly `r`
   have hlim' : Tendsto (fun x ↦ ((derivative Q).eval T).eval x / (x - a) ^ r)
       (𝓝[≠] a) (𝓝 c) := by
-    have h0 : Tendsto (fun x ↦ (x - a) ^ (r + 2)) (𝓝[≠] a) (𝓝 0) := by
-      have : Tendsto (fun x ↦ (x - a) ^ (r + 2)) (𝓝 a) (𝓝 ((a - a) ^ (r + 2))) :=
-        (tendsto_id.sub_const a).pow _
-      rw [sub_self, zero_pow (by omega)] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    have h1 : (fun x ↦ ((derivative Q).evalEval x (T.eval x) - g x) / (x - a) ^ r)
+    have h0 : Tendsto (fun x ↦ (x - a) ^ (r + 2)) (𝓝[≠] a) (𝓝 0) :=
+      (tendsto_sub_pow a (Nat.succ_ne_zero _)).mono_left nhdsWithin_le_nhds
+    have h1 : (fun x ↦ ((derivative Q).evalEval x (T.eval x)
+          - (derivative Q).evalEval x (h x)) / (x - a) ^ r)
         =O[𝓝[≠] a] fun x ↦ (x - a) ^ (r + 2) := by
       refine (((hbig (derivative Q)).mono nhdsWithin_le_nhds).mul
         (isBigO_refl (fun x ↦ ((x - a) ^ r)⁻¹) (𝓝[≠] a))).congr'
@@ -218,31 +211,45 @@ theorem analyticAt_of_bezout {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a 
     refine ((hlim'.isBigO_one ℝ).mul (isBigO_refl (fun x ↦ (x - a) ^ r) (𝓝[≠] a))).congr'
       (hne.mono fun x hx ↦ ?_) (Eventually.of_forall fun x ↦ one_mul _)
     exact div_mul_cancel₀ _ (pow_ne_zero r hx)
-  have hba : b.eval a = c := by
-    refine tendsto_nhds_unique (b.continuous.continuousAt.tendsto.mono_left
-      (nhdsWithin_le_nhds (s := {a}ᶜ))) (hlim'.congr' (hne.mono fun x hx ↦ ?_))
-    have := pow_ne_zero r hx
-    simp only [hb, eval_mul, eval_pow, eval_sub, eval_X, eval_C]
-    field_simp
-  -- expansion of `Q(x, T + (x - a) ^ (r + 1) v)`
-  obtain ⟨k, hk⟩ := (Q.map C).binom_expansion (C T) (C ((X - C a) ^ (r + 1)) * X)
-  have hexp : ∀ x v : ℝ, Q.evalEval x (T.eval x + (x - a) ^ (r + 1) * v) =
+  refine ⟨a₁, b, ha₁, hb, tendsto_nhds_unique (b.continuous.continuousAt.tendsto.mono_left
+    (nhdsWithin_le_nhds (s := {a}ᶜ))) (hlim'.congr' (hne.mono fun x hx ↦ ?_))⟩
+  have := pow_ne_zero r hx
+  simp only [hb, eval_mul, eval_pow, eval_sub, eval_X, eval_C]
+  field_simp
+
+/-- The expansion of `Q (x, T x + (x - a) ^ (r + 1) v)`, given the factorisations of `Q (x, T x)`
+and `∂_y Q (x, T x)`. -/
+private lemma exists_evalEval_expansion {Q : ℝ[X][X]} {T a₁ b : ℝ[X]} {a : ℝ} {r : ℕ}
+    (ha₁ : Q.eval T = (X - C a) ^ (2 * r + 2) * a₁)
+    (hb : (derivative Q).eval T = (X - C a) ^ r * b) :
+    ∃ k : ℝ[X][X], ∀ x v : ℝ, Q.evalEval x (T.eval x + (x - a) ^ (r + 1) * v) =
       (x - a) ^ (2 * r + 1) * ((x - a) * a₁.eval x + b.eval x * v
         + (x - a) * v ^ 2 * k.evalEval x v) := by
-    intro x v
-    have hmap : ∀ P : ℝ[X][X], (P.map C).eval (C T) = C (P.eval T) := fun P ↦ by
-      rw [eval_map, eval₂_hom]
-    have hL : ((Q.map C).eval (C T + C ((X - C a) ^ (r + 1)) * X)).evalEval x v =
-        Q.evalEval x (T.eval x + (x - a) ^ (r + 1) * v) := by
-      rw [eval_map, ← coe_evalEvalRingHom, hom_eval₂]
-      have : (evalEvalRingHom x v).comp C = evalRingHom x :=
-        RingHom.ext fun p ↦ by simp
-      rw [this, ← eval_map, map_evalRingHom_eval]
-      simp
-    rw [← hL, hk, derivative_map, hmap, hmap, ha₁, hb]
-    simp only [evalEval_add, evalEval_mul, evalEval_pow, evalEval_C, evalEval_X, eval_mul,
-      eval_pow, eval_sub, eval_X, eval_C]
-    ring
+  obtain ⟨k, hk⟩ := (Q.map C).binom_expansion (C T) (C ((X - C a) ^ (r + 1)) * X)
+  refine ⟨k, fun x v ↦ ?_⟩
+  have hmap : ∀ P : ℝ[X][X], (P.map C).eval (C T) = C (P.eval T) := fun P ↦ by
+    rw [eval_map, eval₂_hom]
+  have hL : ((Q.map C).eval (C T + C ((X - C a) ^ (r + 1)) * X)).evalEval x v =
+      Q.evalEval x (T.eval x + (x - a) ^ (r + 1) * v) := by
+    rw [eval_map, ← coe_evalEvalRingHom, hom_eval₂]
+    have : (evalEvalRingHom x v).comp C = evalRingHom x := RingHom.ext fun p ↦ by simp
+    rw [this, ← eval_map, map_evalRingHom_eval]
+    simp
+  rw [← hL, hk, derivative_map, hmap, hmap, ha₁, hb]
+  simp only [evalEval_add, evalEval_mul, evalEval_pow, evalEval_C, evalEval_X, eval_mul,
+    eval_pow, eval_sub, eval_X, eval_C]
+  ring
+
+/-- The last step: `v = (h - T) / (x - a) ^ (r + 1)` solves an analytic equation with nonzero
+derivative in `v`, so it is analytic. -/
+private lemma analyticAt_of_expansion {h : ℝ → ℝ} {U : Set ℝ} {a : ℝ} (hUa : U ∈ 𝓝 a)
+    {Q k : ℝ[X][X]} {T a₁ b : ℝ[X]} {r : ℕ} (hrel : ∀ x ∈ U, Q.evalEval x (h x) = 0)
+    (hTa : T.eval a = h a)
+    (hhT : (fun x ↦ h x - T.eval x) =O[𝓝 a] fun x ↦ (x - a) ^ (2 * r + 2))
+    (hb : b.eval a ≠ 0)
+    (hexp : ∀ x v : ℝ, Q.evalEval x (T.eval x + (x - a) ^ (r + 1) * v) =
+      (x - a) ^ (2 * r + 1) * ((x - a) * a₁.eval x + b.eval x * v
+        + (x - a) * v ^ 2 * k.evalEval x v)) : AnalyticAt ℝ h a := by
   set Φ : ℝ × ℝ → ℝ := fun p ↦ (p.1 - a) * a₁.eval p.1 + b.eval p.1 * p.2
     + (p.1 - a) * p.2 ^ 2 * k.evalEval p.1 p.2 with hΦdef
   have hΦ : AnalyticAt ℝ Φ (a, 0) := by
@@ -253,12 +260,12 @@ theorem analyticAt_of_bezout {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a 
       ((h1.fun_mul (analyticAt_snd.fun_pow 2)).fun_mul (analyticAt_evalEval k _))
   have hΦ0 : Φ (a, 0) = 0 := by simp [Φ]
   have hΦv : deriv (fun v ↦ Φ (a, v)) 0 ≠ 0 := by
-    have : (fun v ↦ Φ (a, v)) = fun v ↦ c * v := by
+    have : (fun v ↦ Φ (a, v)) = fun v ↦ b.eval a * v := by
       funext v
-      simp [Φ, hba]
+      simp [Φ]
     rw [this, deriv_const_mul_field, deriv_id'', mul_one]
-    exact hc
-  obtain ⟨G, hG, hG0, -, hiff⟩ := hΦ.exists_analyticAt_eventually_eq_zero_iff hΦ0 hΦv
+    exact hb
+  obtain ⟨G, hG, -, -, hiff⟩ := hΦ.exists_analyticAt_eventually_eq_zero_iff hΦ0 hΦv
   set v : ℝ → ℝ := fun x ↦ (h x - T.eval x) / (x - a) ^ (r + 1) with hvdef
   have hhv : ∀ x, x ≠ a → h x = T.eval x + (x - a) ^ (r + 1) * v x := by
     intro x hx
@@ -267,11 +274,7 @@ theorem analyticAt_of_bezout {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a 
     field_simp
     ring
   have hv0 : Tendsto v (𝓝 a) (𝓝 0) := by
-    have h0 : Tendsto (fun x ↦ (x - a) ^ (r + 1)) (𝓝 a) (𝓝 0) := by
-      have : Tendsto (fun x ↦ (x - a) ^ (r + 1)) (𝓝 a) (𝓝 ((a - a) ^ (r + 1))) :=
-        (tendsto_id.sub_const a).pow _
-      rwa [sub_self, zero_pow (by omega)] at this
-    refine IsBigO.trans_tendsto ?_ h0
+    refine IsBigO.trans_tendsto ?_ (tendsto_sub_pow a (Nat.succ_ne_zero r))
     refine (hhT.mul (isBigO_refl (fun x ↦ ((x - a) ^ (r + 1))⁻¹) (𝓝 a))).congr'
       (Eventually.of_forall fun x ↦ (div_eq_mul_inv _ _).symm) (Eventually.of_forall fun x ↦ ?_)
     rcases eq_or_ne x a with rfl | hx
@@ -297,5 +300,26 @@ theorem analyticAt_of_bezout {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a 
   rcases eq_or_ne x a with rfl | hxa
   · simp [hTa]
   rw [hx, ← hhv x hxa]
+
+/-- **The one-variable case**: a smooth function with `Q(x, h x) = 0`, where `Q` satisfies a
+Bezout identity `A Q + B ∂_y Q = D(x)` with `D ≠ 0`, is analytic. -/
+theorem analyticAt_of_bezout {h : ℝ → ℝ} {U : Set ℝ} (hU : IsOpen U) {a : ℝ} (ha : a ∈ U)
+    (hh : ContDiffOn ℝ ∞ h U) {Q A B : ℝ[X][X]} {D : ℝ[X]} (hD : D ≠ 0)
+    (hbez : A * Q + B * derivative Q = C D) (hrel : ∀ x ∈ U, Q.evalEval x (h x) = 0) :
+    AnalyticAt ℝ h a := by
+  have hUa : U ∈ 𝓝 a := hU.mem_nhds ha
+  obtain ⟨r, c, hc, hlim⟩ := exists_order_of_mul_eq_eval (b := fun x ↦ B.evalEval x (h x))
+    (g := fun x ↦ (derivative Q).evalEval x (h x)) hU ha
+    (ContDiffOn.evalEval_polynomial _ contDiffOn_id hh)
+    ((ContDiffOn.evalEval_polynomial B contDiffOn_id hh).continuousOn.continuousAt hUa) hD
+    fun x hx ↦ by
+      have := congrArg (evalEval x (h x)) hbez
+      rwa [evalEval_add, evalEval_mul, evalEval_mul, hrel x hx, mul_zero, zero_add,
+        evalEval_C] at this
+  obtain ⟨T, hTa, hhT⟩ := exists_taylor_polynomial hU ha hh (2 * r + 1)
+  obtain ⟨a₁, b, ha₁, hb, hba⟩ := exists_factorisation hUa (hh.continuousOn.continuousAt hUa)
+    hrel hlim hTa hhT
+  obtain ⟨k, hexp⟩ := exists_evalEval_expansion ha₁ hb
+  exact analyticAt_of_expansion hUa hrel hTa hhT (hba ▸ hc) hexp
 
 end RealSampling

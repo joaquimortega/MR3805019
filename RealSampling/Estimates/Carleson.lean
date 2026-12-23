@@ -10,7 +10,9 @@ public import RealSampling.Estimates.Kernel
 /-!
 # Carleson measures and the Plancherel–Pólya inequality
 
-Proposition 12 and Corollary 13 of the paper. See `blueprint/M11_Discrete.md`.
+Proposition 12 and Corollary 13 of the paper (Berman and Ortega-Cerdà, MR3805019). Sufficiency
+follows from the majorants of the polynomials and Tonelli, necessity from the peak polynomials;
+the counting arguments use one packing bound for separated sets. See `blueprint/M11_Discrete.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -144,12 +146,15 @@ theorem lintegral_countingMeasure {X : Type*} [MeasurableSpace X] [MeasurableSin
   simp only [lintegral_dirac]
 
 /-- The measure of a set for `N⁻¹ ∑_{a ∈ S} δ_a`. -/
-theorem countingMeasure_apply_filter {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
-    (N : ℕ) (S : Finset X) (s : Set X) [DecidablePred (· ∈ s)] :
-    countingMeasure N S s = (N : ℝ≥0∞)⁻¹ * (S.filter (· ∈ s)).card := by
-  rw [countingMeasure, smul_apply, sum_apply, smul_eq_mul]
-  simp only [Measure.dirac_apply, indicator_apply, Pi.one_apply]
-  rw [Finset.sum_boole]
+theorem countingMeasure_apply_eq_ncard_div {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] (N : ℕ) (S : Finset X) (s : Set X) :
+    countingMeasure N S s = (((S : Set X) ∩ s).ncard : ℝ≥0∞) / N := by
+  classical
+  have h : (S : Set X) ∩ s = (S.filter (· ∈ s) : Set X) := by
+    ext x
+    simp
+  rw [h, Set.ncard_coe_finset, countingMeasure, ENNReal.div_eq_inv_mul]
+  simp [Measure.dirac_apply, indicator_apply, Finset.sum_boole]
 
 -- Copied from `BeurlingLandau/PlancherelPolya.lean` of the project MR2956935 (Apache-2.0).
 /-- A symmetric relation on `Fin n` in which every vertex has at most `N` neighbours (itself
@@ -201,6 +206,33 @@ private theorem exists_colouring {N : ℕ} : ∀ (n : ℕ) (r : Fin n → Fin n 
 
 /-! ### Carleson measures -/
 
+/-- Tonelli: integrating the integrals of `T` over the balls `B(x, r)` against a measure `ν` with
+`ν (B(y, r)) ≤ b`. -/
+private lemma lintegral_lintegral_ball_le [CompactSpace M] [IsFiniteMeasure (vol n M)]
+    (ν : Measure M) [IsFiniteMeasure ν] {r : ℝ} {b : ℝ≥0∞} (hν : ∀ x, ν (ball x r) ≤ b)
+    {T : M → ℝ≥0∞} (hTm : Measurable T) :
+    ∫⁻ x, ∫⁻ y, (ball x r).indicator T y ∂vol n M ∂ν ≤ b * ∫⁻ y, T y ∂vol n M := by
+  have hmeas : Measurable (Function.uncurry fun x y : M ↦ (ball x r).indicator T y) := by
+    have h1 : (Function.uncurry fun x y : M ↦ (ball x r).indicator T y)
+        = {p : M × M | dist p.2 p.1 < r}.indicator fun p ↦ T p.2 := by
+      ext ⟨x, y⟩
+      simp only [Function.uncurry_apply_pair, indicator_apply, mem_ofPred_eq]
+      rfl
+    rw [h1]
+    exact (hTm.comp measurable_snd).indicator
+      (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
+  rw [lintegral_lintegral_swap hmeas.aemeasurable, ← lintegral_const_mul _ hTm]
+  refine lintegral_mono fun y ↦ ?_
+  have h1 : (fun x ↦ (ball x r).indicator T y)
+      = (ball y r).indicator fun _ ↦ T y := by
+    ext x
+    by_cases h : dist x y < r
+    · rw [indicator_of_mem (mem_ball'.2 h), indicator_of_mem (mem_ball.2 h)]
+    · rw [indicator_of_notMem fun h' ↦ h (mem_ball'.1 h'),
+        indicator_of_notMem fun h' ↦ h (mem_ball.1 h')]
+  rw [h1, lintegral_indicator_const measurableSet_ball, mul_comm]
+  exact mul_le_mul' (hν y) le_rfl
+
 /-- The sufficiency in Proposition 12, for all the exponents `1 ≤ q < ∞`. -/
 theorem exists_lintegral_rpow_le (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) :
@@ -250,28 +282,9 @@ theorem exists_lintegral_rpow_le (hM : IsCompact M) (hs : IsSmoothSubmanifold n 
       _ ≤ κ * ∫⁻ y in ball x (1 / k), T y ∂vol n M := by
           gcongr
           exact (mul_le_mul' le_rfl h2).trans h1
-  have hmeas : Measurable (Function.uncurry fun x y : M ↦ (ball x (1 / k)).indicator T y) := by
-    have h1 : (Function.uncurry fun x y : M ↦ (ball x (1 / k)).indicator T y)
-        = {p : M × M | dist p.2 p.1 < 1 / k}.indicator fun p ↦ T p.2 := by
-      ext ⟨x, y⟩
-      simp only [Function.uncurry_apply_pair, indicator_apply, mem_ofPred_eq]
-      rfl
-    rw [h1]
-    exact (hTm.comp measurable_snd).indicator
-      (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
   have hswap : ∫⁻ x, ∫⁻ y, (ball x (1 / k)).indicator T y ∂vol n M ∂ν
-      ≤ (B * ((k : ℝ≥0∞) ^ n)⁻¹) * ∫⁻ y, T y ∂vol n M := by
-    rw [lintegral_lintegral_swap hmeas.aemeasurable, ← lintegral_const_mul _ hTm]
-    refine lintegral_mono fun y ↦ ?_
-    have h1 : (fun x ↦ (ball x (1 / k)).indicator T y)
-        = (ball y (1 / k)).indicator fun _ ↦ T y := by
-      ext x
-      by_cases h : dist x y < 1 / k
-      · rw [indicator_of_mem (mem_ball'.2 h), indicator_of_mem (mem_ball.2 h)]
-      · rw [indicator_of_notMem fun h' ↦ h (mem_ball'.1 h'),
-          indicator_of_notMem fun h' ↦ h (mem_ball.1 h')]
-    rw [h1, lintegral_indicator_const measurableSet_ball, mul_comm]
-    exact mul_le_mul' (hν y) le_rfl
+      ≤ (B * ((k : ℝ≥0∞) ^ n)⁻¹) * ∫⁻ y, T y ∂vol n M :=
+    lintegral_lintegral_ball_le ν hν hTm
   have hint : ∫⁻ y, T y ∂vol n M
       ≤ ENNReal.ofReal (C ^ q) * ∫⁻ x, ENNReal.ofReal (|f x| ^ q) ∂vol n M := by
     have hfi : Integrable (fun x ↦ |f x| ^ q) (vol n M) :=
@@ -308,21 +321,13 @@ theorem exists_lintegral_rpow_le (hM : IsCompact M) (hs : IsSmoothSubmanifold n 
         rw [hκk]
         gcongr
 
-/-- **Proposition 12**: the characterization of the sequences of Carleson measures. -/
-theorem proposition12 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
-    (ha : HasAlgebraicDimLE n M) (ν : ℕ → Measure M) :
-    IsCarlesonSeq n M ν ↔
-      ∃ C : ℝ≥0, ∀ k : ℕ, 1 ≤ k → ∀ x, ν k (ball x (1 / k)) ≤ C * ((k : ℝ≥0∞) ^ n)⁻¹ := by
+/-- The necessity in Proposition 12: test the Carleson condition with the peak polynomials. -/
+private lemma exists_measure_ball_le_of_isCarlesonSeq (hM : IsCompact M)
+    (hs : IsSmoothSubmanifold n M) {ν : ℕ → Measure M} (hν : IsCarlesonSeq n M ν) :
+    ∃ C : ℝ≥0, ∀ k : ℕ, 1 ≤ k → ∀ x, ν k (ball x (1 / k)) ≤ C * ((k : ℝ≥0∞) ^ n)⁻¹ := by
   have := isFiniteMeasure_vol hM hs
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
-  constructor
-  swap
-  · rintro ⟨C, hC⟩
-    obtain ⟨A, hA⟩ := exists_lintegral_rpow_le hM hs ha
-    refine ⟨A ^ 2 * C, fun k hk f hf ↦ ?_⟩
-    have h := hA k hk (ν k) C (hC k hk) 2 one_le_two f hf
-    simpa only [Real.rpow_two, sq_abs, ENNReal.rpow_two, ENNReal.coe_mul, ENNReal.coe_pow] using h
-  rintro ⟨D, hD⟩
+  obtain ⟨D, hD⟩ := hν
   obtain ⟨Cp, c, hCp, hc, hpeak⟩ := exists_peak_polySpace hM hs
   obtain ⟨Cn, -, hpack⟩ := exists_card_le_of_separated hM hs
   set c' := min c 1
@@ -391,13 +396,23 @@ theorem proposition12 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
         push_cast
         ring
 
+/-- **Proposition 12**: the characterization of the sequences of Carleson measures. -/
+theorem proposition12 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
+    (ha : HasAlgebraicDimLE n M) (ν : ℕ → Measure M) :
+    IsCarlesonSeq n M ν ↔
+      ∃ C : ℝ≥0, ∀ k : ℕ, 1 ≤ k → ∀ x, ν k (ball x (1 / k)) ≤ C * ((k : ℝ≥0∞) ^ n)⁻¹ := by
+  refine ⟨exists_measure_ball_le_of_isCarlesonSeq hM hs, fun ⟨C, hC⟩ ↦ ?_⟩
+  obtain ⟨A, hA⟩ := exists_lintegral_rpow_le hM hs ha
+  refine ⟨A ^ 2 * C, fun k hk f hf ↦ ?_⟩
+  have h := hA k hk (ν k) C (hC k hk) 2 one_le_two f hf
+  simpa only [Real.rpow_two, sq_abs, ENNReal.rpow_two, ENNReal.coe_mul, ENNReal.coe_pow] using h
+
 /-- A sequence of finite sets is a finite union of uniformly separated sequences if and only if
 the number of points in the balls of radius `1 / k` is bounded. -/
 theorem exists_union_iff (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) (Λ : ℕ → Finset M) :
     (∃ (N : ℕ) (L : Fin N → ℕ → Finset M), (∀ i, UniformlySeparated (L i)) ∧
         ∀ k : ℕ, 1 ≤ k → (Λ k : Set M) = ⋃ i, (L i k : Set M)) ↔
       ∃ C : ℕ, ∀ k : ℕ, 1 ≤ k → ∀ x, {a | a ∈ Λ k ∧ dist a x < 1 / k}.ncard ≤ C := by
-  classical
   have hn : ∀ (k : ℕ) (x : M), {a | a ∈ Λ k ∧ dist a x < 1 / k}.ncard
       = ((Λ k).filter fun a ↦ dist a x < 1 / k).card := fun k x ↦ by
     rw [← Set.ncard_coe_finset, Finset.coe_filter]
@@ -450,7 +465,6 @@ theorem corollary13 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
         ∀ k : ℕ, 1 ≤ k → (Λ k : Set M) = ⋃ i, (L i k : Set M)) ↔
       ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ f ∈ polySpace M k,
         ((k : ℝ) ^ n)⁻¹ * ∑ a ∈ Λ k, f a ^ 2 ≤ C * ∫ x, f x ^ 2 ∂vol n M := by
-  classical
   have := isFiniteMeasure_vol hM hs
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
   set ν : ℕ → Measure M := fun k ↦ countingMeasure (k ^ n) (Λ k) with hν
@@ -485,13 +499,12 @@ theorem corollary13 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
       ν k (ball x (1 / k)) ≤ C * ((k : ℝ≥0∞) ^ n)⁻¹ ↔
         (({a | a ∈ Λ k ∧ dist a x < 1 / k}.ncard : ℕ) : ℝ≥0) ≤ C := fun k hk x C ↦ by
     have hn : {a | a ∈ Λ k ∧ dist a x < 1 / k}.ncard
-        = ((Λ k).filter (· ∈ ball x (1 / k))).card := by
-      rw [← Set.ncard_coe_finset, Finset.coe_filter]
-      simp only [mem_ball]
+        = ((Λ k : Set M) ∩ ball x (1 / k)).ncard := rfl
     have hk0 : ((k : ℝ≥0∞) ^ n) ≠ 0 := pow_ne_zero _ (by exact_mod_cast (show k ≠ 0 by omega))
     have hkt : ((k : ℝ≥0∞) ^ n) ≠ (⊤ : ℝ≥0∞) := ENNReal.pow_ne_top (ENNReal.natCast_ne_top k)
-    rw [hν, countingMeasure_apply_filter, Nat.cast_pow, mul_comm (C : ℝ≥0∞), hn,
-      ENNReal.mul_le_mul_iff_right (ENNReal.inv_ne_zero.2 hkt) (ENNReal.inv_ne_top.2 hk0),
+    rw [hν, countingMeasure_apply_eq_ncard_div, ENNReal.div_eq_inv_mul, Nat.cast_pow,
+      mul_comm (C : ℝ≥0∞), hn, ENNReal.mul_le_mul_iff_right (ENNReal.inv_ne_zero.2 hkt)
+        (ENNReal.inv_ne_top.2 hk0),
       ← ENNReal.coe_natCast, ENNReal.coe_le_coe]
   rw [exists_union_iff hM hs, ← h1, proposition12 hM hs ha]
   constructor

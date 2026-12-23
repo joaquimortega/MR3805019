@@ -46,3 +46,9 @@ Let `τ=∇_tp(x)`, `F=p∘g`. For `w∈ℝⁿ`: `DF(u)w=⟨∇p,Dg(u)w⟩=⟨τ
 * Volume balls: lower bound with the cube of half side `ρr/(4(n+1))` for all `r ≤ 1`, so no case distinction (and `n = 0` needs none).
 * Public helpers for later modules: `norm_apply_le_norm_euclidean` (`PiLp.norm_apply_le`, kept for `Tube/`), `norm_toCn`, `norm_le_succ_mul`, `IsGraphChart.proj_mem_cube`, `contDiff_eval`.
 * The germ is built in two private steps: `exists_contraction_norm_comp_eq` (projection on the tangent plane) and `exists_graph_reparametrization` (inverse function theorem).
+
+## Implementation notes (`Analyticity`)
+* The polynomial of minimal degree is not taken on a neighbourhood: the relations of `h` on `U` form a radical ideal of `ℝ[x][y]` (`isRadical_iInf_ker`) and `exists_mem_bezout` takes a nonzero element of minimal degree in it.
+* The direction `e` is `z - x₀` for a point `z` with `D z ≠ 0`; the change of coordinates comes from Mathlib's `SeparatingDual.exists_continuousLinearEquiv_apply_eq`. The substitution is packaged in the private lemma `exists_change_of_variables`.
+* The one-variable case is split along the text: `exists_taylor_polynomial`, `exists_factorisation`, `exists_evalEval_expansion`, `analyticAt_of_expansion`.
+* `exists_slice_extension` no longer assumes that `D` is independent of `y` over `ℂ` (only over `ℝ`).

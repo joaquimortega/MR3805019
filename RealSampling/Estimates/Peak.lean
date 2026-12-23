@@ -117,6 +117,61 @@ private lemma integral_inv_one_add_le [IsFiniteMeasure (vol n M)] {C : ℝ} (hC 
   refine (add_le_add h0 (hsum.trans h3)).trans (le_of_eq ?_)
   rw [pow_succ]; ring
 
+/-- The square integral of a function with the decay of a peak polynomial. -/
+private lemma integral_sq_le_of_decay [CompactSpace M] [IsFiniteMeasure (vol n M)] {C : ℝ}
+    (hC : 0 < C)
+    (hball : ∀ (x : M) (r : ℝ), 0 < r → (vol n M).real (closedBall x r) ≤ C * r ^ n)
+    (x : M) {κ : ℝ} (hκ : 0 < κ) (J : ℕ) (hJ : ∀ y : M, κ * dist y x ≤ 2 ^ J) {CQ : ℝ}
+    {f : M → ℝ} (hf : ∀ y, f y ^ 2 ≤ CQ ^ 2 * ((1 + κ * dist y x) ^ (4 * (n + 1)))⁻¹) :
+    ∫ y, f y ^ 2 ∂vol n M ≤ CQ ^ 2 * (C * (1 + 2 ^ (n + 1)) * (κ⁻¹) ^ n) := by
+  have hint : Integrable (fun y : M ↦ ((1 + κ * dist y x) ^ (4 * (n + 1)))⁻¹) (vol n M) := by
+    have hc : Continuous fun y : M ↦ ((1 + κ * dist y x) ^ (4 * (n + 1)))⁻¹ := by
+      refine Continuous.inv₀ (by fun_prop) fun y ↦ ?_
+      have : 0 < 1 + κ * dist y x := by positivity
+      positivity
+    exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  refine (integral_mono_of_nonneg (Eventually.of_forall fun y ↦ sq_nonneg _)
+    (hint.const_mul (CQ ^ 2)) (Eventually.of_forall hf)).trans ?_
+  rw [integral_const_mul]
+  gcongr
+  exact integral_inv_one_add_le hC hball x hκ J hJ
+
+/-- A polynomial `Q` of degree `d` evaluated at `(dist y x / R) ^ 2` is a polynomial of degree
+`2 d` in `y`. -/
+private lemma exists_polyFun_eq_eval_sq_dist (x : M) (R : ℝ) {Q : Polynomial ℝ} {k : ℕ}
+    (hQk : 2 * Q.natDegree ≤ k) :
+    ∃ P : MvPolynomial (Fin m) ℝ, P.totalDegree ≤ k ∧
+      ∀ y : M, polyFun M P y = Q.eval ((dist y x / R) ^ 2) := by
+  set S : MvPolynomial (Fin m) ℝ := MvPolynomial.C (R ^ 2)⁻¹ *
+    ∑ i, (MvPolynomial.X i - MvPolynomial.C ((x : Rn m) i)) ^ 2 with hS
+  have hSdeg : S.totalDegree ≤ 2 := by
+    refine (MvPolynomial.totalDegree_mul _ _).trans ?_
+    rw [MvPolynomial.totalDegree_C, zero_add]
+    refine MvPolynomial.totalDegree_finsetSum_le fun i _ ↦
+      (MvPolynomial.totalDegree_pow _ _).trans ?_
+    have := (MvPolynomial.totalDegree_sub_C_le (MvPolynomial.X (R := ℝ) i) ((x : Rn m) i)).trans
+      (MvPolynomial.totalDegree_X i).le
+    omega
+  refine ⟨Polynomial.aeval S Q, ?_, fun y ↦ ?_⟩
+  · rw [Polynomial.aeval_eq_sum_range]
+    refine MvPolynomial.totalDegree_finsetSum_le fun j hj ↦ ?_
+    refine (MvPolynomial.totalDegree_smul_le _ _).trans
+      ((MvPolynomial.totalDegree_pow _ _).trans ?_)
+    have hj' : j ≤ Q.natDegree := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+    calc j * S.totalDegree ≤ Q.natDegree * 2 := Nat.mul_le_mul hj' hSdeg
+      _ ≤ k := by omega
+  · have hSeval : MvPolynomial.eval (fun i ↦ (y : Rn m) i) S = (dist y x / R) ^ 2 := by
+      simp only [hS, map_mul, MvPolynomial.eval_C, map_sum, map_pow, map_sub,
+        MvPolynomial.eval_X]
+      rw [div_pow, Subtype.dist_eq, EuclideanSpace.dist_sq_eq, div_eq_inv_mul]
+      simp [Real.dist_eq, sq_abs]
+    have : MvPolynomial.eval (fun i ↦ (y : Rn m) i) (Polynomial.aeval S Q) =
+        Q.eval (MvPolynomial.eval (fun i ↦ (y : Rn m) i) S) := by
+      rw [← MvPolynomial.coe_aeval_eq_eval]
+      exact (Polynomial.aeval_algHom_apply (MvPolynomial.aeval fun i ↦ (y : Rn m) i) S Q).symm
+    rw [hSeval] at this
+    exact this
+
 /-- Peak polynomials on a compact submanifold. -/
 theorem exists_peak_polySpace (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) :
     ∃ C c : ℝ, 0 < C ∧ 0 < c ∧ ∀ k : ℕ, 1 ≤ k → ∀ x : M, ∃ f ∈ polySpace M k, f x = 1 ∧
@@ -154,40 +209,9 @@ theorem exists_peak_polySpace (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) 
   have h3k : (k : ℝ) ≤ 3 * k' := by exact_mod_cast (by omega : k ≤ 3 * k')
   have hk'k : (k' : ℝ) ≤ k := by exact_mod_cast (by omega : k' ≤ k)
   obtain ⟨Q, hQdeg, hQ0, hQ⟩ := hpeak k' hk'1
-  set S : MvPolynomial (Fin m) ℝ := MvPolynomial.C (R ^ 2)⁻¹ *
-    ∑ i, (MvPolynomial.X i - MvPolynomial.C ((x : Rn m) i)) ^ 2 with hS
-  set P : MvPolynomial (Fin m) ℝ := Polynomial.aeval S Q with hP
-  have hSdeg : S.totalDegree ≤ 2 := by
-    refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-    rw [MvPolynomial.totalDegree_C, zero_add]
-    refine MvPolynomial.totalDegree_finsetSum_le fun i _ ↦
-      (MvPolynomial.totalDegree_pow _ _).trans ?_
-    have := (MvPolynomial.totalDegree_sub_C_le (MvPolynomial.X (R := ℝ) i) ((x : Rn m) i)).trans
-      (MvPolynomial.totalDegree_X i).le
-    omega
-  have hPdeg : P.totalDegree ≤ k := by
-    rw [hP, Polynomial.aeval_eq_sum_range]
-    refine MvPolynomial.totalDegree_finsetSum_le fun j hj ↦ ?_
-    refine (MvPolynomial.totalDegree_smul_le _ _).trans
-      ((MvPolynomial.totalDegree_pow _ _).trans ?_)
-    have hj' : j ≤ k' := (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)).trans hQdeg
-    calc j * S.totalDegree ≤ k' * 2 := Nat.mul_le_mul hj' hSdeg
-      _ ≤ k := by omega
   set t : M → ℝ := fun y ↦ (dist y x / R) ^ 2 with ht
-  have hSeval : ∀ y : M, MvPolynomial.eval (fun i ↦ (y : Rn m) i) S = t y := by
-    intro y
-    simp only [hS, ht, map_mul, MvPolynomial.eval_C, map_sum, map_pow, map_sub,
-      MvPolynomial.eval_X]
-    rw [div_pow, Subtype.dist_eq, EuclideanSpace.dist_sq_eq, div_eq_inv_mul]
-    simp [Real.dist_eq, sq_abs]
-  have hf : ∀ y : M, polyFun M P y = Q.eval (t y) := by
-    intro y
-    have : MvPolynomial.eval (fun i ↦ (y : Rn m) i) P =
-        Q.eval (MvPolynomial.eval (fun i ↦ (y : Rn m) i) S) := by
-      rw [hP, ← MvPolynomial.coe_aeval_eq_eval]
-      exact (Polynomial.aeval_algHom_apply (MvPolynomial.aeval fun i ↦ (y : Rn m) i) S Q).symm
-    rw [hSeval] at this
-    exact this
+  obtain ⟨P, hPdeg, hP⟩ := exists_polyFun_eq_eval_sq_dist x R (Q := Q) (k := k) (by omega)
+  have hf : ∀ y : M, polyFun M P y = Q.eval (t y) := hP
   have htI : ∀ y : M, t y ∈ Icc (0 : ℝ) 1 := fun y ↦ by
     refine ⟨sq_nonneg _, pow_le_one₀ (by positivity) ?_⟩
     rw [div_le_one hR0]; exact (hdist x y).le
@@ -215,19 +239,7 @@ theorem exists_peak_polySpace (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) 
       have e : (k' : ℝ) * √(t y) = κ * dist y x := by rw [hsqrt, hκ]; ring
       rw [hf, show 4 * (n + 1) = 2 * (n + 1) * 2 by ring, pow_mul, ← inv_pow, ← mul_pow, ← e]
       exact pow_le_pow_left₀ h.1 h.2.1 2
-    have hint : Integrable (fun y : M ↦ ((1 + κ * dist y x) ^ (4 * (n + 1)))⁻¹) (vol n M) := by
-      have hc : Continuous fun y : M ↦ ((1 + κ * dist y x) ^ (4 * (n + 1)))⁻¹ := by
-        refine Continuous.inv₀ (by fun_prop) fun y ↦ ?_
-        have : 0 < 1 + κ * dist y x := by positivity
-        positivity
-      exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    have h1 : ∫ y, polyFun M P y ^ 2 ∂vol n M ≤
-        CQ ^ 2 * (CB * (1 + 2 ^ (n + 1)) * (κ⁻¹) ^ n) := by
-      refine (integral_mono_of_nonneg (Eventually.of_forall fun y ↦ sq_nonneg _)
-        (hint.const_mul (CQ ^ 2)) (Eventually.of_forall hpt)).trans ?_
-      rw [integral_const_mul]
-      gcongr
-      exact integral_inv_one_add_le hCB hball x hκ0 k' hJ
+    have h1 := integral_sq_le_of_decay hCB hball x hκ0 k' hJ (CQ := CQ) (f := polyFun M P) hpt
     have h2 : κ⁻¹ ≤ 3 * R * (k : ℝ)⁻¹ := by
       rw [hκ, inv_div, ← div_eq_mul_inv, div_le_div_iff₀ hk'0 hk0]
       nlinarith

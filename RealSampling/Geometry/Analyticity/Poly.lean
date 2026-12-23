@@ -152,6 +152,7 @@ def rootDeriv (F : MvPolynomial (Fin m ⊕ Fin 2) ℝ) (v : Fin m → ℝ) (l : 
   aeval (polyPoint x' t y) (rootNumerator F v l) /
     aeval (polyPoint x' t y) (pderiv (Sum.inr 1) F) ^ (2 * l)
 
+/-- The derivative of order `0` of a root is the root. -/
 @[simp]
 theorem rootDeriv_zero (F : MvPolynomial (Fin m ⊕ Fin 2) ℝ) (v : Fin m → ℝ) (x' : Fin m → 𝕜)
     (t y : 𝕜) : rootDeriv F v 0 x' t y = y := by

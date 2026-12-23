@@ -10,7 +10,9 @@ public import RealSampling.Estimates.Carleson
 /-!
 # Separation of sampling and interpolating sequences
 
-Propositions 14 and 15 of the paper. See `blueprint/M11_Discrete.md`.
+Propositions 14 and 15 of the paper (Berman and Ortega-Cerdà, MR3805019). The kernel estimates
+(1.4) replace the two discrete norms by each other, and the majorants bound the change of a
+polynomial between nearby points. See `blueprint/M11_Discrete.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -67,6 +69,52 @@ private theorem exists_sampling_vol (hM : IsCompact M) (hs : IsSmoothSubmanifold
     refine h1.trans_eq ?_
     ring
 
+/-- The difference of the values at two points at distance less than `ε / k`, in terms of the
+integral of a majorant over a ball. -/
+private theorem sq_sub_le_of_dist_lt [IsFiniteMeasure (vol n M)] {k : ℕ} (hk : 1 ≤ k) {C c ε : ℝ}
+    (hc : 0 < c)
+    (hvol : ∀ (x : M) (r : ℝ), 0 < r → r ≤ 1 → c * r ^ n ≤ (vol n M).real (ball x r))
+    {f S : M → ℝ} (hmaj : IsMajorant n M k 2 C f S) (hε0 : 0 < ε) (hε2 : ε ≤ 1 / 2)
+    {a b : M} (hd : dist a b < ε / k) :
+    (f a - f b) ^ 2 ≤
+      ε ^ 2 * ((2 ^ n / c) * (k : ℝ) ^ n) * ∫ y in ball a (1 / (2 * k)), S y ∂vol n M := by
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  set r : ℝ := 1 / (2 * k) with hr
+  have hr0 : 0 < r := by positivity
+  have hr1 : r ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
+  have hrr : r + r = 1 / k := by rw [hr]; field_simp; ring
+  have hεr : ε / k ≤ r := by
+    rw [hr, div_le_div_iff₀ hk0 (by positivity)]
+    nlinarith
+  have hkd : k * dist a b ≤ ε := by
+    rw [lt_div_iff₀ hk0] at hd
+    linarith
+  have h3 : ∀ y ∈ ball a r, (f a - f b) ^ 2 ≤ ε ^ 2 * S y := fun y hy ↦ by
+    have hy' := mem_ball'.1 hy
+    have h4 := hmaj.diff a b y (by linarith) (by
+      have := dist_triangle_left b y a
+      linarith)
+    rw [Real.rpow_two, Real.rpow_two, sq_abs] at h4
+    refine h4.trans (mul_le_mul_of_nonneg_right ?_ (hmaj.nonneg y))
+    exact pow_le_pow_left₀ (by positivity) hkd 2
+  have h5 : (f a - f b) ^ 2 * (vol n M).real (ball a r) ≤
+      ε ^ 2 * ∫ y in ball a r, S y ∂vol n M := by
+    rw [← integral_const_mul, mul_comm, ← smul_eq_mul, ← setIntegral_const]
+    exact setIntegral_mono_on (integrable_const _).integrableOn
+      (hmaj.integrable.const_mul _).integrableOn measurableSet_ball h3
+  have h6 : c * r ^ n ≤ (vol n M).real (ball a r) := hvol a r hr0 hr1
+  have h7 := (mul_le_mul_of_nonneg_left h6 (sq_nonneg (f a - f b))).trans h5
+  have h8 : (2 ^ n / c) * (k : ℝ) ^ n * (c * r ^ n) = 1 := by
+    rw [hr, div_pow, one_pow, mul_pow]
+    field_simp
+  calc (f a - f b) ^ 2
+      = (f a - f b) ^ 2 * (c * r ^ n) * ((2 ^ n / c) * (k : ℝ) ^ n) := by
+        rw [mul_assoc, mul_comm (c * r ^ n), h8, mul_one]
+    _ ≤ (ε ^ 2 * ∫ y in ball a r, S y ∂vol n M) * ((2 ^ n / c) * (k : ℝ) ^ n) :=
+        mul_le_mul_of_nonneg_right h7 (by positivity)
+    _ = _ := by ring
+
 /-- The error made when the points of `T` are replaced by nearby points of `T'`. -/
 private theorem sum_sq_le_of_cover (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) {k N : ℕ}
     (hk : 1 ≤ k) {C c ε : ℝ} (hc : 0 < c)
@@ -77,10 +125,8 @@ private theorem sum_sq_le_of_cover (hM : IsCompact M) (hs : IsSmoothSubmanifold 
     ((k : ℝ) ^ n)⁻¹ * ∑ a ∈ T, f a ^ 2 ≤
       2 * N * (((k : ℝ) ^ n)⁻¹ * ∑ a ∈ T', f a ^ 2) +
         2 * ((N : ℝ) * (2 ^ n / c) * C ^ 2) * ε ^ 2 * ∫ x, f x ^ 2 ∂vol n M := by
-  classical
   have := isFiniteMeasure_vol hM hs
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have hkn : (0 : ℝ) < (k : ℝ) ^ n := pow_pos hk0 n
   have h2 : ∀ a : M, ∃ b : M, a ∈ T → b ∈ T' ∧ dist a b < ε / k := fun a ↦ by
     by_cases h : a ∈ T
@@ -90,41 +136,13 @@ private theorem sum_sq_le_of_cover (hM : IsCompact M) (hs : IsSmoothSubmanifold 
   choose p hp using h2
   set r : ℝ := 1 / (2 * k) with hr
   have hr0 : 0 < r := by positivity
-  have hr1 : r ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
   have hrr : r + r = 1 / k := by rw [hr]; field_simp; ring
   have hεr : ε / k ≤ r := by
     rw [hr, div_le_div_iff₀ hk0 (by positivity)]
     nlinarith
   have hdiff : ∀ a ∈ T, (f a - f (p a)) ^ 2 ≤
-      ε ^ 2 * ((2 ^ n / c) * (k : ℝ) ^ n) * ∫ y in ball a r, S y ∂vol n M := fun a haΛ ↦ by
-    have hd := (hp a haΛ).2
-    have hkd : k * dist a (p a) ≤ ε := by
-      rw [lt_div_iff₀ hk0] at hd
-      linarith
-    have h3 : ∀ y ∈ ball a r, (f a - f (p a)) ^ 2 ≤ ε ^ 2 * S y := fun y hy ↦ by
-      have hy' := mem_ball'.1 hy
-      have h4 := hmaj.diff a (p a) y (by linarith) (by
-        have := dist_triangle_left (p a) y a
-        linarith)
-      rw [Real.rpow_two, Real.rpow_two, sq_abs] at h4
-      refine h4.trans (mul_le_mul_of_nonneg_right ?_ (hmaj.nonneg y))
-      exact pow_le_pow_left₀ (by positivity) hkd 2
-    have h5 : (f a - f (p a)) ^ 2 * (vol n M).real (ball a r) ≤
-        ε ^ 2 * ∫ y in ball a r, S y ∂vol n M := by
-      rw [← integral_const_mul, mul_comm, ← smul_eq_mul, ← setIntegral_const]
-      exact setIntegral_mono_on (integrable_const _).integrableOn
-        (hmaj.integrable.const_mul _).integrableOn measurableSet_ball h3
-    have h6 : c * r ^ n ≤ (vol n M).real (ball a r) := hvol a r hr0 hr1
-    have h7 := (mul_le_mul_of_nonneg_left h6 (sq_nonneg (f a - f (p a)))).trans h5
-    have h8 : (2 ^ n / c) * (k : ℝ) ^ n * (c * r ^ n) = 1 := by
-      rw [hr, div_pow, one_pow, mul_pow]
-      field_simp
-    calc (f a - f (p a)) ^ 2
-        = (f a - f (p a)) ^ 2 * (c * r ^ n) * ((2 ^ n / c) * (k : ℝ) ^ n) := by
-          rw [mul_assoc, mul_comm (c * r ^ n), h8, mul_one]
-      _ ≤ (ε ^ 2 * ∫ y in ball a r, S y ∂vol n M) * ((2 ^ n / c) * (k : ℝ) ^ n) :=
-          mul_le_mul_of_nonneg_right h7 (by positivity)
-      _ = _ := by ring
+      ε ^ 2 * ((2 ^ n / c) * (k : ℝ) ^ n) * ∫ y in ball a r, S y ∂vol n M := fun a haΛ ↦
+    sq_sub_le_of_dist_lt hk hc hvol hmaj hε0 hε2 (hp a haΛ).2
   have hsumS : ∑ a ∈ T, ∫ y in ball a r, S y ∂vol n M ≤
       N * (C ^ 2 * ∫ x, f x ^ 2 ∂vol n M) := by
     refine (sum_setIntegral_ball_le hmaj.integrable hmaj.nonneg (T) r N fun y ↦ ?_).trans
@@ -164,13 +182,69 @@ private theorem sum_sq_le_of_cover (hM : IsCompact M) (hs : IsSmoothSubmanifold 
   refine (mul_le_mul_of_nonneg_left hmain (inv_nonneg.2 hkn.le)).trans_eq ?_
   field_simp
 
+/-- A sequence contains a uniformly `ε / k`-separated subsequence that covers it at distance
+`ε / k`. -/
+private theorem exists_separated_subsequence [CompactSpace M] (Λ : ℕ → Finset M) {ε : ℝ}
+    (hε : 0 < ε) : ∃ Λ' : ℕ → Finset M, (∀ k, Λ' k ⊆ Λ k) ∧ UniformlySeparated Λ' ∧
+      ∀ k : ℕ, 1 ≤ k → ∀ y ∈ Λ k, ∃ a ∈ Λ' k, dist y a < ε / k := by
+  have hex : ∀ k : ℕ, ∃ t : Finset M, t ⊆ Λ k ∧ (1 ≤ k →
+      (∀ a ∈ t, ∀ b ∈ t, a ≠ b → ε / k ≤ dist a b) ∧
+        ∀ y ∈ Λ k, ∃ a ∈ t, dist y a < ε / k) := fun k ↦ by
+    by_cases hk : 1 ≤ k
+    swap
+    · exact ⟨∅, Finset.empty_subset _, fun h ↦ absurd h hk⟩
+    have : (0 : ℝ) < k := by exact_mod_cast hk
+    obtain ⟨t, ht, htsep, htcov⟩ := exists_finset_separated_cover (Λ k : Set M)
+      (δ := ε / k) (by positivity)
+    exact ⟨t, Finset.coe_subset.1 ht, fun _ ↦ ⟨htsep, htcov⟩⟩
+  choose Λ' hsub hΛ' using hex
+  exact ⟨Λ', hsub, ⟨ε, hε, fun k hk ↦ (hΛ' k hk).1⟩, fun k hk ↦ (hΛ' k hk).2⟩
+
+/-- The bookkeeping of constants at the end of the proof of Proposition 14: `I` and `J` are the
+norms for `μ` and for the volume, `T` and `U` the two discrete norms. -/
+private lemma sampling_bounds {A D N I J T U : ℝ} (hD : 0 < D) (hA : 0 ≤ A) (hN : 0 ≤ N)
+    (hI : 0 ≤ I) (hT : 0 ≤ T) (hIJ : I ≤ D * J) (hJI : J ≤ D * I) (hTU : T ≤ D * U)
+    (hUT : U ≤ D * T) (hJT : J ≤ 4 * A * N * T) (hTJ : T ≤ A * J) :
+    ((D + 4 * A * N * D + A * D * D + 1) * (D + 1))⁻¹ * I ≤ U ∧
+      U ≤ (D + 4 * A * N * D + A * D * D + 1) * (D + 1) * I := by
+  set F := D + 4 * A * N * D + A * D * D + 1 with hF
+  have hF0 : 0 < F := by positivity
+  have hU : 0 ≤ U := nonneg_of_mul_nonneg_right (hT.trans hTU) hD
+  have hFD : F ≤ F * (D + 1) := le_mul_of_one_le_right hF0.le (by linarith)
+  constructor
+  · rw [inv_mul_le_iff₀ (by positivity)]
+    have h4 : I ≤ D * (4 * A * N * (D * U)) :=
+      hIJ.trans (by
+        gcongr
+        exact hJT.trans (by gcongr))
+    have h5 : D * (4 * A * N * D) ≤ F * (D + 1) := by
+      have h6 : 4 * A * N * D ≤ F := by
+        have : 0 ≤ A * D * D := by positivity
+        rw [hF]; linarith
+      rw [mul_comm F]
+      exact mul_le_mul (by linarith) h6 (by positivity) (by positivity)
+    calc I ≤ D * (4 * A * N * (D * U)) := h4
+      _ = D * (4 * A * N * D) * U := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right h5 hU
+  · have h4 : U ≤ D * (A * (D * I)) :=
+      hUT.trans (by
+        gcongr
+        exact hTJ.trans (by gcongr))
+    have h5 : D * (A * D) ≤ F * (D + 1) := by
+      have h6 : A * D * D ≤ F := by
+        have : 0 ≤ 4 * A * N * D := by positivity
+        rw [hF]; linarith
+      exact le_trans (by ring_nf; exact le_rfl) (h6.trans hFD)
+    calc U ≤ D * (A * (D * I)) := h4
+      _ = D * (A * D) * I := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right h5 hI
+
 /-- **Proposition 14**: a sampling sequence contains a uniformly separated sampling sequence. -/
 theorem proposition14 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) (hμ : IsVolumeForm n M μ) (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
     (hΛ : IsSampling M μ (fun _ ↦ 0) K Λ) :
     ∃ Λ' : ℕ → Finset M, (∀ k, Λ' k ⊆ Λ k) ∧ UniformlySeparated Λ' ∧
       IsSampling M μ (fun _ ↦ 0) K Λ' := by
-  classical
   have := isFiniteMeasure_vol hM hs
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
   obtain ⟨D, hD, hcmp⟩ := exists_sampling_vol hM hs ha hμ hK
@@ -220,42 +294,24 @@ theorem proposition14 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
       gcongr
       linarith
     nlinarith
-  -- the separated subsequence
-  have hex : ∀ k : ℕ, ∃ t : Finset M, t ⊆ Λ k ∧ (1 ≤ k →
-      (∀ a ∈ t, ∀ b ∈ t, a ≠ b → ε / k ≤ dist a b) ∧
-        ∀ y ∈ Λ k, ∃ a ∈ t, dist y a < ε / k) := fun k ↦ by
-    by_cases hk : 1 ≤ k
-    swap
-    · exact ⟨∅, Finset.empty_subset _, fun h ↦ absurd h hk⟩
-    have : (0 : ℝ) < k := by exact_mod_cast hk
-    obtain ⟨t, ht, htsep, htcov⟩ := exists_finset_separated_cover (Λ k : Set M)
-      (δ := ε / k) (by positivity)
-    exact ⟨t, Finset.coe_subset.1 ht, fun _ ↦ ⟨htsep, htcov⟩⟩
-  choose Λ' hsub hΛ' using hex
-  refine ⟨Λ', hsub, ⟨ε, hε0, fun k hk ↦ (hΛ' k hk).1⟩, ?_⟩
+  obtain ⟨Λ', hsub, hsep', hcov⟩ := exists_separated_subsequence Λ hε0
+  refine ⟨Λ', hsub, hsep', ?_⟩
   -- the key inequality
   have hkey : ∀ k : ℕ, 1 ≤ k → ∀ f ∈ polySpace M k,
       ((k : ℝ) ^ n)⁻¹ * ∑ a ∈ Λ k, f a ^ 2 ≤
         2 * N * (((k : ℝ) ^ n)⁻¹ * ∑ a ∈ Λ' k, f a ^ 2) + G * ε ^ 2 * ∫ x, f x ^ 2 ∂vol n M := by
     intro k hk f hf
     obtain ⟨S, hS⟩ := hmaj k hk 2 one_le_two f hf
-    exact sum_sq_le_of_cover hM hs hk hc hvol hS hε0 hε2 (hN' k hk) (hΛ' k hk).2
+    exact sum_sq_le_of_cover hM hs hk hc hvol hS hε0 hε2 (hN' k hk) (hcov k hk)
   -- conclusion
-  set F := D + 4 * A * N * D + A * D * D + 1 with hF
-  have hF0 : 0 < F := by positivity
-  refine ⟨F * (D + 1), by positivity, fun k hk f hf ↦ ?_⟩
+  refine ⟨(D + 4 * A * N * D + A * D * D + 1) * (D + 1), by positivity, fun k hk f hf ↦ ?_⟩
   simp only [weightedMeasure_zero]
   have : (0 : ℝ) < k := by exact_mod_cast hk
-  obtain ⟨h1, -, h3⟩ := hcmp k hk f hf
+  obtain ⟨h1, h2, h3⟩ := hcmp k hk f hf
   set I := ∫ x, f x ^ 2 ∂μ
   set J := ∫ x, f x ^ 2 ∂vol n M
   set T := ((k : ℝ) ^ n)⁻¹ * ∑ a ∈ Λ' k, f a ^ 2
-  set U := ∑ a ∈ Λ' k, f a ^ 2 / K k a a
-  have hI0 : 0 ≤ I := integral_nonneg fun _ ↦ sq_nonneg _
   have hJ0 : 0 ≤ J := integral_nonneg fun _ ↦ sq_nonneg _
-  have hT0 : 0 ≤ T := mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-  have hTU : T ≤ D * U := (h3 _).2
-  have hUT : U ≤ D * T := (h3 _).1
   have hJT : J ≤ 4 * A * N * T := by
     have h4 := (hlow k hk f hf).trans (mul_le_mul_of_nonneg_left (hkey k hk f hf) hA0.le)
     have h5 : A * (G * ε ^ 2) * J ≤ 1 / 2 * J := mul_le_mul_of_nonneg_right hGε hJ0
@@ -264,45 +320,46 @@ theorem proposition14 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     refine le_trans ?_ (hupp k hk f hf)
     exact mul_le_mul_of_nonneg_left
       (Finset.sum_le_sum_of_subset_of_nonneg (hsub k) fun _ _ _ ↦ sq_nonneg _) (by positivity)
-  have hU0 : 0 ≤ U := by
-    have : 0 ≤ D * U := hT0.trans hTU
-    exact nonneg_of_mul_nonneg_right this hD
-  have hFD : F ≤ F * (D + 1) := le_mul_of_one_le_right hF0.le (by linarith)
-  constructor
-  · rw [inv_mul_le_iff₀ (by positivity)]
-    have h4 : I ≤ D * (4 * A * N * (D * U)) :=
-      h1.trans (by
-        gcongr
-        exact hJT.trans (by gcongr))
-    have h5 : D * (4 * A * N * D) ≤ F * (D + 1) := by
-      have h6 : 4 * A * N * D ≤ F := by
-        have : 0 ≤ A * D * D := by positivity
-        rw [hF]; linarith
-      rw [mul_comm F]
-      exact mul_le_mul (by linarith) h6 (by positivity) (by positivity)
-    calc I ≤ D * (4 * A * N * (D * U)) := h4
-      _ = D * (4 * A * N * D) * U := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right h5 hU0
-  · have h4 : U ≤ D * (A * (D * I)) :=
-      hUT.trans (by
-        gcongr
-        exact hTJ.trans (by
-          gcongr
-          exact (hcmp k hk f hf).2.1))
-    have h5 : D * (A * D) ≤ F * (D + 1) := by
-      have h6 : A * D * D ≤ F := by
-        have : 0 ≤ 4 * A * N * D := by positivity
-        rw [hF]; linarith
-      exact le_trans (by ring_nf; exact le_rfl) (h6.trans hFD)
-    calc U ≤ D * (A * (D * I)) := h4
-      _ = D * (A * D) * I := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right h5 hI0
+  exact sampling_bounds hD hA0.le (Nat.cast_nonneg N) (integral_nonneg fun _ ↦ sq_nonneg _)
+    (mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)) h1 h2 (h3 _).2
+    (h3 _).1 hJT hTJ
+
+/-- For an interpolating set `T` and two points `a ≠ b` of `T` there is `g` of bounded norm with
+`g a = √(L a a)` and `g b = 0`. -/
+private theorem exists_separating_function {X : Type*} [MeasurableSpace X]
+    {V : Submodule ℝ (X → ℝ)} {ν : Measure X} {L : X → X → ℝ} (hV : IsL2Space V ν)
+    (hL : IsKernel V ν L) (T : Finset X) (hpos : ∀ x, 0 < L x x) {E : ℝ} (hE : 0 < E)
+    (hint : ∀ d : X → ℝ, E⁻¹ * ∑ a ∈ T, d a ^ 2 ≤
+      ∫ x, (∑ a ∈ T, d a * (L a x / √(L a a))) ^ 2 ∂ν) {a b : X} (haT : a ∈ T) (hbT : b ∈ T)
+    (hab : a ≠ b) :
+    ∃ g ∈ V, ∫ x, g x ^ 2 ∂ν ≤ E ∧ g a = √(L a a) ∧ g b = 0 := by
+  classical
+  set v : X → X → ℝ := fun a x ↦ L a x / √(L a a) with hv
+  have hvmem : ∀ a ∈ T, v a ∈ V := fun a _ ↦ by
+    have : v a = (√(L a a))⁻¹ • L a := by
+      funext x
+      simp only [hv, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
+    rw [this]
+    exact V.smul_mem _ (hL.mem a)
+  obtain ⟨g, hg⟩ := hV.exists_dual_basis T hvmem (inv_pos.2 hE) hint
+  obtain ⟨hgspan, hgnorm, horth⟩ := hg a haT
+  rw [inv_inv] at hgnorm
+  have hgmem : g a ∈ V :=
+    Submodule.span_le.2 (by rintro _ ⟨d, hd, rfl⟩; exact hvmem d hd) hgspan
+  have hval : ∀ d, ∫ x, v d x * g a x ∂ν = g a d / √(L d d) := fun d ↦ by
+    simp only [hv, div_mul_eq_mul_div]
+    rw [integral_div, hL.reproducing _ hgmem]
+  refine ⟨g a, hgmem, hgnorm, ?_, ?_⟩
+  · have h := horth a haT
+    rwa [hval, ite_eq_left rfl, div_eq_one_iff_eq (Real.sqrt_pos.2 (hpos a)).ne'] at h
+  · have h := horth b hbT
+    rw [hval, ite_eq_right hab.symm, div_eq_zero_iff] at h
+    exact h.resolve_right (Real.sqrt_pos.2 (hpos b)).ne'
 
 /-- **Proposition 15**: an interpolating sequence is uniformly separated. -/
 theorem proposition15 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) (hμ : IsVolumeForm n M μ) (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
     (hΛ : IsInterpolating M μ (fun _ ↦ 0) K Λ) : UniformlySeparated Λ := by
-  classical
   have := isFiniteMeasure_vol hM hs
   have : CompactSpace M := isCompact_iff_compactSpace.1 hM
   obtain ⟨E, hE, hint⟩ := hΛ
@@ -332,32 +389,11 @@ theorem proposition15 (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
   have hKk : IsKernel (polySpace M k) μ (K k) := by
     have := hK k
     rwa [weightedMeasure_zero] at this
-  set v : M → M → ℝ := fun a x ↦ K k a x / √(K k a a) with hv
-  have hvmem : ∀ a ∈ Λ k, v a ∈ polySpace M k := fun a _ ↦ by
-    have : v a = (√(K k a a))⁻¹ • K k a := by
-      funext x
-      simp only [hv, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
-    rw [this]
-    exact Submodule.smul_mem _ _ (hKk.mem a)
-  obtain ⟨g, hg⟩ := hV.exists_dual_basis (Λ k) hvmem (inv_pos.2 hE) fun d ↦ by
-    have := (hint k hk d).1
-    rwa [weightedMeasure_zero] at this
-  obtain ⟨hgspan, hgnorm, horth⟩ := hg a haΛ
-  rw [inv_inv] at hgnorm
-  have hgmem : g a ∈ polySpace M k :=
-    Submodule.span_le.2 (by rintro _ ⟨d, hd, rfl⟩; exact hvmem d hd) hgspan
-  have hval : ∀ d, ∫ x, v d x * g a x ∂μ = g a d / √(K k d d) := fun d ↦ by
-    simp only [hv, div_mul_eq_mul_div]
-    rw [integral_div, hKk.reproducing _ hgmem]
-  have hga : g a a = √(K k a a) := by
-    have h := horth a haΛ
-    rw [hval, ite_eq_left rfl, div_eq_one_iff_eq (Real.sqrt_pos.2 (hKpos a)).ne'] at h
-    exact h
-  have hgb : g a b = 0 := by
-    have h := horth b hbΛ
-    rw [hval, ite_eq_right hab.symm, div_eq_zero_iff] at h
-    exact h.resolve_right (Real.sqrt_pos.2 (hKpos b)).ne'
-  obtain ⟨S, hS⟩ := hmaj k hk 2 one_le_two (g a) hgmem
+  obtain ⟨g, hgmem, hgnorm, hga, hgb⟩ := exists_separating_function hV hKk (Λ k) hKpos hE
+    (fun d ↦ by
+      have := (hint k hk d).1
+      rwa [weightedMeasure_zero] at this) haΛ hbΛ hab
+  obtain ⟨S, hS⟩ := hmaj k hk 2 one_le_two g hgmem
   set r : ℝ := 1 / (2 * k) with hr
   have hr0 : 0 < r := by positivity
   have hr1 : r ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
