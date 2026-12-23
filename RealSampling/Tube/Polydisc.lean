@@ -12,8 +12,11 @@ public import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 /-!
 # Polydiscs, cubes and holomorphic functions on them
 
-Auxiliary facts for the module M08: retractions, slices, identity theorem at the real points,
-sub-mean-value inequality and Cauchy estimate on polydiscs. See `blueprint/M08_Tube.md`.
+Auxiliary facts for the estimates of M. Berman and J. Ortega-Cerdà (MR3805019) in complex charts:
+retractions onto polydiscs, slices, the identity theorem at the real points, the sub-mean-value
+inequality for `‖F‖ ^ q` on polydiscs (from the one-variable inequality, one variable at a time),
+a Fubini inequality for the means on the polydiscs centred at the points of a cube, and a Cauchy
+estimate on segments. See `blueprint/M08_Tube.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -54,6 +57,26 @@ theorem measurableSet_cube (n : ℕ) (r : ℝ) : MeasurableSet (cube n r) :=
 theorem continuous_toCn : Continuous (toCn (m := m)) :=
   (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦
     Complex.continuous_ofReal.comp (PiLp.continuous_apply 2 _ i)
+
+/-- The inclusion of `ℝⁿ` in `ℂⁿ` maps `0` to `0`. -/
+theorem toCn_zero : toCn (0 : Rn n) = 0 := by
+  ext
+  simp [toCn]
+
+/-- The distance between the coordinates of two real points is at most their distance. -/
+theorem norm_toCn_apply_sub_le (u v : Rn n) (j : Fin n) : ‖toCn u j - toCn v j‖ ≤ ‖u - v‖ := by
+  change ‖((u j : ℝ) : ℂ) - ((v j : ℝ) : ℂ)‖ ≤ ‖u - v‖
+  rw [← Complex.ofReal_sub, Complex.norm_real]
+  exact PiLp.norm_apply_le (u - v) j
+
+/-- The points of `ℂⁿ` whose coordinates have small real and imaginary parts form an open set. -/
+theorem isOpen_setOf_abs_re_im_lt (n : ℕ) (a b : ℝ) :
+    IsOpen {w : Cn n | ∀ j, |(w j).re| < a ∧ |(w j).im| < b} := by
+  simp only [ofPred_forall, ofPred_and]
+  exact isOpen_iInter_of_finite fun j ↦
+    (isOpen_lt (Complex.continuous_re.comp (PiLp.continuous_apply 2 _ j)).abs
+      continuous_const).inter
+    (isOpen_lt (Complex.continuous_im.comp (PiLp.continuous_apply 2 _ j)).abs continuous_const)
 
 /-- The retraction of `ℂ` onto the closed unit disc. -/
 def clampC (w : ℂ) : ℂ := (max 1 ‖w‖)⁻¹ • w
@@ -125,6 +148,46 @@ theorem continuous_slice (i : Fin n) :
   (PiLp.continuous_toLp 2 _).comp <|
     ((PiLp.continuous_ofLp 2 _).comp continuous_fst).update i continuous_snd
 
+/-- The retraction of `ℂⁿ` onto the closed polydisc of centre `c` and radius `r`. -/
+def polyRetract (c : Fin n → ℂ) (r : ℝ) (x : Fin n → ℂ) : Cn n :=
+  WithLp.toLp 2 fun j ↦ c j + r • clampC (r⁻¹ • (x j - c j))
+
+/-- The retraction onto a polydisc is continuous. -/
+theorem continuous_polyRetract (c : Fin n → ℂ) (r : ℝ) : Continuous (polyRetract c r) :=
+  (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun j ↦
+    continuous_const.add ((continuous_clampC.comp
+      (((continuous_apply j).sub continuous_const).const_smul r⁻¹)).const_smul r)
+
+/-- The retraction onto a polydisc takes its values in the polydisc. -/
+theorem norm_polyRetract_sub_le (c : Fin n → ℂ) {r : ℝ} (hr : 0 ≤ r) (x : Fin n → ℂ) (j : Fin n) :
+    ‖polyRetract c r x j - c j‖ ≤ r := by
+  simp only [polyRetract, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr]
+  exact mul_le_of_le_one_right hr (norm_clampC_le _)
+
+/-- The coordinates of the retraction of a point whose coordinate lies in the disc. -/
+theorem polyRetract_apply_of_le {c : Fin n → ℂ} {r : ℝ} (hr : 0 < r) {x : Fin n → ℂ} {j : Fin n}
+    (hx : ‖x j - c j‖ ≤ r) : polyRetract c r x j = x j := by
+  have h1 : ‖r⁻¹ • (x j - c j)‖ ≤ 1 := by
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg hr.le, inv_mul_le_one₀ hr]
+    exact hx
+  simp only [polyRetract, clampC_of_norm_le h1, smul_inv_smul₀ hr.ne', add_sub_cancel]
+
+/-- The retraction onto a polydisc fixes the polydisc. -/
+theorem polyRetract_of_le {c : Fin n → ℂ} {r : ℝ} (hr : 0 < r) {x : Fin n → ℂ}
+    (hx : ∀ j, ‖x j - c j‖ ≤ r) : polyRetract c r x = WithLp.toLp 2 x := by
+  ext j
+  exact polyRetract_apply_of_le hr (hx j)
+
+/-- Changing one variable, inside its disc, before the retraction is taking a slice after it. -/
+theorem polyRetract_update {c : Fin n → ℂ} {r : ℝ} (hr : 0 < r) (x : Fin n → ℂ) (i : Fin n)
+    {t : ℂ} (ht : ‖t - c i‖ ≤ r) :
+    polyRetract c r (Function.update x i t) = slice (polyRetract c r x) i t := by
+  ext j
+  rcases eq_or_ne j i with rfl | hj
+  · rw [polyRetract_apply_of_le hr (by rwa [Function.update_self])]
+    simp [slice_apply]
+  · simp only [polyRetract, slice_apply, Function.update_of_ne hj]
+
 /-- A real polynomial takes real values at real points. -/
 theorem cEval_toCn (p : MvPolynomial (Fin m) ℝ) (x : Rn m) :
     cEval p (toCn x) = (MvPolynomial.eval (fun i ↦ x i) p : ℂ) := by
@@ -150,7 +213,7 @@ theorem analyticAt_cEval {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] 
 /-- A holomorphic function on a neighbourhood of a polydisc that vanishes at the real points
 vanishes on the polydisc. -/
 theorem eqOn_zero_polydisc_of_real {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] {R : Cn n → E} {r : ℝ} (hr : 0 < r)
+    {R : Cn n → E} {r : ℝ} (hr : 0 < r)
     (hRa : AnalyticOnNhd ℂ R (polydisc n r)) (hreal : ∀ u ∈ cube n r, R (toCn u) = 0) :
     ∀ w ∈ polydisc n r, R w = 0 := by
   have hconv : Convex ℝ (polydisc n r) := by
@@ -209,92 +272,16 @@ theorem setLIntegral_eq_pi (s : Set (Fin n → ℂ)) (H : Cn n → ℝ≥0∞) :
     (fun x ↦ H (WithLp.toLp 2 x)) s]
   rfl
 
-/-- **Sub-mean-value inequality on polydiscs** for `‖F‖ ^ q`. -/
-theorem norm_rpow_le_lintegral_openPolydisc {F : Cn n → ℂ} {c : Cn n} {δ q : ℝ} (hδ : 0 < δ)
-    (hq : 0 ≤ q) (hF : AnalyticOnNhd ℂ F {w | ∀ j, ‖w j - c j‖ ≤ δ}) :
-    ENNReal.ofReal ((Real.pi * δ ^ 2) ^ n * ‖F c‖ ^ q) ≤
-      ∫⁻ w in openPolydisc c δ, ENNReal.ofReal (‖F w‖ ^ q) := by
-  set V : ℝ := Real.pi * δ ^ 2 with hV
-  have hV0 : 0 < V := by positivity
-  -- the retraction onto the closed polydisc
-  set cl : (Fin n → ℂ) → Cn n := fun x ↦
-    WithLp.toLp 2 fun j ↦ c j + δ • clampC (δ⁻¹ • (x j - c j)) with hcl
-  have hclc : Continuous cl :=
-    (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun j ↦
-      continuous_const.add ((continuous_clampC.comp
-        (((continuous_apply j).sub continuous_const).const_smul δ⁻¹)).const_smul δ)
-  have hclm : ∀ x, cl x ∈ {w : Cn n | ∀ j, ‖w j - c j‖ ≤ δ} := fun x j ↦ by
-    simp only [hcl, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hδ.le]
-    exact mul_le_of_le_one_right hδ.le (norm_clampC_le _)
-  have hclid : ∀ x : Fin n → ℂ, (∀ j, ‖x j - c j‖ ≤ δ) → cl x = WithLp.toLp 2 x := by
-    intro x hx
-    ext j
-    have h1 : ‖δ⁻¹ • (x j - c j)‖ ≤ 1 := by
-      rw [norm_smul, norm_inv, Real.norm_of_nonneg hδ.le, inv_mul_le_one₀ hδ]
-      exact hx j
-    simp only [hcl, clampC_of_norm_le h1, smul_inv_smul₀ hδ.ne', add_sub_cancel]
-  set H : (Fin n → ℂ) → ℝ := fun x ↦ ‖F (cl x)‖ ^ q with hH
-  have hHc : Continuous H :=
-    (hF.continuousOn.comp_continuous hclc hclm).norm.rpow_const fun _ ↦ Or.inr hq
-  set G : (Fin n → ℂ) → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (H x) with hG
-  have hGm : Measurable G := hHc.measurable.ennreal_ofReal
-  set μ : Fin n → Measure ℂ := fun j ↦ volume.restrict (ball (c j) δ) with hμ
-  have : ∀ j, IsFiniteMeasure (μ j) := fun j ↦
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  -- one variable
-  have hone : ∀ (i : Fin n) (x : Fin n → ℂ), x i = c i →
-      G x ≤ (ENNReal.ofReal V)⁻¹ * ∫⁻ z, G (Function.update x i z) ∂μ i := by
-    intro i x hx
-    set x' : Fin n → ℂ := fun j ↦ cl x j with hx'
-    have hx'i : ∀ j, ‖x' j - c j‖ ≤ δ := hclm x
-    have hupd : ∀ z ∈ closedBall (c i) δ,
-        cl (Function.update x i z) = slice (WithLp.toLp 2 x') i z := by
-      intro z hz
-      ext j
-      rcases eq_or_ne j i with rfl | hj
-      · have h1 : ‖δ⁻¹ • (z - c j)‖ ≤ 1 := by
-          rw [norm_smul, norm_inv, Real.norm_of_nonneg hδ.le, inv_mul_le_one₀ hδ,
-            ← dist_eq_norm]
-          exact hz
-        simp only [hcl, slice_apply, Function.update_self, clampC_of_norm_le h1,
-          smul_inv_smul₀ hδ.ne', add_sub_cancel]
-      · simp only [hx', hcl, slice_apply, Function.update_of_ne hj]
-    set f : ℂ → ℂ := fun z ↦ F (slice (WithLp.toLp 2 x') i z) with hf
-    have hfa : AnalyticOnNhd ℂ f (closedBall (c i) δ) := by
-      intro z hz
-      have hmem : slice (WithLp.toLp 2 x') i z ∈ {w : Cn n | ∀ j, ‖w j - c j‖ ≤ δ} := by
-        intro j
-        rcases eq_or_ne j i with rfl | hj
-        · simpa [slice_apply, ← dist_eq_norm] using hz
-        · simpa [slice_apply, hj] using hx'i j
-      exact (hF _ hmem).comp (analyticAt_coordSlice _ i z)
-    have hxc : cl x i = c i := by
-      have h1 : clampC (δ⁻¹ • (x i - c i)) = 0 := by
-        rw [hx, sub_self, smul_zero, clampC_of_norm_le (by simp)]
-      change c i + δ • clampC (δ⁻¹ • (x i - c i)) = c i
-      rw [h1, smul_zero, add_zero]
-    have h2 := hfa.norm_rpow_le_setAverage_ball hδ hq
-    have h3 : G x = ENNReal.ofReal (‖f (c i)‖ ^ q) := by
-      have h4 : slice (WithLp.toLp 2 x') i (c i) = cl x := by
-        rw [← hxc]
-        exact slice_self (WithLp.toLp 2 x') i
-      simp only [hG, hH, hf, h4]
-    have h5 : ∫⁻ z, G (Function.update x i z) ∂μ i =
-        ENNReal.ofReal (∫ z in ball (c i) δ, ‖f z‖ ^ q) := by
-      have hint : IntegrableOn (fun z ↦ ‖f z‖ ^ q) (ball (c i) δ) :=
-        ((hfa.continuousOn.norm.rpow_const fun _ _ ↦ Or.inr hq).integrableOn_compact
-          (isCompact_closedBall _ _)).mono_set ball_subset_closedBall
-      rw [ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ by positivity)]
-      refine setLIntegral_congr_fun measurableSet_ball fun z hz ↦ ?_
-      simp only [hG, hH, hf, hupd z (ball_subset_closedBall hz)]
-    have hvol : volume.real (ball (c i) δ) = V := by
-      rw [Measure.real, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
-        ENNReal.toReal_ofReal hδ.le, ENNReal.coe_toReal, NNReal.coe_real_pi, hV, mul_comm]
-    rw [setAverage_eq, hvol, smul_eq_mul] at h2
-    rw [h3, h5, ← ENNReal.ofReal_inv_of_pos hV0, ← ENNReal.ofReal_mul (inv_nonneg.2 hV0.le)]
-    exact ENNReal.ofReal_le_ofReal h2
-  have hiter : ∀ (s : Finset (Fin n)) (x : Fin n → ℂ), (∀ l ∈ s, x l = c l) →
-      G x ≤ (ENNReal.ofReal V)⁻¹ ^ s.card * (∫⋯∫⁻_s, G ∂μ) x := by
+/-- A bound in each variable by the integral in that variable iterates over all the variables to a
+bound by the integral for the product measure. -/
+theorem le_pow_mul_lintegral_pi_of_update {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} [∀ i, SigmaFinite (μ i)]
+    {G : (∀ i, X i) → ℝ≥0∞} (hG : Measurable G) {K : ℝ≥0∞} (hK : K ≠ ⊤) (S : ∀ i, Set (X i))
+    (hone : ∀ (i) (x : ∀ i, X i), x i ∈ S i → G x ≤ K * ∫⁻ t, G (Function.update x i t) ∂μ i)
+    {x : ∀ i, X i} (hx : ∀ i, x i ∈ S i) :
+    G x ≤ K ^ Fintype.card ι * ∫⁻ y, G y ∂Measure.pi μ := by
+  have hiter : ∀ (s : Finset ι) (x : ∀ i, X i), (∀ i ∈ s, x i ∈ S i) →
+      G x ≤ K ^ s.card * (∫⋯∫⁻_s, G ∂μ) x := by
     intro s
     induction s using Finset.induction_on with
     | empty => intro x _; simp
@@ -302,20 +289,85 @@ theorem norm_rpow_le_lintegral_openPolydisc {F : Cn n → ℂ} {c : Cn n} {δ q 
       intro x hx
       refine (ih x fun l hl ↦ hx l (Finset.mem_insert_of_mem hl)).trans ?_
       rw [Finset.card_insert_of_notMem hi, pow_succ, mul_assoc,
-        MeasureTheory.lmarginal_insert' _ hGm hi]
+        MeasureTheory.lmarginal_insert' _ hG hi]
       gcongr
-      have hle : (∫⋯∫⁻_s, G ∂μ) x ≤ (∫⋯∫⁻_s, (fun y ↦ (ENNReal.ofReal V)⁻¹ *
-          ∫⁻ z, G (Function.update y i z) ∂μ i) ∂μ) x := by
+      have hle : (∫⋯∫⁻_s, G ∂μ) x ≤
+          (∫⋯∫⁻_s, (fun y ↦ K * ∫⁻ t, G (Function.update y i t) ∂μ i) ∂μ) x := by
         refine lintegral_mono fun y ↦ hone i _ ?_
         rw [Function.updateFinset_def]
         simp only [hi, dite_false]
         exact hx i (Finset.mem_insert_self _ _)
-      refine hle.trans (le_of_eq ?_)
-      exact lintegral_const_mul' _ _
-        (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hV0).ne')
-  have h1 := hiter Finset.univ (fun j ↦ c j) fun _ _ ↦ rfl
-  rw [MeasureTheory.lmarginal_univ, Finset.card_univ, Fintype.card_fin, ← ENNReal.inv_pow,
-    ← ENNReal.ofReal_pow hV0.le] at h1
+      exact hle.trans_eq (lintegral_const_mul' _ _ hK)
+  have h := hiter Finset.univ x fun i _ ↦ hx i
+  rwa [MeasureTheory.lmarginal_univ, Finset.card_univ] at h
+
+/-- The sub-mean-value inequality for `‖F‖ ^ q` in one of the variables of a polydisc. -/
+private theorem norm_rpow_le_lintegral_slice {F : Cn n → ℂ} {c y : Cn n} {δ q : ℝ} (hδ : 0 < δ)
+    (hq : 0 ≤ q) (hF : AnalyticOnNhd ℂ F {w | ∀ j, ‖w j - c j‖ ≤ δ}) (hy : ∀ j, ‖y j - c j‖ ≤ δ)
+    (i : Fin n) :
+    ENNReal.ofReal (‖F (slice y i (c i))‖ ^ q) ≤ (ENNReal.ofReal (Real.pi * δ ^ 2))⁻¹ *
+      ∫⁻ z in ball (c i) δ, ENNReal.ofReal (‖F (slice y i z)‖ ^ q) := by
+  have hV0 : 0 < Real.pi * δ ^ 2 := by positivity
+  set f : ℂ → ℂ := fun z ↦ F (slice y i z) with hf
+  have hfa : AnalyticOnNhd ℂ f (closedBall (c i) δ) := by
+    intro z hz
+    have hmem : slice y i z ∈ {w : Cn n | ∀ j, ‖w j - c j‖ ≤ δ} := by
+      intro j
+      rcases eq_or_ne j i with rfl | hj
+      · simpa [slice_apply, ← dist_eq_norm] using hz
+      · simpa [slice_apply, hj] using hy j
+    exact (hF _ hmem).comp (analyticAt_coordSlice _ i z)
+  have h1 := hfa.norm_rpow_le_setAverage_ball hδ hq
+  have h2 : ∫⁻ z in ball (c i) δ, ENNReal.ofReal (‖f z‖ ^ q) =
+      ENNReal.ofReal (∫ z in ball (c i) δ, ‖f z‖ ^ q) := by
+    have hint : IntegrableOn (fun z ↦ ‖f z‖ ^ q) (ball (c i) δ) :=
+      ((hfa.continuousOn.norm.rpow_const fun _ _ ↦ Or.inr hq).integrableOn_compact
+        (isCompact_closedBall _ _)).mono_set ball_subset_closedBall
+    rw [ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ ↦ by positivity)]
+  have hvol : volume.real (ball (c i) δ) = Real.pi * δ ^ 2 := by
+    rw [Measure.real, Complex.volume_ball, ENNReal.toReal_mul, ENNReal.toReal_pow,
+      ENNReal.toReal_ofReal hδ.le, ENNReal.coe_toReal, NNReal.coe_real_pi, mul_comm]
+  rw [setAverage_eq, hvol, smul_eq_mul] at h1
+  change ENNReal.ofReal (‖f (c i)‖ ^ q) ≤ _
+  rw [h2, ← ENNReal.ofReal_inv_of_pos hV0, ← ENNReal.ofReal_mul (inv_nonneg.2 hV0.le)]
+  exact ENNReal.ofReal_le_ofReal h1
+
+/-- **Sub-mean-value inequality on polydiscs** for `‖F‖ ^ q`. -/
+theorem norm_rpow_le_lintegral_openPolydisc {F : Cn n → ℂ} {c : Cn n} {δ q : ℝ} (hδ : 0 < δ)
+    (hq : 0 ≤ q) (hF : AnalyticOnNhd ℂ F {w | ∀ j, ‖w j - c j‖ ≤ δ}) :
+    ENNReal.ofReal ((Real.pi * δ ^ 2) ^ n * ‖F c‖ ^ q) ≤
+      ∫⁻ w in openPolydisc c δ, ENNReal.ofReal (‖F w‖ ^ q) := by
+  set V : ℝ := Real.pi * δ ^ 2
+  have hV0 : 0 < V := by positivity
+  -- the integrand, extended from the closed polydisc by the retraction
+  set cl : (Fin n → ℂ) → Cn n := polyRetract (fun j ↦ c j) δ with hcl
+  have hclm : ∀ x, ∀ j, ‖cl x j - c j‖ ≤ δ := norm_polyRetract_sub_le _ hδ.le
+  set G : (Fin n → ℂ) → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (‖F (cl x)‖ ^ q) with hG
+  have hGm : Measurable G :=
+    ((hF.continuousOn.comp_continuous (continuous_polyRetract _ _) hclm).norm.rpow_const
+      fun _ ↦ Or.inr hq).measurable.ennreal_ofReal
+  set μ : Fin n → Measure ℂ := fun j ↦ volume.restrict (ball (c j) δ) with hμ
+  have : ∀ j, IsFiniteMeasure (μ j) := fun j ↦
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have hone : ∀ (i : Fin n) (x : Fin n → ℂ), x i ∈ ({c i} : Set ℂ) →
+      G x ≤ (ENNReal.ofReal V)⁻¹ * ∫⁻ z, G (Function.update x i z) ∂μ i := by
+    intro i x hx
+    rw [mem_singleton_iff] at hx
+    have hxc : cl x i = c i :=
+      (polyRetract_apply_of_le hδ (by simp [hx, hδ.le])).trans hx
+    have h1 := norm_rpow_le_lintegral_slice hδ hq hF (hclm x) i
+    have h2 : slice (cl x) i (c i) = cl x := by
+      rw [← hxc]
+      exact slice_self _ i
+    rw [h2] at h1
+    refine h1.trans_eq (congrArg _ ?_)
+    refine setLIntegral_congr_fun measurableSet_ball fun z hz ↦ ?_
+    have h3 : ‖z - c i‖ ≤ δ := (mem_ball_iff_norm.1 hz).le
+    simp only [hG, hcl, polyRetract_update hδ x i h3]
+  have h1 := le_pow_mul_lintegral_pi_of_update (μ := μ) hGm
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hV0).ne') (fun j ↦ {c j}) hone
+    (x := fun j ↦ c j) fun _ ↦ rfl
+  rw [Fintype.card_fin, ← ENNReal.inv_pow, ← ENNReal.ofReal_pow hV0.le] at h1
   have h2 : ∫⁻ x, G x ∂Measure.pi μ = ∫⁻ w in openPolydisc c δ, ENNReal.ofReal (‖F w‖ ^ q) := by
     have h3 : openPolydisc c δ = WithLp.ofLp ⁻¹' (univ.pi fun j ↦ ball (c j) δ) := by
       ext w
@@ -323,18 +375,26 @@ theorem norm_rpow_le_lintegral_openPolydisc {F : Cn n → ℂ} {c : Cn n} {δ q 
     rw [h3, setLIntegral_eq_pi, hμ, ← Measure.restrict_pi_pi, ← volume_pi]
     refine setLIntegral_congr_fun (MeasurableSet.univ_pi fun _ ↦ measurableSet_ball)
       fun x hx ↦ ?_
-    have h4 := hclid x fun j ↦ by
-      rw [← dist_eq_norm]
-      exact (mem_ball.1 (hx j (mem_univ j))).le
-    simp only [hG, hH, h4]
+    have h4 : cl x = WithLp.toLp 2 x :=
+      polyRetract_of_le hδ fun j ↦ (mem_ball_iff_norm.1 (hx j (mem_univ j))).le
+    simp only [hG, h4]
   have h5 : G (fun j ↦ c j) = ENNReal.ofReal (‖F c‖ ^ q) := by
-    have h6 := hclid (fun j ↦ c j) fun j ↦ by simp [hδ.le]
-    simp only [hG, hH, h6]
+    have h6 : cl (fun j ↦ c j) = c :=
+      polyRetract_of_le hδ fun j ↦ by simp [hδ.le]
+    simp only [hG, h6]
   rw [h2, h5] at h1
   rw [ENNReal.ofReal_mul (pow_nonneg hV0.le n)]
   have h7 : ENNReal.ofReal (V ^ n) ≠ 0 := (ENNReal.ofReal_pos.2 (pow_pos hV0 n)).ne'
   refine (mul_le_mul_right h1 _).trans_eq ?_
   rw [← mul_assoc, ENNReal.mul_inv_cancel h7 ENNReal.ofReal_ne_top, one_mul]
+
+/-- The volume of a polydisc of radius `1 / k` of `ℂⁿ` is at least `k⁻²ⁿ`. -/
+theorem inv_pow_le_pi_mul_one_div_sq_pow (n : ℕ) {k : ℝ} (hk : 0 < k) :
+    (k ^ (2 * n))⁻¹ ≤ (Real.pi * (1 / k) ^ 2) ^ n := by
+  rw [pow_mul, ← inv_pow]
+  refine pow_le_pow_left₀ (by positivity) ?_ n
+  rw [one_div, inv_pow]
+  exact le_mul_of_one_le_left (by positivity) (by linarith [Real.pi_gt_three])
 
 /-- The pairs of a real centre and a point of the polydisc about it form an open set. -/
 theorem isOpen_setOf_mem_openPolydisc (n : ℕ) (δ : ℝ) :
@@ -426,11 +486,7 @@ theorem analyticAt_and_norm_rpow_le_of_near {F : Cn n → ℂ} {c w : Cn n} {R q
     exact lintegral_mono_set fun z hz ↦ (hwj z fun j ↦ (hz j).le).1
   have h4 := ENNReal.toReal_mono (lintegral_openPolydisc_polyWeight_ne_top hq hF c _) (h1.trans h2)
   rw [ENNReal.toReal_ofReal (by positivity)] at h4
-  have h5 : (k ^ (2 * n))⁻¹ ≤ (Real.pi * (1 / k) ^ 2) ^ n := by
-    rw [pow_mul, ← inv_pow]
-    refine pow_le_pow_left₀ (by positivity) ?_ n
-    rw [one_div, inv_pow]
-    exact le_mul_of_one_le_left (by positivity) (by linarith [Real.pi_gt_three])
+  have h5 := inv_pow_le_pi_mul_one_div_sq_pow n hk
   have h7 := (mul_le_mul_of_nonneg_right h5 (Real.rpow_nonneg (norm_nonneg (F w)) q)).trans h4
   rwa [inv_mul_le_iff₀ (pow_pos hk _)] at h7
 
@@ -441,7 +497,7 @@ theorem lintegral_cube_le (r : ℝ) {δ : ℝ} (hδ : 0 ≤ δ) {H : Cn n → �
     ∫⁻ u in cube n r, ∫⁻ w in openPolydisc (toCn u) δ, H w ≤
       ENNReal.ofReal ((2 * δ) ^ n) *
         ∫⁻ w in {w : Cn n | ∀ j, |(w j).re| < r + δ ∧ |(w j).im| < δ}, H w := by
-  set E : Set (Cn n) := {w | ∀ j, |(w j).re| < r + δ ∧ |(w j).im| < δ} with hE
+  set E : Set (Cn n) := {w | ∀ j, |(w j).re| < r + δ ∧ |(w j).im| < δ}
   set Ω : Set (Rn n × Cn n) := {x | x.2 ∈ openPolydisc (toCn x.1) δ}
   have hΩo : IsOpen Ω := isOpen_setOf_mem_openPolydisc n δ
   have hm : Measurable (Ω.indicator fun x : Rn n × Cn n ↦ H x.2) :=
@@ -453,16 +509,7 @@ theorem lintegral_cube_le (r : ℝ) {δ : ℝ} (hδ : 0 ≤ δ) {H : Cn n → �
   simp only [h1]
   rw [lintegral_lintegral_swap (f := fun u w ↦ Ω.indicator (fun x : Rn n × Cn n ↦ H x.2) (u, w))
     hm.aemeasurable]
-  have hEm : MeasurableSet E := by
-    have h : E = ⋂ j, {w : Cn n | |(w j).re| < r + δ} ∩ {w : Cn n | |(w j).im| < δ} := by
-      ext w
-      simp [hE]
-    rw [h]
-    refine .iInter fun j ↦ .inter ?_ ?_
-    · exact (isOpen_lt (Complex.continuous_re.comp (PiLp.continuous_apply 2 _ j)).abs
-        continuous_const).measurableSet
-    · exact (isOpen_lt (Complex.continuous_im.comp (PiLp.continuous_apply 2 _ j)).abs
-        continuous_const).measurableSet
+  have hEm : MeasurableSet E := (isOpen_setOf_abs_re_im_lt n _ _).measurableSet
   rw [← lintegral_indicator hEm, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun w ↦ ?_
   -- the set of the centres in the cube whose polydisc contains `w`
@@ -548,5 +595,44 @@ theorem norm_sub_le_of_forall_polydisc {F : Cn n → ℂ} {u u' : Cn n} {d δ B 
   have h1 : φ 1 = F u' := by simp [hφ]
   rw [h0, h1, sub_zero, norm_one, mul_one, div_div_eq_mul_div] at h
   exact h
+
+/-- The Lebesgue measure of the real segment `[-r, r]`, seen as a measure on `ℂ`. -/
+def segmentMeasure (r : ℝ) : Measure ℂ := (volume.restrict (Icc (-r) r)).map Complex.ofReal
+
+/-- The measure of a segment is finite. -/
+instance (r : ℝ) : IsFiniteMeasure (segmentMeasure r) := by
+  unfold segmentMeasure
+  infer_instance
+
+/-- The total mass of the measure of the segment `[-r, r]`. -/
+theorem segmentMeasure_univ (r : ℝ) : segmentMeasure r univ = ENNReal.ofReal (2 * r) := by
+  rw [segmentMeasure, Measure.map_apply Complex.measurable_ofReal MeasurableSet.univ,
+    preimage_univ, Measure.restrict_apply_univ, Real.volume_Icc, sub_neg_eq_add, two_mul]
+
+/-- The integral for the measure of the segment `[-r, r]` of the values of a continuous
+nonnegative function of the real variable is its interval integral. -/
+theorem lintegral_segmentMeasure {r : ℝ} (hr : 0 ≤ r) {f : ℂ → ℝ≥0∞} {H : ℝ → ℝ}
+    (hH : ContinuousOn H (Icc (-r) r)) (hH0 : ∀ t, 0 ≤ H t)
+    (hf : ∀ t ∈ Icc (-r) r, f t = ENNReal.ofReal (H t)) :
+    ∫⁻ z, f z ∂segmentMeasure r = ENNReal.ofReal (∫ t in -r..r, H t) := by
+  rw [segmentMeasure,
+    Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.lintegral_map,
+    intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc,
+    ofReal_integral_eq_lintegral_ofReal (hH.integrableOn_compact isCompact_Icc)
+      (Eventually.of_forall hH0)]
+  exact setLIntegral_congr_fun measurableSet_Icc hf
+
+/-- The product of the measures of the segment `[-r, r]` is the Lebesgue measure of the cube. -/
+theorem lintegral_pi_segmentMeasure (r : ℝ) {G : (Fin n → ℂ) → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ x, G x ∂Measure.pi (fun _ : Fin n ↦ segmentMeasure r) =
+      ∫⁻ u in cube n r, G fun i ↦ (u i : ℂ) := by
+  have hmap : Measure.pi (fun _ : Fin n ↦ segmentMeasure r) =
+      (Measure.pi fun _ : Fin n ↦ volume.restrict (Icc (-r) r)).map fun u i ↦ (u i : ℂ) :=
+    (Measure.pi_map_pi fun _ ↦ Complex.measurable_ofReal.aemeasurable).symm
+  rw [hmap, lintegral_map hG (by fun_prop), ← Measure.restrict_pi_pi, ← volume_pi,
+    cube_eq_preimage_pi,
+    ← (PiLp.volume_preserving_toLp (Fin n)).setLIntegral_comp_preimage_emb
+      (MeasurableEquiv.toLp 2 (Fin n → ℝ)).measurableEmbedding]
+  rfl
 
 end RealSampling

@@ -33,4 +33,13 @@ NOTEBOOK: in the paper `U_k={z∈X:|y|≤1/k}`; this set can be unbounded even i
 * The differences in `exists_isMajorant` (SIMPLIFICATION): Cauchy's estimate is applied to `t ↦ F(u+t(u'-u))`, without gradient.
 * `exists_complexTube_subset`: injectivity of `Ψ` comes from the strict derivative and an antilipschitz constant; no inverse function theorem.
 * `theorem10_sup`: for `k<k₀` finitely many points of `M` separate `H_k(M)`; a basis of `H_k(M)` is bounded on the tube.
-* Unused hypotheses of frozen statements (harmless, statements unchanged): `ρ ≤ 1` in `exists_norm_chart_le`, `p.totalDegree ≤ k` in `lemma8`.
+* The hypothesis `ρ ≤ 1` of the document was not used and is removed from `exists_norm_chart_le` and
+  `exists_setIntegral_tube_chart_le`. `lemma8` has no bound on the degree of `p`.
+* Files: the tube estimate (`tube`, `exists_setIntegral_tube_le_pi`, `exists_setIntegral_tube_chart_le`) is in
+  `Tube/TubeEstimate`, the majorants in `Tube/Majorant`; the complexification of `P` and
+  `IsNonsingularVariety.exists_complexTube_subset` are in `Tube/LocalComplexification`, Theorem 10 and
+  Lemma 8 in `Tube/Complexification`.
+* Shared steps: `le_pow_mul_lintegral_pi_of_update` (iteration over the variables), `polyRetract`
+  (retraction onto a polydisc) and `segmentMeasure` (real segment in `ℂ`), in `Tube/Polydisc`.
+* Names: `rpow_integral_le` is now `rpow_integral_abs_le`; `reV`, `imV`, `cproj` are now `reCoords`,
+  `imCoords`, `complexifyCLM`.

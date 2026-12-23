@@ -156,8 +156,8 @@ private theorem exists_bernsteinWalsh_chart (hM : IsCompact M) (hMne : M.Nonempt
             (∀ x ∈ M, ‖MvPolynomial.eval (fun i ↦ (x i : ℂ)) p‖ ≤ B) →
               ‖MvPolynomial.eval (fun i ↦ G w i) p‖ ≤ D ^ k * B := by
   obtain ⟨θ, hθ0, hθ1, H⟩ := exists_norm_chart_le hM hs ha
-  refine ⟨θ, hθ0, hθ1, fun ρ hρ hρ1 ↦ ?_⟩
-  obtain ⟨C, hC1, hC⟩ := H ρ hρ hρ1
+  refine ⟨θ, hθ0, hθ1, fun ρ hρ _ ↦ ?_⟩
+  obtain ⟨C, hC1, hC⟩ := H ρ hρ
   have := isFiniteMeasure_vol hM hs
   set V : ℝ := (vol n M).real univ
   have hV : 0 ≤ V := measureReal_nonneg
