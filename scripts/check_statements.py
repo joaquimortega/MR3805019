@@ -56,7 +56,13 @@ def files_at_ref():
 
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
-APPROVED: dict[str, str] = {}
+APPROVED: dict[str, str] = {
+    "IsKernel.eq_sum": "unused hypothesis hV removed",
+    "IsKernel.diag_le_mul": "unused hypothesis hV removed",
+    "liminfGE_of_lipschitz": "instances moved from the section variables",
+    "limsupLE_of_lipschitz": "instances moved from the section variables",
+    "LimsupLE.measure_le_of_frontier": "instances moved from the section variables",
+}
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for
 # instance when a long file is split): it counts as unchanged if its statement is identical there.

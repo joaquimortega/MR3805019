@@ -18,3 +18,11 @@ This is the estimate of the "complex" Wasserstein distance in the paper; the dua
 **Weak limits.** `liminfGE_of_lipschitz`: `X` is proper; every continuous `f≥0` is the increasing limit of `f_j` Lipschitz with compact support: `f_j(x)=χ_j(x)·inf_y(min(f(y),j)+j d(x,y))`, `χ_j(x)=min(1,(j+1-d(x,x_0))^+)`: the infimum is `j`-Lipschitz, `≤j`, increasing in `j`, with limit `f`; `f_j` is `2j`-Lipschitz. (`Ω=univ` apart if `infDist · Ωᶜ` is used.) Then `∫f_jdσ₀≤liminf∫f_jdσ_k≤liminf∫f dσ_k` and monotone
 convergence. Measures of open sets: `1_Ω` is the increasing limit of continuous functions (`thickenedIndicator` of the complement, or the same argument with `f=1_Ω` lower semicontinuous). `frontier`: `Ω⊂int Ω∪∂Ω`.
 `limsupLE_of_lipschitz`: for bounded `f≤B`, `f_j(x)=sup_y(f(y)-j d(x,y))` is `j`-Lipschitz, `≤B`, decreasing to `f`; `limsup∫f dσ_k≤limsup∫f_jdσ_k≤∫f_jdσ₀→∫f dσ₀` (dominated convergence, `σ₀` probability). `frontier`: `thickenedIndicator` of the closure.
+
+## Implementation notes
+* The inner product space is the image of `V` in `Lp ℝ 2 ν` (`IsL2Space.Model`, private).
+* SIMPLIFICATION. `liminfGE_of_lipschitz` uses `f_j(x) = min (g_j x) (j - d(x,x₀))⁺`, where
+  `g_j x = inf_y (min(f y, j) + j d(x,y))`, instead of the product with a cut-off.
+* The dual frame and dual basis are first proved in an abstract finite-dimensional inner product
+  space (`dual_frame_aux`, `dual_basis_aux`); the dual basis comes from the Gram map.
+* After the implementation the unused hypothesis `hV` was removed from `IsKernel.eq_sum` and `IsKernel.diag_le_mul`, and the instances of the section `Weak` are assumed only where they are used.
