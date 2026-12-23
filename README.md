@@ -1,0 +1,82 @@
+# Formalization of Berman–Ortega-Cerdà, *Sampling of real multivariate polynomials and pluripotential theory* (2018)
+
+A Lean 4 / Mathlib formalization of
+
+> R. J. Berman, J. Ortega-Cerdà, *Sampling of real multivariate polynomials and pluripotential theory*, Amer. J. Math. 140 (2018), no. 3, 789–820. MR3805019.
+
+The formalization was directed by one of the authors (J. Ortega-Cerdà).
+
+## What is proved
+
+`M ⊆ ℝᵐ`, `H_k(M)` is the space of the restrictions to `M` of the real polynomials of total degree at most `k`, with the norm of `L²(e^{-kφ}μ)`, `N_k` its dimension and `K_k` its reproducing kernel. A sequence of finite sets `Λ_k ⊆ M` is *sampling* (*interpolating*) if the normalized kernels at the points of `Λ_k` are
+a frame (a Riesz sequence) of `H_k(M)` with constants that do not depend on `k`.
+
+| Paper | Lean (namespace `RealSampling`) |
+|---|---|
+| **Theorem 1**: a sampling sequence satisfies `lim inf N_k⁻¹ ∑ δ_λ ≥ μ_eq` (without the hypothesis of moderate growth) | `theorem1`; without the equilibrium measure: `IsSampling.liminfGE` |
+| **Theorem 2**: `K_k(x,x) ≃ kⁿ` on a smooth compact variety, and the density condition | `theorem2_kernel`, `theorem2_density` |
+| **Theorem 3**: `M` is algebraic iff it satisfies a Bernstein inequality iff it has sampling sequences | `theorem3` |
+| **Theorem 4**: `K_k(x,x) ≃ min(kⁿ/√d(x), kⁿ⁺¹)` on a smooth convex domain, and the density condition | `theorem4_kernel`, `theorem4_density` |
+| **Theorem 5**: an interpolating sequence satisfies `lim sup N_k⁻¹ ∑ δ_λ ≤ μ_eq` | `theorem5`; for all weighted measures with the Bernstein–Markov property: `theorem5_general` |
+| Example 6: the circle and its complexification | `mem_polySpace_circle_iff`, `bijOn_complexification_circle` |
+| **Proposition 7**: `v_M ≃ \|Im z\|` near `M`; the equilibrium measure is comparable to the volume | `proposition7`, `exists_equilibrium_bounds` |
+| **Lemma 8** | `lemma8` |
+| **Theorem 9**: Bernstein inequality in `L^q`, `1 ≤ q ≤ ∞` | `theorem9` |
+| **Theorem 10** and the remark: the integral on a tube of radius `1/k` in the complexification | `theorem10`, `theorem10_sup` |
+| **Theorem 11**: the converse of Theorem 9 | `theorem11` |
+| **Proposition 12**, **Corollary 13**, **Propositions 14, 15, 16**: Carleson measures, separation, nets | `proposition12`, `corollary13`, `proposition14`, `proposition15`, `exists_isNet`, `proposition16`, `proposition16_sup` |
+| **Theorem 17** and the claim: off-diagonal estimate of the kernel | `theorem17`, `IsKernel.integral_sub_sq_mul_sq` |
+| Section 3.1, claim: `⟨x_n, y_n⟩ ∈ [0, 1]` for the dual frame | `IsL2Space.exists_dual_frame` |
+| (1.7), existence of the kernels | `IsKernel.isGreatest_diag`, `exists_isPolyKernel` |
+| Theorem 4: the equilibrium measure of a convex domain is comparable to `d(x)^{-1/2}dx` | `exists_equilibrium_bounds_convex` |
+| Section 3.4: zeros of orthogonal polynomials and the sampling equality | `IsOrthogonalSeq.card_roots`, `IsOrthogonalSeq.integral_sq_eq`, `IsOrthogonalSeq.tendsto_sub` |
+| "Algebraic" in Theorem 3 cannot mean "zero set": an oval of `y² = x³ - x` | `isCompact_oval`, `isSmoothSubmanifold_oval`, `hasAlgebraicDimLE_oval`, `not_isAlgebraicSet_oval` |
+
+The definitions are in [`RealSampling/Defs.lean`](RealSampling/Defs.lean) and [`RealSampling/Equilibrium.lean`](RealSampling/Equilibrium.lean) (extremal function, Monge–Ampère measure, equilibrium measure).
+
+## The hypothesis from the literature
+
+One result of the literature is not proved here. It is an explicit hypothesis, `BermanBoucksomWittNystrom`, of the statements that contain the equilibrium measure (`theorem1`, `theorem2_density`, `theorem4_density`, `theorem5`, `theorem5_general`, `exists_equilibrium_bounds`, `exists_equilibrium_bounds_convex`):
+
+> R. Berman, S. Boucksom, D. Witt Nyström, *Fekete points and convergence towards equilibrium measures on complex manifolds*, Acta Math. 207 (2011), 1–27: under the Bernstein–Markov property, `N_k⁻¹ K_k(x,x) e^{-kφ} μ` converges weakly to the normalized equilibrium measure.
+
+Its proof needs the Bedford–Taylor theory of the complex Monge–Ampère operator, the energy functional and its differentiability on the projective closure of the complexification; nothing of this is in Mathlib. The equilibrium measure itself is defined, by its characterization on the regular points of the complexification; its existence (Bedford and Taylor) is not proved.
+All the other results that the paper quotes are proved: the estimates of Sadullaev, Brudnyi, Demailly, Guillemin–Stenzel and Nevai are replaced by direct proofs, and Hörmander's theorem in `ℂᵐ` is proved.
+
+## What the formalization found
+
+The main theorems are correct with small precisions. [`NOTEBOOK.md`](NOTEBOOK.md) lists the errors and gaps, all of them repaired; the main ones:
+
+- **Theorem 3** (1): "algebraic" must mean "contained in an algebraic set of the same dimension". With "zero set of polynomials" the theorem is false (`not_isAlgebraicSet_oval`).
+- **Theorem 1** (2): the proof uses the moderate growth at the points of `Λ_k`, which can be outside the support of `μ`, where it is not assumed. A change in the proof repairs it, and then the hypothesis is not needed.
+- **Theorem 5** (3) is stated for all varieties, but its proof is for smooth compact ones; another proof gives it in general.
+- **Theorem 9 and Proposition 16** (4, 11): the interpolation between `q = 1` and `q = ∞` is not justified; the proof for `q = 1` works for all `q`.
+- **Section 3.4** (7): the zeros of the orthogonal polynomials are in the convex hull of the support of the measure, not in the support.
+
+A corrected version of the paper is [`fixed/sampling_real_fixed.pdf`](fixed/sampling_real_fixed.pdf).
+
+## Status
+
+@@STATUS@@
+
+## Building
+
+Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893` (Hilbert–Serre theorem, Krull dimension of polynomial rings, Poincaré inequality, complexification of real analytic maps, Levi forms), and the library `AnalysisToolkit` `v0.3.0` (private repository `joaquimortega/AnalysisToolkit`, which fixes the versions of the other two).
+
+```sh
+lake exe cache get
+lake build RealSampling
+```
+
+## Repository
+
+| Path | Content |
+|---|---|
+| `RealSampling/` | the formalization: `Defs.lean`, `Equilibrium.lean`, `Main.lean`; `Hilbert/` (frames, Riesz sequences, transport), `Algebra/`, `OneVariable/`, `Geometry/`, `Tube/`, `Estimates/`, `Convex/`, `Extremal/`, `Examples/` |
+| `RealSamplingChallenge.lean`, `RealSamplingSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
+| `blueprint/` | one detailed proof document per module, guides, quality pass |
+| `reviews/` | independent reviews of the statements and proofs before the implementation |
+| `NOTEBOOK.md` | errors, gaps, choices and simplifications |
+| `fixed/` | the corrected paper (the TeX and the version with changes in red are kept locally) |
+
+Made with Claude Code: design by Claude Opus 5.6, independent reviews by agents, implementation by Claude Sonnet 5.6. License: Apache-2.0.
