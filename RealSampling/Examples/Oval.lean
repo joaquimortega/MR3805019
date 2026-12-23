@@ -286,6 +286,7 @@ private theorem exists_reduction (p : MvPolynomial (Fin 2) ℝ) :
       rw [← hv]
       ring
 
+/-- The oval, the bounded component of the cubic `y² = x³ - x`, is compact. -/
 theorem isCompact_oval : IsCompact oval := by
   have h0 : Continuous fun z : Rn 2 ↦ z 0 := (EuclideanSpace.proj (𝕜 := ℝ) 0).continuous
   have h1 : Continuous fun z : Rn 2 ↦ z 1 := (EuclideanSpace.proj (𝕜 := ℝ) 1).continuous
@@ -302,6 +303,7 @@ theorem isCompact_oval : IsCompact oval := by
       Fin.sum_univ_two, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs, h2]
     linarith
 
+/-- The oval is a smooth submanifold of dimension one of the plane. -/
 theorem isSmoothSubmanifold_oval : IsSmoothSubmanifold 1 oval := by
   intro x hx
   by_cases hy : x 1 = 0
@@ -334,6 +336,8 @@ theorem isSmoothSubmanifold_oval : IsSmoothSubmanifold 1 oval := by
     · have ht' : t < -(3 / 5) := ht
       linarith
 
+/-- The dimension of the space of polynomials of degree `≤ k` on the oval is `O(k)`: the oval has
+algebraic dimension at most one. -/
 theorem hasAlgebraicDimLE_oval : HasAlgebraicDimLE 1 oval := by
   refine hasAlgebraicDimLE_iff.2 ⟨6, fun k hk ↦ ?_⟩
   have hle : polySpace oval k ≤ Submodule.span ℝ (gens k : Set (oval → ℝ)) := by
@@ -355,6 +359,8 @@ theorem hasAlgebraicDimLE_oval : HasAlgebraicDimLE 1 oval := by
   rw [pow_one]
   exact_mod_cast h6
 
+/-- The oval is not the zero set of a family of polynomials: a polynomial that vanishes on it
+vanishes on the whole cubic. -/
 theorem not_isAlgebraicSet_oval : ¬ IsAlgebraicSet oval := by
   rintro ⟨S, hS⟩
   set z : Rn 2 := !₂[2, √6] with hz
