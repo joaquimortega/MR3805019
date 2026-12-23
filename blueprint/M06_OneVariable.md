@@ -1,0 +1,30 @@
+# M06 `OneVariable/Doubling`, `OneVariable/Tube`, `OneVariable/Jackson`
+## Doubling
+**`norm_le_of_card_zeros_le`.** Let `s=2m`, `z=Re^{iθ}`. For `w∈ℂ`, `(1/2π)∫log|w-se^{it}|dt=max(log|w|,log s)` (Mathlib: `circleAverage_log_norm_sub_const_eq_posLog` and its variants in `Mathlib/Analysis/Complex/ValueDistribution/Cartan.lean`,
+`Mathlib/Analysis/SpecialFunctions/Integrals/PosLogEqCircleAverage.lean`). Jensen for `f-c`, `c=se^{it}` (`c≠f(0)` as `|f(0)|≤m`), Mathlib `MeromorphicOn.circleAverage_log_norm`: `avg_{|z|=R}log|f-c|-log|f(0)-c|=Σ_z D_c(z)log(R/|z|)`, `D_c` the divisor of `f-c` on `closedBall 0 R`.
+`|f|≤m<|c|` in the disc of radius `r`, so all the zeros have `|z|≥r`, and the right side is `≤p log(R/r)` unless `c∈S` (finitely many `t`). Average over `t` (Fubini; the function `log|f(z)-se^{it}|` is integrable on the torus):
+`avg_{|z|=R}max(log|f|,log s)-log s≤p log(R/r)`, i.e. `avg_{|z|=R}log⁺|f/2m|≤p log(R/r)`. `log⁺|f/2m|` is subharmonic: for `|z|≤R/2` the Poisson kernel is `≤3`, so `log⁺|f(z)/2m|≤3p log(R/r)`.
+(Poisson–Jensen inequality for `log⁺|f|`: search Mathlib (`HarmonicOnNhd`, `circleAverage…poissonKernel`), Tau Ceti `Analysis/Complex/Jensen…`, siblings MR2538941, MR2218984. Alternative without Poisson: apply Jensen with centre `z`: after a Möbius automorphism of the disc `f∘φ_z`; or use Fubini in reverse: for each `c`,
+`log|f(z)-c|≤` Poisson integral.) To avoid Fubini one may use the characteristic function in Mathlib: Cartan's formula `ValueDistribution.characteristic…` is exactly this average.
+**`exists_finite_forall_divisor_le`.** `A(z,c)` is the zero polynomial in `z` only for finitely many `c`: if `A=Σ_jA_jw^j`, some coefficient `[z^i]` of `A` is a nonzero polynomial in `w`; `S` = its roots. For `c∉S` the polynomial `a(z)=A(z,c)≠0` has degree `≤p`. In the disc,
+`a(z)=A(z,c)-A(z,f(z))=(c-f(z))·h(z)`, `h` analytic (`Polynomial.sub_dvd_eval_sub` over the ring of analytic functions, or `A(z,c)-A(z,w)=(c-w)B(z,w)` with `B` polynomial). So the order of `f-c` at each point is at most the order of `a`
+(if `f≡c` then `a≡0`, contradiction), and the sum of orders of `a` is `≤deg a≤p`.
+**`exists_norm_eval_le_mul_integral`.** By scaling (`Q(rz)`) `r=1`. Divide `[-1,1]` into `N+1` intervals `I_j` of length `h=2/(N+1)`. In the middle third of `I_j` there is `t_j` with `|Q(t_j)|≤(3/h)∫_{I_j}|Q|`. `|t_i-t_j|≥h/3·|i-j|`… (centres at distance `h|i-j|`, displacement `≤h/6` each: `≥h(|i-j|-1/3)≥(2/3)h|i-j|`).
+Lagrange interpolation (Mathlib `Lagrange.eq_interpolate`): `|Q(z)|≤Σ_j|Q(t_j)|Π_{i≠j}|z-t_i|/|t_j-t_i|≤Σ_j|Q(t_j)|·2^N/((2h/3)^N j!(N-j)!)`, and `j!(N-j)!≥N!/2^N`, `h=2/(N+1)`, `(N+1)^N/N!≤e^{N+1}`: so `≤(3e·…)^{N}·…·∫|Q|`. All constants are absorbed in `C^N` as `N≥1`.
+**`exists_radius_norm_le_mul_integral`.** Let `C₀` be the constant above, `r=1/(16C₀)≤1/16`. Let `f`, `D`, `k` be given, `B=sup_{|z|≤r}|f|` (attained). `|f|≤D^kB` in the unit disc, so the Taylor coefficients satisfy `|a_j|≤D^kB`. `T`=Taylor polynomial of degree `N=Ak`; on `|z|≤r`
+`|f-T|≤D^kB r^{N+1}/(1-r)≤2D^kr^NB=:η`. `sup_{|z|≤r}|T|≤C₀^Nr⁻¹∫_{-r}^r|T|≤C₀^Nr⁻¹(∫|f|+2rη)`. So `B≤C₀^Nr⁻¹∫|f|+(2C₀^N+1)η`, and `(2C₀^N+1)·2D^kr^N≤6D^k(C₀r)^N=6D^k16^{-Ak}≤1/2` if `A` is such that `16^A≥12D`. Hence `B≤2C₀^{Ak}r⁻¹∫|f|≤C^k∫|f|`.
+## Tube
+**`integral_norm_trigPoly_rpow_le`.** Toolkit `AnalysisToolkit.CirclePolynomials.Dilation`: `circleAverage_norm_eval_rpow_le_pow_mul`: `‖P(ρ·)‖_q≤ρ^{deg}‖P‖_q`, `ρ≥1`. For `b≤0`: `|T(a+ib)|=e^{Nb}|P(e^{-b}e^{ia})|`, `ρ=e^{-b}≥1`, so `‖T(·+ib)‖_q≤e^{Nb}e^{-2Nb}‖T‖_q=e^{N|b|}‖T‖_q`.
+For `b>0` apply this to `conj T(conj θ)` (the polynomial with conjugate coefficients reversed: `T(-θ)` is simpler: `P*(w)=w^{2N}P(1/w)`, `Polynomial.reverse`/`reflect (2N)`).
+**`exists_setIntegral_tube_le`.** Let `s=3/4`. Truncation: `Q` Taylor polynomial of degree `N=Ak`; the coefficients are `≤E^kI`. For `|z|≤4/5`: `|f-Q|≤5E^k(4/5)^NI≤I` when `A` is large (`5E(4/5)^A≤1`).
+`T(θ)=Q(s sinθ)cosθ` is a trigonometric polynomial of degree `N+1`. `∫_{-π}^π|T|^q=2∫_{-π/2}^{π/2}|Q(s sinθ)|^q|cosθ|^qdθ≤2∫|Q(s sinθ)|^qcosθdθ=(2/s)∫_{-s}^s|Q|^q`. By the first lemma, for `|b|≤b₀/k`: `∫|T(a+ib)|^qda≤e^{q(N+1)b₀/k}(2/s)∫_{-s}^s|Q|^q≤C^q∫_{-s}^s|Q|^q`.
+Change of variables: `ψ(θ)=s sinθ` is injective on `|Re θ|<π/2`, and maps a neighbourhood of the origin onto a neighbourhood of `{|x|≤1/2, y=0}`: there are `c₁,b₁>0` such that for every `h≤b₁`, `{|x|<1/2,|y|<h}⊂ψ({|Re θ|<π/3+…,|Im θ|<c₁h})`, and there `|cosθ|≥c₂`, `|ψ'|≤s·cosh`.
+Explicitly: `θ=α+iβ`, `ψ=s(sinα coshβ+i cosα sinhβ)`. For `z=x+iy`, `|x|≤1/2`, `|y|≤1/8`, `θ=arcsin(z/s)` (`|z/s|<1`): use the inverse function `arcsin w=∫_0^1w/√(1-t²w²)dt`, `|Im arcsin w|≤C|Im w|`. *Alternative without change of variables in ℂ*: Fubini on horizontal lines is not available for `z`;
+it is enough to have the measure inequality `∫_{strip}G(z)dA(z)≤∫_{Θ}G(ψ(θ))|ψ'(θ)|²dA(θ)` (`MeasureTheory.lintegral_image_eq_lintegral_abs_det_fderiv_mul` on the injective set).
+So `∫_{strip}|Q|^q≤C∫_{|Re θ|<π/2,|Im θ|<c₁a/k}|Q(ψ(θ))|^q1_{…}dA≤C c₂^{-q}∫|T|^q≤(C^q/k)∫_{-s}^s|Q|^q`. Finally `|Q|≤|f|+I`, `|f|≤|Q|+I`, `(u+v)^q≤2^{q-1}(u^q+v^q)`, area of the strip `≤2a/k`.
+For small `k` (`a/k>b₁'`) there is a direct bound: `|f|≤E^kI` with `k≤k₀`, the area is `≤1`, `≤E^{k₀q}I^q≤(C^q/k)I^q`.
+## Jackson
+**`exists_jackson`.** `D_M(θ)=(sin(Mθ/2)/(M sin(θ/2)))²` is a polynomial of degree `M-1` in `cosθ`: `sin²(Mθ/2)/sin²(θ/2)=M+2Σ_{j<M}(M-j)cos jθ` (Fejér) and `cos jθ=T_j(cosθ)` (Chebyshev, Mathlib `Polynomial.Chebyshev.T_real_cos`). Shorter: `(1-T_M(x))/(1-x)` is the polynomial `(1-T_M)/(1-X)` (`T_M(1)=1`), and
+`(1-cos Mθ)/(1-cosθ)=sin²(Mθ/2)/sin²(θ/2)`. `Q=((1-T_M)/((1-X)M²))^N`, `M=⌊k/N⌋+1`, degree `N(M-1)≤k` (`N=0`: `Q=1`). `Q(1)=1`: `T_M'(1)=M²`, or continuity as `θ→0`. `0≤D_M≤1`: `|sin Mα|≤M|sinα|`. For `|θ|≤π`: `|sin(θ/2)|≥|θ|/π`, `D_M≤(π/(M|θ|))²`, `M≥k/N`; so
+`D_M≤min(1,(πN/(k|θ|))²)≤C(1+k|θ|)^{-2}`.
+**`exists_peak`.** `Q(t)=Q_J(1-2t)`, `t=(1-cosθ)/2=sin²(θ/2)`, `θ∈[0,π]`, `√t=sin(θ/2)≤θ/2`, so `1+kθ≥1+k√t`. Lower bound: `D_M(θ)≥1-CM²θ²` (`sin x≥x-x³/6`), `M≤k/N+1≤2k`, so `Q≥1/2` for `θ≤c'/k`, and `θ≤π√t`.

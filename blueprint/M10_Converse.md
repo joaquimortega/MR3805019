@@ -1,0 +1,8 @@
+# M10 `Estimates/Converse` (Theorem 11)
+**Poincaré (`integral_sub_average_rpow_le`).** `Q` the cube of centre `a`, half side `s`. For `u,v∈Q`: `F(u)-F(v)=∫_0^1DF(v+t(u-v))(u-v)dt`, `|u-v|≤2√n s`. Jensen: `|F(u)-avg F|^q≤⨍_Q|F(u)-F(v)|^qdv≤(2√n s)^q⨍_Q∫_0^1|DF(v+t(u-v))|^qdt dv`. Integrate in `u`: for `t≤1/2` substitute `v→z=v+t(u-v)`, `dz=(1-t)^ndv`, `z∈Q` (convex):
+`∫_Q|DF(z)|^q(1-t)^{-n}dz≤2^n∫_Q|DF|^q`; for `t≥1/2` substitute `u→z`. Total `≤2^n(2√n s)^q∫_Q|DF|^q`. (`n=0`: trivial, `Q` is a point.) Search first: Mathlib/Tau Ceti may have a Poincaré inequality on convex sets.
+**Theorem 11.** Let `|∇_tp|_q≤C₀deg(p)|p|_q`. Fix `ρ` of `exists_graphChart`, points `a_1..a_L` with `M=∪B(a_i,ρ/2)`, charts `g_i`. For an integer `N≥1` divide `cube(ρ/2)` in `N^n` closed cubes `Q_{ij}` of half side `s=ρ/(2N)` (they cover it). Let `p` have degree `≤k`, `k≥1`, and suppose that all the averages of `p∘g_i` on `Q_{ij}` vanish. `q<∞`:
+`∫_M|p|^q≤CΣ_i∫_{cube(ρ/2)}|p∘g_i|^q≤CΣ_{ij}∫_{Q_{ij}}|p∘g_i-avg|^q≤C2^n(2√n s)^qΣ_i∫_{cube(ρ/2)}|D(p∘g_i)|^q≤(C's)^q∫_M|∇_tp|^q≤(C'sC₀k)^q∫_M|p|^q`
+(`C` independent of `s`, `k`; the measure comparison of M07 and `norm_fderiv_le`). If `N=⌈Ak⌉` with `A` large, `C'sC₀k<1`, so `∫|p|^q=0` and `p=0` on `M`. `q=∞`: for `u∈Q_{ij}`, `|p∘g_i(u)|≤sup_{v∈Q}|F(u)-F(v)|≤2√n s·sup|DF|≤C'sC₀k sup|p|`.
+So the linear map `H_k→ℝ^{L N^n}`, `p↦`averages, is injective: `N_k≤L⌈Ak⌉^n≤Ck^n`, and `hasAlgebraicDimLE_iff` gives the claim. The integrability of the gradient is needed only for `lintegral`: use `lintegral` everywhere.
+The paper takes balls `B_M(λ,ε/k)` of an `ε`-net instead of cubes in charts; with cubes no net and no Poincaré inequality on `M` are needed. The function `p` is a polynomial representative of degree `≤k` of the element of `H_k`.

@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+module
+
+public import RealSampling.Estimates.Nets
+public import RealSampling.Estimates.Separation
+public import RealSampling.Hilbert.Sampling
+public import RealSampling.Hilbert.Interpolation
+public import RealSampling.Convex.Domain
+
+/-!
+# Main theorems
+
+Theorems 1–5 of the paper. The theorem of Berman, Boucksom and Witt Nyström is a hypothesis
+(`BermanBoucksomWittNystrom`) of the parts that mention the equilibrium measure; there is a
+version of each of them for every weak limit of the Bergman measures without this hypothesis.
+-/
+
+open MeasureTheory Metric Set Filter Topology
+open scoped ENNReal NNReal ContDiff
+
+@[expose] public noncomputable section
+
+namespace RealSampling
+
+variable {m n : ℕ}
+
+/-- The reproducing kernels of the spaces `H_k(M)` exist and are unique: the hypothesis
+`IsPolyKernel` of the theorems fixes the notation. -/
+theorem exists_isPolyKernel {M : Set (Rn m)} {μ : Measure M} {φ : M → ℝ}
+    (hμ : IsWeightedMeasure M μ φ) : ∃! K : ℕ → M → M → ℝ, IsPolyKernel M μ φ K := by
+  sorry
+
+/-- **Theorem 1.** Let `M` be a real algebraic variety and `(μ, φ)` a weighted measure with the
+Bernstein–Markov property. If `Λ` is sampling, then `lim inf N_k⁻¹ ∑_{λ ∈ Λ_k} δ_λ ≥ μeq`, where
+`μeq` is the normalized equilibrium measure. The moderate growth (2.2) is not needed. -/
+theorem theorem1 {M : Set (Rn m)} (hM : IsAlgebraicSet M) {μ : Measure M} {φ : M → ℝ}
+    (hμ : IsWeightedMeasure M μ φ) {K : ℕ → M → M → ℝ} (hK : IsPolyKernel M μ φ K)
+    (hBM : BernsteinMarkov μ φ K) (hBBW : BermanBoucksomWittNystrom n M μ φ K)
+    {ν : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν) {Λ : ℕ → Finset M}
+    (hΛ : IsSampling M μ φ K Λ) :
+    LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) := by
+  sorry
+
+/-- **Theorem 2.** Let `M` be compact, smooth of dimension `n` and algebraic, and `μ` a volume
+form. Then `kⁿ / C ≤ K_k(x, x) ≤ C kⁿ`, the measure is non-degenerate, it has the Bernstein–Markov
+property and moderate growth. -/
+theorem theorem2_kernel {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
+    (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
+    (hK : IsPolyKernel M μ (fun _ ↦ 0) K) :
+    (∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k → ∀ x,
+        C⁻¹ * (k : ℝ) ^ n ≤ K k x x ∧ K k x x ≤ C * (k : ℝ) ^ n) ∧
+      IsWeightedMeasure M μ (fun _ ↦ 0) ∧ BernsteinMarkov μ (fun _ ↦ 0) K ∧ ModerateGrowth μ K := by
+  sorry
+
+/-- **Theorem 2**, the pluripotential Nyquist bound (1.3). -/
+theorem theorem2_density {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
+    (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
+    (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
+    (hBBW : BermanBoucksomWittNystrom n M μ (fun _ ↦ 0) K)
+    {ν : Measure M} (hν : IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν) {Λ : ℕ → Finset M}
+    (hΛ : IsSampling M μ (fun _ ↦ 0) K Λ) :
+    LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
+      ∀ Ω : Set M, vol n M (frontier Ω) = 0 →
+        ν Ω / ν univ ≤ liminf (fun k ↦ (((Λ k : Set M) ∩ Ω).ncard : ℝ≥0∞) / dimPoly M k) atTop := by
+  sorry
+
+/-- **Theorem 3.** For a compact smooth submanifold `M` of dimension `n` the following are
+equivalent: `M` is algebraic; `M` satisfies a Bernstein inequality in `L^q` for some `q`, or for
+all `q`; there is a uniformly separated sequence of finite sets with Marcinkiewicz–Zygmund
+inequalities in `L^q` for some `q`, or for all `q`. -/
+theorem theorem3 {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M) :
+    List.TFAE [HasAlgebraicDimLE n M,
+      ∃ q : ℝ≥0∞, 1 ≤ q ∧ BernsteinInequality n M q,
+      ∀ q : ℝ≥0∞, 1 ≤ q → BernsteinInequality n M q,
+      ∃ Λ : ℕ → Finset M, UniformlySeparated Λ ∧ ∃ q : ℝ, 1 ≤ q ∧ IsMZ n M q Λ,
+      ∃ Λ : ℕ → Finset M, UniformlySeparated Λ ∧ ∀ q : ℝ, 1 ≤ q → IsMZ n M q Λ] := by
+  sorry
+
+/-- **Theorem 4.** Let `Ω` be a smoothly bounded convex domain in `ℝⁿ` and `d(x)` the distance to
+the boundary. Then `K_k(x, x)` is comparable to `min (kⁿ / √d(x)) k^{n+1}`, and Lebesgue measure
+on `Ω` has the Bernstein–Markov property and moderate growth. -/
+theorem theorem4_kernel (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDomain Ω)
+    {K : ℕ → ↥(univ : Set (Rn n)) → ↥(univ : Set (Rn n)) → ℝ}
+    (hK : IsPolyKernel univ (domainMeasure Ω) (fun _ ↦ 0) K) :
+    (∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k → ∀ x : (univ : Set (Rn n)), (x : Rn n) ∈ Ω →
+      C⁻¹ * min ((k : ℝ) ^ n / √(infDist (x : Rn n) Ωᶜ)) ((k : ℝ) ^ (n + 1)) ≤ K k x x ∧
+        K k x x ≤ C * min ((k : ℝ) ^ n / √(infDist (x : Rn n) Ωᶜ)) ((k : ℝ) ^ (n + 1))) ∧
+      BernsteinMarkov (domainMeasure Ω) (fun _ ↦ 0) K ∧ ModerateGrowth (domainMeasure Ω) K := by
+  sorry
+
+/-- **Theorem 4**, the density of the sampling sequences. -/
+theorem theorem4_density (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDomain Ω)
+    {K : ℕ → ↥(univ : Set (Rn n)) → ↥(univ : Set (Rn n)) → ℝ}
+    (hK : IsPolyKernel univ (domainMeasure Ω) (fun _ ↦ 0) K)
+    (hBBW : BermanBoucksomWittNystrom n univ (domainMeasure Ω) (fun _ ↦ 0) K)
+    {ν : Measure (univ : Set (Rn n))}
+    (hν : IsEquilibriumMeasure n univ (domainMeasure Ω).support (fun _ ↦ 0) ν)
+    {Λ : ℕ → Finset (univ : Set (Rn n))}
+    (hΛ : IsSampling univ (domainMeasure Ω) (fun _ ↦ 0) K Λ) :
+    LiminfGE (fun k ↦ countingMeasure (dimPoly (univ : Set (Rn n)) k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
+      ∀ A : Set (univ : Set (Rn n)), domainMeasure Ω (frontier A) = 0 →
+        ν A / ν univ ≤ liminf (fun k ↦ (((Λ k : Set (univ : Set (Rn n))) ∩ A).ncard : ℝ≥0∞) /
+          dimPoly (univ : Set (Rn n)) k) atTop := by
+  sorry
+
+/-- **Theorem 5.** Let `M` be compact, smooth of dimension `n` and algebraic, and `μ` a volume
+form. If `Λ` is interpolating, then `lim sup N_k⁻¹ ∑_{λ ∈ Λ_k} δ_λ ≤ μeq`. -/
+theorem theorem5 {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
+    (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
+    (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
+    (hBBW : BermanBoucksomWittNystrom n M μ (fun _ ↦ 0) K)
+    {ν : Measure M} (hν : IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν) {Λ : ℕ → Finset M}
+    (hΛ : IsInterpolating M μ (fun _ ↦ 0) K Λ) :
+    LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
+      ∀ Ω : Set M, vol n M (frontier Ω) = 0 →
+        limsup (fun k ↦ (((Λ k : Set M) ∩ Ω).ncard : ℝ≥0∞) / dimPoly M k) atTop ≤ ν Ω / ν univ := by
+  sorry
+
+/-- **Theorem 5** for all the weighted measures with the Bernstein–Markov property. -/
+theorem theorem5_general {M : Set (Rn m)} (hM : IsAlgebraicSet M) {μ : Measure M} {φ : M → ℝ}
+    (hμ : IsWeightedMeasure M μ φ) {K : ℕ → M → M → ℝ} (hK : IsPolyKernel M μ φ K)
+    (hBM : BernsteinMarkov μ φ K) (hBBW : BermanBoucksomWittNystrom n M μ φ K)
+    {ν : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν) {Λ : ℕ → Finset M}
+    (hΛ : IsInterpolating M μ φ K Λ) :
+    LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) := by
+  sorry
+
+end RealSampling
