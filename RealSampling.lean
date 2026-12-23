@@ -16,6 +16,16 @@ public import RealSampling.Estimates.Peak
 public import RealSampling.Estimates.Separation
 public import RealSampling.Examples.Circle
 public import RealSampling.Examples.Oval
+public import RealSampling.Extremal.Hormander.BasicEstimate
+public import RealSampling.Extremal.Hormander.Defs
+public import RealSampling.Extremal.Hormander.Duality
+public import RealSampling.Extremal.Hormander.Estimate
+public import RealSampling.Extremal.Hormander.Levi
+public import RealSampling.Extremal.Hormander.LogNorm
+public import RealSampling.Extremal.Hormander.Mollify
+public import RealSampling.Extremal.Hormander.Solution
+public import RealSampling.Extremal.Hormander.WeaklyHolomorphic
+public import RealSampling.Extremal.Hormander.Weighted
 public import RealSampling.Extremal.LowerBound
 public import RealSampling.Extremal.Siciak
 public import RealSampling.Geometry.Analyticity
