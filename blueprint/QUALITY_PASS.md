@@ -1,0 +1,23 @@
+# Quality pass (Tau Ceti filters)
+
+Final pass (23 December 2026) on the finished formalization (tag `proved`), with the guide `GUIDE_quality.md`: five agents on disjoint groups of modules, a last pass of the coordinator on what is common to several groups, and the checks below on the merged tree.
+
+Mechanical checks on the final tree:
+
+* No `sorry`, `admit`, `axiom`, `native_decide`, `set_option`, `nolint` or `maxHeartbeats` in `RealSampling/`.
+* The 40 theorems of `comparator/challenge.json` depend only on `propext`, `Classical.choice` and `Quot.sound`.
+* The library builds without warnings with the Mathlib standard linter set.
+* `#lint in RealSampling` (14 linters): 0 errors in @@DECL@@.
+* No line is longer than 100 characters.
+* `scripts/check_binders.py RealSampling`: one binder to review, in `Extremal/Hormander/BasicEstimate.lean` (a sum inside an integral, as intended). `NatBinders` on the 40 theorems: all the variables in `ℕ` are dimensions, degrees, indices or numbers of points.
+* `scripts/check_statements.py scaffold-reviewed .`: the main theorems and the definitions are those of the reviewed scaffold, with one exception: `lemma8` lost the hypothesis `deg p ≤ k`, which is not used. The other changes that the script lists are auxiliary lemmas: unused hypotheses or instances removed, and unused lemmas of the files copied from MR3459956 deleted.
+* `lake comparator` accepts the 40 theorems in one run (`comparator/last_run.log`).
+
+What changed:
+
+- **Q1, library duplicates.** Replaced by library lemmas: Jensen's inequality, the degree of a substitution, `finrank` of the polynomials of bounded degree (Tau Ceti); the degree of Taylor polynomials, the support of a measure, Urysohn's lemma, the parallelogram law, the intersection of radical ideals, linear equivalences that send a vector to another (Mathlib). `exact?` was tried on about 30 general statements, with 12 timeouts, and not on all of them, so other duplicates cannot be excluded. Two lemmas of Tau Ceti that are not compiled in the shared store could replace short private ones (`RingTheory.MvPolynomial.LineRestriction`, `Combinatorics.SimpleGraph.Coloring.Degeneracy`).
+- **Q2, project duplicates.** One version each of: the continuity of polynomials on `M`, the integral and the measure of a set for the counting measures, the measure with weight zero, the positivity of the volume on open sets, the integrability of continuous functions for measures of compact support, the Taylor polynomial of a holomorphic function on a smaller disc, the tail estimate of the kernel in Theorems 1 and 5. A few short overlaps remain: compactness of a cube in `Geometry/Volume` and `Estimates/Converse`, integrability on a compact space in `Estimates/Kernel` and `OneVariable/OrthogonalPolynomials`, and two forms of the comparison of measures on continuous functions (`Estimates/Kernel`, `Convex/Domain`).
+- **Q3, hypotheses and imports.** Unused hypotheses and instances were removed (`#lint`, and by hand for hypotheses inside `∃` and `∀`). Imports were checked by hand, not one by one.
+- **Q4, proofs.** Long proofs were divided into lemmas that state a step of the blueprint; about twenty declarations of 85 to 120 lines remain. The only `maxHeartbeats` disappeared.
+- **Q5, names and docstrings.** Every public declaration has a docstring; the module docstrings say what is proved, how, and where it is in the paper. `Convex/Ball`, `Convex/Domain` and `Extremal/Siciak` were divided by content.
+- **Q6, blueprint.** Section "Implementation notes" in the documents, with the differences between the final proofs and the plan.

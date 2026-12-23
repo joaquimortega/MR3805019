@@ -19,12 +19,11 @@ Maximum principle by hand (`TauCeti.SubharmonicOn` requires continuity): `w=v-B�
 NOTEBOOK: the statement that `v_M` is regular on all of `X`, (`v^*=v`), is not proved here; (2.3) gives the continuity at the points of `M`.
 
 ## Implementation notes
-Proved, without `sorry` in `Extremal/`: `exists_isLelong_ge`, `IsLelong.le_of_bernsteinWalsh`, `exists_subharmonic_le_mul_im` (with `C = 2`), `proposition7`. New files: `HalfDisc` (two constants theorem), `LeviForm` (smoothing), `SiciakAux` (truncation, divergence of `∫(‖w‖²+κ)^{-m}`).
+`exists_isLelong_ge`, `IsLelong.le_of_bernsteinWalsh`, `exists_subharmonic_le_mul_im` (with `C = 2`), `proposition7`. Files: `HalfDisc` (two constants theorem), `LeviForm` (smoothing), `SiciakAux` (truncation, divergence of `∫(‖w‖²+κ)^{-m}`).
 * `b` is defined as `log r`, `r = A+√(A²-1)`, `A = (|ζ-1|+|ζ+1|)/2`, and `ζ = (w+w⁻¹)/2` with `|w| = r`; the growth constant is `log 8`.
 * SIMPLIFICATION: the Levi form of a smooth function with the sub-mean value property is not obtained by Taylor's formula but from `le_circle_integral` applied to `-w - ε‖x-z‖²`.
 * The smoothing is stated only through `u ≤ w_τ` and `w_τ(z) ≤ sup_{B̄(z,τ)} u`; this gives the growth, the bound near `M` and the pointwise limit.
 * The harmonic measure of the half disc is extended by `1` on the open upper arc and `0` on `[-1,1]`; it is lower semicontinuous, so the maximum principle is applied on the closed half disc.
-* Black boxes used by `proposition7`: `exists_complexTube_subset`, `exists_norm_chart_le`, `IsComplexChart.proj_complex`, `isFiniteMeasure_vol`.
 * Files: the upper bound is in `SiciakDbar` (the `∂̄`-problem, `exists_entire_of_weight`, now public), `Siciak` (`IsLelong.le_of_bernsteinWalsh`) and `Proposition7` (`exists_subharmonic_le_mul_im`, `proposition7`). The bound of step 5 does not use `η < 1`.
 * Jensen's inequality in the lower bound is `AnalyticOnNhd.log_norm_le_circleAverage_log_norm` of Tau Ceti; `f = χ - v` is entire by `Hormander.differentiable_sub_of_conjWirtingerDeriv_eq`.
 * Removed from the vendored `Hormander/Levi` because nothing used them: `levi_re_eq_zero`, `levi_log_norm_eq_zero`, `levi_nonpos_of_isLocalMax`, `hasCompactSupport_levi_apply`, `integral_mul_levi`, `weighted_le_of_circle`, `levi_eq_zero_of_notMem_tsupport` (and two private lemmas). `integral_comp_smul_of_norm_eq_one` is now public and used in `LeviForm`.
