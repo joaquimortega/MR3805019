@@ -28,20 +28,6 @@ variable {n : ℕ}
 
 /-! ## Substitutions of degree at most one -/
 
-private lemma totalDegree_aeval_le {σ τ : Type*} (g : σ → MvPolynomial τ ℝ)
-    (hg : ∀ i, (g i).totalDegree ≤ 1) (p : MvPolynomial σ ℝ) :
-    (MvPolynomial.aeval g p).totalDegree ≤ p.totalDegree := by
-  conv_lhs => rw [p.as_sum]
-  rw [map_sum]
-  refine MvPolynomial.totalDegree_finsetSum_le fun d hd ↦ ?_
-  rw [MvPolynomial.aeval_monomial]
-  refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-  rw [MvPolynomial.algebraMap_eq, MvPolynomial.totalDegree_C, zero_add]
-  refine (MvPolynomial.totalDegree_finsetProd _ _).trans
-    (le_trans (Finset.sum_le_sum fun i _ ↦ ?_) (MvPolynomial.le_totalDegree hd))
-  exact (MvPolynomial.totalDegree_pow _ _).trans
-    ((Nat.mul_le_mul_left _ (hg i)).trans (mul_one _).le)
-
 private lemma natDegree_aeval_le {σ : Type*} (g : σ → Polynomial ℝ) (hg : ∀ i, (g i).natDegree ≤ 1)
     (p : MvPolynomial σ ℝ) : (MvPolynomial.aeval g p).natDegree ≤ p.totalDegree := by
   conv_lhs => rw [p.as_sum]
@@ -106,7 +92,8 @@ private lemma comp_mem_polySpace_sphere (U : Rn n ≃ₗᵢ[ℝ] Rn n) {k : ℕ}
   have hg : ∀ i, (g i).totalDegree ≤ 1 := fun i ↦
     MvPolynomial.totalDegree_finsetSum_le fun j _ ↦
       (MvPolynomial.totalDegree_mul _ _).trans (by simp)
-  refine mem_polySpace_iff.2 ⟨MvPolynomial.aeval g p, (totalDegree_aeval_le g hg p).trans hp, ?_⟩
+  refine mem_polySpace_iff.2 ⟨MvPolynomial.aeval g p,
+    (totalDegree_aeval_le hg p).trans ((one_mul _).le.trans hp), ?_⟩
   funext x
   rw [Function.comp_apply, polyFun_apply, polyFun_apply, eval_aeval, hV]
   congr 2
@@ -369,7 +356,8 @@ private lemma sq_eval_le_box {Ci : ℝ} (hCi0 : 0 ≤ Ci) {k : ℕ}
         congr 2
         funext i
         refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [hg]
-      have := ih (MvPolynomial.aeval g p) ((totalDegree_aeval_le g hgd p).trans hp) c'
+      have := ih (MvPolynomial.aeval g p)
+        ((totalDegree_aeval_le hgd p).trans ((one_mul _).le.trans hp)) c'
       simpa only [hge] using this
     have hA : 0 ≤ Ci * k * h⁻¹ := by positivity
     have hint1 : IntegrableOn (fun t ↦ MvPolynomial.eval (Fin.cons t c' : Fin (m + 1) → ℝ) p ^ 2)
@@ -600,7 +588,8 @@ private lemma exists_sq_eval_le_unit_ball (hn : 1 ≤ n) :
         congr 2
         funext i
         simp [hg]
-      have h1 := hCs k hk (MvPolynomial.aeval g p) ((totalDegree_aeval_le g hgd p).trans hp) η₀
+      have h1 := hCs k hk (MvPolynomial.aeval g p)
+        ((totalDegree_aeval_le hgd p).trans ((one_mul _).le.trans hp)) η₀
       simp only [hge, ← hPe ρ] at h1
       exact h1
     have hJI : J ≤ 4 ^ (n - 1) * Cs * (k : ℝ) ^ (n - 1) * I := by
@@ -659,7 +648,7 @@ theorem exists_sq_eval_le_ball (hn : 1 ≤ n) :
     (MvPolynomial.totalDegree_add _ _).trans (max_le (by simp)
       ((MvPolynomial.totalDegree_mul _ _).trans (by simp)))
   set q := MvPolynomial.aeval g p with hq
-  have hqd : q.totalDegree ≤ k := (totalDegree_aeval_le g hgd p).trans hp
+  have hqd : q.totalDegree ≤ k := (totalDegree_aeval_le hgd p).trans ((one_mul _).le.trans hp)
   have hqe : ∀ y : Rn n, MvPolynomial.eval (fun i ↦ y i) q =
       MvPolynomial.eval (fun i ↦ (a + r • y) i) p := by
     intro y
