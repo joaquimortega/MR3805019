@@ -10,7 +10,7 @@ Mechanical checks on the final tree:
 * `#lint in RealSampling` (14 linters): 0 errors in 1050 declarations, plus 754 automatically generated ones.
 * No line is longer than 100 characters.
 * `scripts/check_binders.py RealSampling`: one binder to review, in `Extremal/Hormander/BasicEstimate.lean` (a sum inside an integral, as intended). `NatBinders` on the 40 theorems: all the variables in `ℕ` are dimensions, degrees, indices or numbers of points.
-* `scripts/check_statements.py scaffold-reviewed .`: the main theorems and the definitions are those of the reviewed scaffold, with one exception: `lemma8` lost the hypothesis `deg p ≤ k`, which is not used. The other changes that the script lists are auxiliary lemmas: unused hypotheses or instances removed, and unused lemmas of the files copied from MR3459956 deleted.
+* `scripts/check_statements.py scaffold-reviewed .`: the main theorems and the definitions are those of the reviewed scaffold, with one exception: `lemma8` lost the hypothesis `deg p ≤ k`, which is not used. (After this pass, on 25 December 2026, `theorem4_density` and `exists_equilibrium_bounds_convex` lost the hypothesis `BermanBoucksomWittNystrom`.) The other changes that the script lists are auxiliary lemmas: unused hypotheses or instances removed, and unused lemmas of the files copied from MR3459956 deleted.
 * `lake comparator` accepts the 40 theorems in one run (`comparator/last_run.log`).
 
 What changed:
@@ -21,3 +21,10 @@ What changed:
 - **Q4, proofs.** Long proofs were divided into lemmas that state a step of the blueprint; about twenty declarations of 85 to 120 lines remain. The only `maxHeartbeats` disappeared.
 - **Q5, names and docstrings.** Every public declaration has a docstring; the module docstrings say what is proved, how, and where it is in the paper. `Convex/Ball`, `Convex/Domain`, `Extremal/Siciak`, `Tube/Majorant` and `Tube/Complexification` were divided by content.
 - **Q6, blueprint.** Section "Implementation notes" in the documents, with the differences between the final proofs and the plan.
+
+## Addition of 25 December 2026: `Convex/Equilibrium` and `Pluripotential/`
+
+* Theorem 4 lost the hypothesis on the convergence of the Bergman measures (M17). New main theorem: `IsSmoothConvexDomain.bermanBoucksomWittNystrom`; the list has 41 theorems, with the same three axioms, and `lake comparator` accepts them in one run. The numbers above are those of 23 December.
+* `#lint`: 0 errors in 1077 declarations of `RealSampling` and 279 of `Pluripotential`. The build has no warnings.
+* Of the statements of the paper only `theorem4_density` and `exists_equilibrium_bounds_convex` changed: the hypothesis `BermanBoucksomWittNystrom` was removed. No definition changed.
+* `Pluripotential/` is copied and was not edited here; its quality pass is in MR4348905. `toCn` and `complexHessian` are defined in both libraries (equal by `rfl`), because `Pluripotential/` does not import the paper.

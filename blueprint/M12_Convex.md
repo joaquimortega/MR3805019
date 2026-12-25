@@ -21,7 +21,7 @@ at `b-dν=x`: `1≤K(x,x)·C(√d/k^n+1/k^{n+1})`, and `1/(√d/k^n+1/k^{n+1})�
 **Consequences.** `domainMeasure Ω` has support `closure Ω`. `K_k(x,x)≤Ck^{n+1}` on `Ω` and by continuity on `closure Ω`: Bernstein–Markov. Moderate growth: `min(k^n/√d,k^{n+1})` changes by a factor `≤2^{n+1}` from `k` to `k+1`, `k≥1`; continuity; `k=0`: `K_0=1/|Ω|`, `K_1` bounded.
 **`exists_limit_bounds`.** `N_k=binom(k+n,n)≃k^n`. For `f≥0` continuous with compact support: `N_k⁻¹∫_ΩfK_k≤C∫_Ωf/√d`, limit `≤`; `≥c∫_Ωf min(1/√d,k)→c∫_Ωf/√d` (monotone convergence). `boundaryMeasure Ω` is finite (from the lower bound with `f=1` near `closure Ω`: `c∫_Ω1/√d≤1`). Then compare measures as in M09.
 `HasAlgebraicDimLE n univ`: from `hasAlgebraicDimLE_iff`.
-**Theorem 4, density.** Theorem 1 and `LiminfGE.measure_le_of_frontier`; `domainMeasure Ω (∂A)=0 ⟹ μeq(∂A)=0` by the upper bound.
+**Theorem 4, density.** `IsSampling.liminfGE` with the convergence of M17, and `LiminfGE.measure_le_of_frontier`; `domainMeasure Ω (∂A)=0 ⟹ μeq(∂A)=0` by the upper bound.
 ## Implementation notes
 * Interval, upper bound: `(*)` is proved for the complex polynomial `q(e^{iθ})` of degree `≤4k+2` (Parseval and Cauchy–Schwarz); no real trigonometric polynomials are used.
 * Interval, peak: `Q(cos(θ-θ₀))+Q(cos(θ+θ₀))` is written as a polynomial in `cos θ` with the recursion for `(a+y)ʲ+(a-y)ʲ`, not with Chebyshev polynomials.

@@ -71,7 +71,7 @@ status:
     (theorem1, theorem2_density, theorem5, theorem5_general, exists_equilibrium_bounds) have one explicit
     hypothesis from the literature, the theorem of Berman, Boucksom and Witt Nyström on the convergence of the
     Bergman measures. For the convex domains (theorem4_density, exists_equilibrium_bounds_convex) this theorem
-    is proved. RealSampling/: 65 files, 25363 lines; Pluripotential/, copied from the formalization of
+    is proved. RealSampling/: 65 files, 25364 lines; Pluripotential/, copied from the formalization of
     MR4348905: 11 files, 5360 lines.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -331,11 +331,11 @@ automation:
       framework: "Claude Code"
       tool_setup: >-
         One coordinator session: definitions, statements, a proof document per module, merging, the
-        corrected paper. Four independent referee agents reviewed the statements and the proof
-        documents. Each agent worked in its own git worktree with a memory-capped build wrapper; a
+        corrected paper. Independent referee agents reviewed the statements and the proof
+        documents (four for the first version, one before and one after the proofs for the theorem on convex domains). Each agent worked in its own git worktree with a memory-capped build wrapper; a
         script listed at every merge the statements that had changed.
       cost:
-        wall_time: "one day (23 December 2026)"
+        wall_time: "one day (23 December 2026) for the first version; the theorem on convex domains was added on 25 December 2026"
         spend_usd: "subscription-based usage"
         hardware: "API-only; Lean builds on one Linux workstation"
       prompting_notes: >-
@@ -343,7 +343,7 @@ automation:
     - method: "agent"
       models: ["claude-sonnet-5-6"]
       framework: "Claude Code"
-      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents, and the quality pass (blueprint/QUALITY_PASS.md)."
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents, and the quality pass (blueprint/QUALITY_PASS.md). RealSampling/Convex/Equilibrium.lean was implemented by claude-opus-5-6."
       cost:
         wall_time: "included above"
         spend_usd: "subscription-based usage"
@@ -369,7 +369,8 @@ review:
   reviewers:
     - "Independent referee agents (reviews/rv1, rv2, rv3, rv4, rv5, rv6)"
   notes: >-
-    Definitions, statements and proof documents were reviewed before the implementation. The few statements
+    Definitions, statements and proof documents were reviewed before the implementation. The final Lean
+    text of the convergence theorem on convex domains was reviewed after the implementation (rv6). The few statements
     added or strengthened in answer to the reviews were not reviewed again. The main statements are checked
     by lake comparator against the self-contained RealSamplingChallenge.lean.
 

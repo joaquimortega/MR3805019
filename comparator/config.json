@@ -12,6 +12,7 @@
     "RealSampling.theorem5_general",
     "RealSampling.exists_equilibrium_bounds",
     "RealSampling.exists_equilibrium_bounds_convex",
+    "RealSampling.IsSmoothConvexDomain.bermanBoucksomWittNystrom",
     "RealSampling.IsSampling.liminfGE",
     "RealSampling.proposition7",
     "RealSampling.lemma8",

@@ -131,8 +131,8 @@ def BergmanConvergence (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ) (K : �
 /-- **Theorem of Berman, Boucksom and Witt Nyström** (Acta Math. 207 (2011), 1–27), for the
 weighted measure `(μ, φ)` on the `n`-dimensional variety `M`: under the Bernstein–Markov property,
 the normalized Bergman measures `N_k⁻¹ B_k μ` converge to the normalized equilibrium measure. This
-is the only result of the literature that is not proved here in general; it is a hypothesis of the
-main theorems on varieties. For Lebesgue measure on a smoothly bounded convex domain it is proved
+is the only result of the literature that is used as a hypothesis here, in the main theorems on
+varieties. For Lebesgue measure on a smoothly bounded convex domain it is proved
 (`IsSmoothConvexDomain.bermanBoucksomWittNystrom`). In the reference the ambient space is a compact
 complex manifold; the paper uses the theorem, as here, on the projective closure of `X`, which may
 be singular or reducible. -/

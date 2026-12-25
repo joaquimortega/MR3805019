@@ -437,9 +437,11 @@ def BergmanConvergence (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ) (K : �
 /-- **Theorem of Berman, Boucksom and Witt Nyström** (Acta Math. 207 (2011), 1–27), for the
 weighted measure `(μ, φ)` on the `n`-dimensional variety `M`: under the Bernstein–Markov property,
 the normalized Bergman measures `N_k⁻¹ B_k μ` converge to the normalized equilibrium measure. This
-is the only result of the literature that is not proved here; it is a hypothesis of the main
-theorems. In the reference the ambient space is a compact complex manifold; the paper uses the
-theorem, as here, on the projective closure of `X`, which may be singular or reducible. -/
+is the only result of the literature that is used as a hypothesis here, in the main theorems on
+varieties. For Lebesgue measure on a smoothly bounded convex domain it is proved
+(`IsSmoothConvexDomain.bermanBoucksomWittNystrom`). In the reference the ambient space is a compact
+complex manifold; the paper uses the theorem, as here, on the projective closure of `X`, which may
+be singular or reducible. -/
 def BermanBoucksomWittNystrom (n : ℕ) (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ)
     (K : ℕ → M → M → ℝ) : Prop :=
   HasAlgebraicDimLE n M → IsWeightedMeasure M μ φ → IsPolyKernel M μ φ K → BernsteinMarkov μ φ K →
@@ -513,6 +515,126 @@ def rePart (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).re
 
 /-- The imaginary part of a vector of `ℂᵐ`. -/
 def imPart (z : Cn m) : Rn m := WithLp.toLp 2 fun i ↦ (z i).im
+
+end RealSampling
+
+end
+
+end
+
+run_cmd do
+  let source := `RealSampling.Tube.Complexification
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff
+
+@[expose] public noncomputable section
+
+namespace RealSampling
+
+variable {m n : ℕ} {M : Set (Rn m)}
+
+/-- The neighbourhood `U_r = {z ∈ X : d(z, M) < r}` of `M` in its complexification. -/
+def complexTube (M : Set (Rn m)) (r : ℝ) : Set (Cn m) :=
+  complexification M ∩ thickening r (toCn '' M)
+
+/-- **Theorem 10**, with the exponents `1 ≤ q < ∞` of the remark that follows it. The volume of
+`X` is the Hausdorff measure of dimension `2n`. -/
+theorem theorem10 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
+    ∃ (C : ℝ≥0) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree ≤ k →
+      ∀ q : ℝ, 1 ≤ q →
+        ∫⁻ z in complexTube M (1 / k), ENNReal.ofReal (‖cEval p z‖ ^ q)
+            ∂Measure.hausdorffMeasure (2 * n) ≤
+          C ^ q * ((k : ℝ≥0∞) ^ n)⁻¹ * ∫⁻ x, ENNReal.ofReal (|polyFun M p x| ^ q) ∂vol n M := by
+  sorry
+
+/-- **Theorem 10**, `q = ∞`. -/
+theorem theorem10_sup (hM : IsCompact M) (h : IsNonsingularVariety n M) :
+    ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree ≤ k →
+      ∀ B : ℝ, (∀ x, |polyFun M p x| ≤ B) → ∀ z ∈ complexTube M (1 / k), ‖cEval p z‖ ≤ C * B := by
+  sorry
+
+/-- **Lemma 8**: the integral of `|p|²` on `M` is at most a constant times its mean in the tube of
+radius `1 / k`. The degree of `p` plays no role: only the volume of the tube and the subharmonicity
+of `|p|²` are used. -/
+theorem lemma8 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
+    ∃ (C : ℝ≥0) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ,
+      Measure.hausdorffMeasure (2 * n) (complexTube M (1 / k)) *
+          ∫⁻ x, ENNReal.ofReal (polyFun M p x ^ 2) ∂vol n M ≤
+        C * ∫⁻ z in complexTube M (1 / k), ENNReal.ofReal (‖cEval p z‖ ^ 2)
+            ∂Measure.hausdorffMeasure (2 * n) := by
+  sorry
+
+end RealSampling
+
+end
+
+end
+
+run_cmd do
+  let source := `RealSampling.Extremal.Proposition7
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff
+
+@[expose] public noncomputable section
+
+namespace RealSampling
+
+variable {m n : ℕ} {M : Set (Rn m)}
+
+/-- **Proposition 7**, the estimates (2.3): the extremal function `v_M` is comparable to `|Im z|`
+in a neighbourhood of `M` in its complexification. -/
+theorem proposition7 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
+    ∃ C r : ℝ, 0 < C ∧ 0 < r ∧ ∀ z ∈ complexTube M r,
+      BddAbove ((fun u ↦ u z) '' lelongBelow (univ : Set M) fun _ ↦ 0) ∧
+        C⁻¹ * ‖imPart z‖ ≤ extremal (univ : Set M) (fun _ ↦ 0) z ∧
+        extremal (univ : Set M) (fun _ ↦ 0) z ≤ C * ‖imPart z‖ := by
+  sorry
+
+end RealSampling
+
+end
+
+end
+
+run_cmd do
+  let source := `RealSampling.Convex.Equilibrium
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace RealSampling
+
+variable {n : ℕ} {L : Set (Rn n)}
+
+variable {μ : Measure (univ : Set (Rn n))}
+
+variable {K : ℕ → ↥(univ : Set (Rn n)) → ↥(univ : Set (Rn n)) → ℝ}
+
+/-- **Theorem of Berman, Boucksom and Witt Nyström** for Lebesgue measure on a smoothly bounded
+convex domain. -/
+theorem IsSmoothConvexDomain.bermanBoucksomWittNystrom {Ω : Set (Rn n)}
+    (hΩ : IsSmoothConvexDomain Ω) :
+    BermanBoucksomWittNystrom n univ (domainMeasure Ω) (fun _ ↦ 0) K := by
+  sorry
 
 end RealSampling
 
@@ -816,92 +938,6 @@ end
 end
 
 run_cmd do
-  let source := `RealSampling.Tube.Complexification
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Filter Topology
-
-open scoped ENNReal NNReal ContDiff
-
-@[expose] public noncomputable section
-
-namespace RealSampling
-
-variable {m n : ℕ} {M : Set (Rn m)}
-
-/-- The neighbourhood `U_r = {z ∈ X : d(z, M) < r}` of `M` in its complexification. -/
-def complexTube (M : Set (Rn m)) (r : ℝ) : Set (Cn m) :=
-  complexification M ∩ thickening r (toCn '' M)
-
-/-- **Theorem 10**, with the exponents `1 ≤ q < ∞` of the remark that follows it. The volume of
-`X` is the Hausdorff measure of dimension `2n`. -/
-theorem theorem10 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
-    ∃ (C : ℝ≥0) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree ≤ k →
-      ∀ q : ℝ, 1 ≤ q →
-        ∫⁻ z in complexTube M (1 / k), ENNReal.ofReal (‖cEval p z‖ ^ q)
-            ∂Measure.hausdorffMeasure (2 * n) ≤
-          C ^ q * ((k : ℝ≥0∞) ^ n)⁻¹ * ∫⁻ x, ENNReal.ofReal (|polyFun M p x| ^ q) ∂vol n M := by
-  sorry
-
-/-- **Theorem 10**, `q = ∞`. -/
-theorem theorem10_sup (hM : IsCompact M) (h : IsNonsingularVariety n M) :
-    ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p : MvPolynomial (Fin m) ℝ, p.totalDegree ≤ k →
-      ∀ B : ℝ, (∀ x, |polyFun M p x| ≤ B) → ∀ z ∈ complexTube M (1 / k), ‖cEval p z‖ ≤ C * B := by
-  sorry
-
-/-- **Lemma 8**: the integral of `|p|²` on `M` is at most a constant times its mean in the tube of
-radius `1 / k`. The degree of `p` plays no role: only the volume of the tube and the subharmonicity
-of `|p|²` are used. -/
-theorem lemma8 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
-    ∃ (C : ℝ≥0) (k₀ : ℕ), ∀ k : ℕ, k₀ ≤ k → ∀ p : MvPolynomial (Fin m) ℝ,
-      Measure.hausdorffMeasure (2 * n) (complexTube M (1 / k)) *
-          ∫⁻ x, ENNReal.ofReal (polyFun M p x ^ 2) ∂vol n M ≤
-        C * ∫⁻ z in complexTube M (1 / k), ENNReal.ofReal (‖cEval p z‖ ^ 2)
-            ∂Measure.hausdorffMeasure (2 * n) := by
-  sorry
-
-end RealSampling
-
-end
-
-end
-
-run_cmd do
-  let source := `RealSampling.Extremal.Proposition7
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Filter Topology
-
-open scoped ENNReal NNReal ContDiff
-
-@[expose] public noncomputable section
-
-namespace RealSampling
-
-variable {m n : ℕ} {M : Set (Rn m)}
-
-/-- **Proposition 7**, the estimates (2.3): the extremal function `v_M` is comparable to `|Im z|`
-in a neighbourhood of `M` in its complexification. -/
-theorem proposition7 (hM : IsCompact M) (h : IsNonsingularVariety n M) :
-    ∃ C r : ℝ, 0 < C ∧ 0 < r ∧ ∀ z ∈ complexTube M r,
-      BddAbove ((fun u ↦ u z) '' lelongBelow (univ : Set M) fun _ ↦ 0) ∧
-        C⁻¹ * ‖imPart z‖ ≤ extremal (univ : Set M) (fun _ ↦ 0) z ∧
-        extremal (univ : Set M) (fun _ ↦ 0) z ≤ C * ‖imPart z‖ := by
-  sorry
-
-end RealSampling
-
-end
-
-end
-
-run_cmd do
   let source := `RealSampling.Hilbert.Sampling
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1033,7 +1069,6 @@ theorem theorem4_kernel (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDo
 theorem exists_equilibrium_bounds_convex (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDomain Ω)
     {K : ℕ → ↥(univ : Set (Rn n)) → ↥(univ : Set (Rn n)) → ℝ}
     (hK : IsPolyKernel univ (domainMeasure Ω) (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n univ (domainMeasure Ω) (fun _ ↦ 0) K)
     {ν : Measure (univ : Set (Rn n))}
     (hν : IsEquilibriumMeasure n univ (domainMeasure Ω).support (fun _ ↦ 0) ν) :
     ∃ D : ℝ≥0, 0 < D ∧ (ν univ)⁻¹ • ν ≤ D • boundaryMeasure Ω ∧
@@ -1044,7 +1079,6 @@ theorem exists_equilibrium_bounds_convex (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ :
 theorem theorem4_density (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDomain Ω)
     {K : ℕ → ↥(univ : Set (Rn n)) → ↥(univ : Set (Rn n)) → ℝ}
     (hK : IsPolyKernel univ (domainMeasure Ω) (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n univ (domainMeasure Ω) (fun _ ↦ 0) K)
     {ν : Measure (univ : Set (Rn n))}
     (hν : IsEquilibriumMeasure n univ (domainMeasure Ω).support (fun _ ↦ 0) ν)
     {Λ : ℕ → Finset (univ : Set (Rn n))}

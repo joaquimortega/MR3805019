@@ -37,14 +37,14 @@ The definitions are in [`RealSampling/Defs.lean`](RealSampling/Defs.lean) and [`
 
 ## The hypothesis from the literature
 
-One result of the literature is proved here only in a special case. In general it is an explicit hypothesis, `BermanBoucksomWittNystrom`, of the five statements that contain the equilibrium measure of a variety (`theorem1`, `theorem2_density`, `theorem5`, `theorem5_general`, `exists_equilibrium_bounds`):
+One result of the literature is used as an explicit hypothesis, `BermanBoucksomWittNystrom`, of the five statements that contain the equilibrium measure of a variety (`theorem1`, `theorem2_density`, `theorem5`, `theorem5_general`, `exists_equilibrium_bounds`):
 
 > R. Berman, S. Boucksom, D. Witt Nyström, *Fekete points and convergence towards equilibrium measures on complex manifolds*, Acta Math. 207 (2011), 1–27: under the Bernstein–Markov property, `N_k⁻¹ K_k(x,x) e^{-kφ} μ` converges weakly to the normalized equilibrium measure.
 
 **For the convex domains of Theorem 4 it is proved** (`IsSmoothConvexDomain.bermanBoucksomWittNystrom`), so `theorem4_density` and `exists_equilibrium_bounds_convex` have no hypothesis from the literature; in the first version they had it. The proof is not the one of the Acta paper: it compares Gram determinants with those of smooth plurisubharmonic weights on `ℂⁿ`, whose Bergman functions are estimated directly (`Pluripotential/`, copied from the formalization of MR4348905; [`blueprint/M17_ConvexEquilibrium.md`](blueprint/M17_ConvexEquilibrium.md)). More generally it holds on `ℝⁿ` with weight `0`, for a measure whose support is a compact set with interior points and a continuous extremal function (`bermanBoucksomWittNystrom_univ`).
 
 For varieties the known proof needs the Bedford–Taylor theory of the complex Monge–Ampère operator, the energy functional and its differentiability on the projective closure of the complexification; nothing of this is in Mathlib. The equilibrium measure itself is defined, by its characterization on the regular points of the complexification; its existence (Bedford and Taylor) is not proved.
-All the other results that the paper quotes are proved: the estimates of Sadullaev, Brudnyi, Demailly, Guillemin–Stenzel and Nevai are replaced by direct proofs, and Hörmander's theorem in `ℂᵐ` is proved.
+Apart from this, all the other results that the paper quotes are proved: the estimates of Sadullaev, Brudnyi, Demailly, Guillemin–Stenzel and Nevai are replaced by direct proofs, and Hörmander's theorem in `ℂᵐ` is proved.
 
 ## What the formalization found
 
@@ -61,7 +61,7 @@ A corrected version of the paper is [`fixed/sampling_real_fixed.pdf`](fixed/samp
 ## Status
 
 **No `sorry`, and one hypothesis from the literature** (see above), in the five statements listed there. The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 41 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`RealSamplingChallenge.lean`](RealSamplingChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (25363 lines, 65 files, and `Pluripotential/`, 5360 lines, 11 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
+[`RealSamplingChallenge.lean`](RealSamplingChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (25364 lines, 65 files, and `Pluripotential/`, 5360 lines, 11 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 
 The files of `RealSampling/Extremal/Hormander/` (Hörmander's theorem in `ℂᵐ`) are adapted from the formalization of MR3459956. The files of `Pluripotential/` are copied without changes from that of MR4348905 ([`Pluripotential/SOURCE.md`](Pluripotential/SOURCE.md)).
 
@@ -82,8 +82,8 @@ lake build RealSampling
 | `Pluripotential/` | the convergence of Bergman measures in `ℂⁿ`; it does not import the paper |
 | `RealSamplingChallenge.lean`, `RealSamplingSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
 | `blueprint/` | one detailed proof document per module, guides, quality pass |
-| `reviews/` | independent reviews of the statements and proofs before the implementation |
+| `reviews/` | independent reviews: statements and proof documents before the implementation (rv1–rv5), and the final text of Theorem 4 without the hypothesis (rv6) |
 | `NOTEBOOK.md` | errors, gaps, choices and simplifications |
 | `fixed/` | the corrected paper (the TeX and the version with changes in red are kept locally) |
 
-Made with Claude Code: design by Claude Opus 5.6, independent reviews by agents, implementation by Claude Sonnet 5.6. License: Apache-2.0.
+Made with Claude Code: design by Claude Opus 5.6, independent reviews by agents, implementation by Claude Sonnet 5.6 (`Convex/Equilibrium.lean`: Claude Opus 5.6). License: Apache-2.0.

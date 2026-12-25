@@ -31,8 +31,8 @@
 **E9.** `L = closure Ω` for a smooth bounded convex domain: compact, with interior points, E2, and `V` is continuous by `continuous_polyEnvelope_convex`. The hypothesis `BernsteinMarkov` is part of the statement `BermanBoucksomWittNystrom`; the two theorems obtain it from `IsSmoothConvexDomain.bernsteinMarkov`.
 
 ## Implementation notes
-* Everything is proved as written above. The statements and this text were checked by an independent agent before the proofs (`reviews/rv5_convex_equilibrium.md`).
+* Everything is proved as written above. The statements and this text were checked by an independent agent before the proofs (`reviews/rv5_convex_equilibrium.md`), and another one read the final Lean text (`reviews/rv6_convex_final.md`).
 * `M = ℝⁿ` is the set `univ`, so the measures are on the subtype; `toCnVal` is its inclusion in `ℂⁿ`. `coeffPart` and three lemmas on it are now public in `Extremal/Proposition7`.
 * After the review the compactness of `L` was removed from the hypotheses of `bermanBoucksomWittNystrom_univ`.
 
-**Existence.** That `ν` exists is not proved here. In MR4348905 it is proved for a definition with the chart `id` only; here the definition is for all holomorphic charts, and one would need in addition the change of variables of `det H` under a biholomorphic map.
+**Existence.** That `ν` exists is not proved here. In MR4348905 it is proved after the commit copied here (`ca00947`, `PolyInterp/Equilibrium/Existence.lean`), for a definition with the chart `id` only; here the definition is for all holomorphic charts, and one would need in addition the change of variables of `det H` under a biholomorphic map.

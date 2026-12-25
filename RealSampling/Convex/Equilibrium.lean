@@ -21,11 +21,11 @@ holds for the weight `0` and a measure on `ℝⁿ` whose support is a compact se
 and with a continuous extremal function (`bermanBoucksomWittNystrom_univ`).
 
 The convergence of the Bergman measures is `Pluripotential.tendsto_bergman`, which is stated with
-the envelope of the polynomials on `ℂⁿ`. The envelope belongs to the Lelong class, and by Siciak's
-theorem it is the largest function of the class that is nonpositive on the set, so it is the
-extremal function of the paper (`extremalReg_eq_polyEnvelope`). The equilibrium measure is read in
-the chart `id` of the complexification `ℂⁿ` of `ℝⁿ`, and the kernel on the diagonal is the Bergman
-function of the image of the measure in `ℂⁿ`. See `blueprint/M17_ConvexEquilibrium.md`.
+the envelope of the polynomials on `ℂⁿ`. If it is continuous, it belongs to the Lelong class, and by
+Siciak's theorem it is the largest function of the class that is nonpositive on the set, so it is
+the extremal function of the paper (`extremalReg_eq_polyEnvelope`). The equilibrium measure is read
+in the chart `id` of the complexification `ℂⁿ` of `ℝⁿ`, and the kernel on the diagonal is the
+Bergman function of the image of the measure in `ℂⁿ`. See `blueprint/M17_ConvexEquilibrium.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -79,7 +79,8 @@ theorem isLelong_polyEnvelope (hi : (interior L).Nonempty)
   · obtain ⟨C, hC⟩ := hgr.hasLogGrowth (bddBelow_zero_image _)
     exact ⟨C, fun z ↦ by simpa [Pluripotential.logWeight] using hC z⟩
 
-/-- **Siciak**: the extremal function of the Lelong class is the envelope of the polynomials. -/
+/-- **Siciak**: the extremal function of the Lelong class is the envelope of the polynomials, if
+this is continuous. -/
 theorem extremal_eq_polyEnvelope (hL : IsCompact L) (hi : (interior L).Nonempty)
     (hV : Continuous (Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0)) :
     extremal (M := univ) (Subtype.val ⁻¹' L) (fun _ ↦ 0) =

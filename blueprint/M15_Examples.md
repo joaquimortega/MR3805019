@@ -5,7 +5,7 @@
 *Dimension*: reduce with `x³=y²+x`, which does not raise the degree: by induction every `p` of degree `≤k` is `a(y)+b(y)x+c(y)x²` on `M`, with `deg a≤k`, `deg b≤k-1`, `deg c≤k-2` (`b=0` if `k=0`, `c=0` if `k≤1`); so `N_k≤3(k+1)≤6k`; `hasAlgebraicDimLE_iff`. *Not algebraic*: let `p` vanish on `M`; reduce modulo `y²=x³-x`: `p≡a(x)+b(x)y`. On `M` both `(x,±y)` occur, so `a(x)=0`, `b(x)y=0` for `x∈(-1,0)`: `a=b=0`. So `p` vanishes at `(2,√6)`, which is not in `M`.
 NOTEBOOK: with "algebraic"="zero set of polynomials", Theorem 3 is false: the oval satisfies the Bernstein inequality by Theorem 9.
 **M16 `Main`.** Assembly. Theorem 1: `(ν univ)⁻¹•ν` is a probability measure (`ne_zero`, finite); `hBBW ha hμ hK hBM ν hν` gives `BergmanConvergence`; `IsSampling.liminfGE`; an algebraic set is closed. Theorem 2 density: `μ.support=univ`; `ν(∂Ω)=0` by (2.4); `countingMeasure N S Ω=#(S∩Ω)/N`. Theorem 5: `exists_sum_le_succ`, `exists_abs_le_of_bessel`, `limsupLE_of_abs_le`.
-`exists_equilibrium_bounds`: `BergmanConvergence` and `IsVolumeForm.exists_limit_bounds`; `exists_equilibrium_bounds_convex` in the same way.
+`exists_equilibrium_bounds`: `BergmanConvergence` and `IsVolumeForm.exists_limit_bounds`; `exists_equilibrium_bounds_convex` in the same way, with `IsSmoothConvexDomain.bermanBoucksomWittNystrom` (M17) instead of `hBBW`.
 
 ## Implementation notes (`Examples/Circle`, `Examples/Oval`)
 * SIMPLIFICATION (oval, dimension): the spanning family `x^i y^j`, `i ≤ 2`, `i + j ≤ k`, and a strong induction on the exponent of `x` with `x³ = y² + x`; the separate degree bounds of `a, b, c` are not needed.
