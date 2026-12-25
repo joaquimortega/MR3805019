@@ -360,7 +360,10 @@ fidelity:
     {d(z, M) < 1/k}, and it holds for polynomials of every degree. The volume of a submanifold is its Hausdorff measure. The equilibrium measure is
     characterized by the Monge–Ampère measure on the regular points of the complexification; its existence
     is not proved. The theorem of Berman, Boucksom and Witt Nyström is a hypothesis for varieties and is proved
-    for the convex domains of Theorem 4, not with the proof of the Acta paper. Theorem 10 is proved with charts and Bernstein's inequality instead of the theorems of
+    for the convex domains of Theorem 4, not with the proof of the Acta paper. It was too heavy
+    for varieties: the projective closure of the complexification can be singular or reducible, and the known
+    proof needs there the Bedford–Taylor theory of the complex Monge–Ampère operator, the energy functional and
+    its differentiability. Theorem 10 is proved with charts and Bernstein's inequality instead of the theorems of
     Guillemin–Stenzel and Demailly, and it is stated for k ≥ k₀ if q is finite. The regularity of the
     extremal function outside a neighbourhood of M (Proposition 7) is not formalized.
 
