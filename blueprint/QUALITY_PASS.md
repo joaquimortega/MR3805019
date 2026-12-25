@@ -33,4 +33,5 @@ What changed:
 
 * Theorems 1, 2 and 5 lost the hypothesis `BermanBoucksomWittNystrom` (`theorem1`, `theorem2_density`, `theorem5`, `theorem5_general`, `exists_equilibrium_bounds`); nothing else changed in them, and no definition changed. New main theorems: `bermanBoucksomWittNystrom`, `exists_isEquilibriumMeasure`, `IsEquilibriumMeasure.eq_of_bernsteinMarkov`, `IsSmoothConvexDomain.exists_isEquilibriumMeasure`. The list has 45 theorems, with the same three axioms.
 * Reviews: `reviews/bbwnB_plan_check.md` (proof document, before any Lean), `reviews/bbwnB_statements.md` (statements, before the proofs), `reviews/bbwnB_final.md` (final text). The proof of the existence was written after the last one.
-* @@QP@@
+* About 11700 lines are new. No `sorry`, `axiom`, `set_option`, `nolint` or `native_decide`; `#lint`: 0 errors in 1118 declarations of `RealSampling` and 848 of `Pluripotential`; the build has no warnings; no proof of the new files is longer than 60 lines. `check_constants.sh`: 220 constants, 0 different.
+* After the final review: duplicated lemmas merged (`Variety/RealParts` has those on real and imaginary parts), unused lemmas, imports and hypotheses removed, long proofs divided, docstrings added. The convex case (M17) does not depend on the files on varieties.

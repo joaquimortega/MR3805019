@@ -71,8 +71,8 @@ status:
     45 main theorems, without sorry and without hypotheses from the literature. The theorem of Berman,
     Boucksom and Witt Nyström on the convergence of the Bergman measures, which the paper quotes and which
     was a hypothesis of five statements in the first version, is proved for all real algebraic varieties
-    (bermanBoucksomWittNystrom). RealSampling/: @@RSF@@ files, @@RSL@@ lines; Pluripotential/: @@PPF@@ files,
-    @@PPL@@ lines, of which 5360 in 11 files come from the formalization of MR4348905.
+    (bermanBoucksomWittNystrom). RealSampling/: 68 files, 26226 lines; Pluripotential/: 31 files,
+    16160 lines, of which 5361 in 11 files come, with small changes, from the formalization of MR4348905.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]

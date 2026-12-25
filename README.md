@@ -73,7 +73,7 @@ A corrected version of the paper is [`fixed/sampling_real_fixed.pdf`](fixed/samp
 ## Status
 
 **No `sorry`, and no hypothesis from the literature.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 45 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`RealSamplingChallenge.lean`](RealSamplingChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (@@RSL@@ lines, @@RSF@@ files, and `Pluripotential/`, @@PPL@@ lines, @@PPF@@ files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
+[`RealSamplingChallenge.lean`](RealSamplingChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (26226 lines, 68 files, and `Pluripotential/`, 16160 lines, 31 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 
 The files of `RealSampling/Extremal/Hormander/` (Hörmander's theorem in `ℂᵐ`) are adapted from the formalization of MR3459956. The files of `Pluripotential/` for `ℂⁿ` are copied from that of MR4348905, with small changes ([`Pluripotential/SOURCE.md`](Pluripotential/SOURCE.md)); `Pluripotential/Variety/` and the files that it needs are new.
 
