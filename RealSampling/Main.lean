@@ -10,13 +10,16 @@ public import RealSampling.Estimates.Separation
 public import RealSampling.Hilbert.Sampling
 public import RealSampling.Hilbert.Interpolation
 public import RealSampling.Convex.Domain
+public import RealSampling.Convex.Equilibrium
 
 /-!
 # Main theorems
 
 Theorems 1–5 of the paper. The theorem of Berman, Boucksom and Witt Nyström is a hypothesis
-(`BermanBoucksomWittNystrom`) of the parts that mention the equilibrium measure; there is a
-version of each of them for every weak limit of the Bergman measures without this hypothesis.
+(`BermanBoucksomWittNystrom`) of the parts that mention the equilibrium measure of a variety; there
+is a version of each of them for every weak limit of the Bergman measures without this hypothesis.
+For the convex domains of Theorem 4 the hypothesis is proved
+(`IsSmoothConvexDomain.bermanBoucksomWittNystrom`).
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -176,21 +179,19 @@ theorem theorem4_kernel (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDo
 theorem exists_equilibrium_bounds_convex (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDomain Ω)
     {K : ℕ → ↥(univ : Set (Rn n)) → ↥(univ : Set (Rn n)) → ℝ}
     (hK : IsPolyKernel univ (domainMeasure Ω) (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n univ (domainMeasure Ω) (fun _ ↦ 0) K)
     {ν : Measure (univ : Set (Rn n))}
     (hν : IsEquilibriumMeasure n univ (domainMeasure Ω).support (fun _ ↦ 0) ν) :
     ∃ D : ℝ≥0, 0 < D ∧ (ν univ)⁻¹ • ν ≤ D • boundaryMeasure Ω ∧
       boundaryMeasure Ω ≤ D • ((ν univ)⁻¹ • ν) := by
   have := hν.isFiniteMeasure
   have : NeZero ν := ⟨hν.ne_zero⟩
-  exact hΩ.exists_limit_bounds hn hK (hBBW (hasAlgebraicDimLE_univ n) hΩ.isWeightedMeasure hK
-    (hΩ.bernsteinMarkov hn hK) ν hν)
+  exact hΩ.exists_limit_bounds hn hK (hΩ.bermanBoucksomWittNystrom (hasAlgebraicDimLE_univ n)
+    hΩ.isWeightedMeasure hK (hΩ.bernsteinMarkov hn hK) ν hν)
 
 /-- **Theorem 4**, the density of the sampling sequences. -/
 theorem theorem4_density (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDomain Ω)
     {K : ℕ → ↥(univ : Set (Rn n)) → ↥(univ : Set (Rn n)) → ℝ}
     (hK : IsPolyKernel univ (domainMeasure Ω) (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n univ (domainMeasure Ω) (fun _ ↦ 0) K)
     {ν : Measure (univ : Set (Rn n))}
     (hν : IsEquilibriumMeasure n univ (domainMeasure Ω).support (fun _ ↦ 0) ν)
     {Λ : ℕ → Finset (univ : Set (Rn n))}
@@ -201,11 +202,12 @@ theorem theorem4_density (hn : 1 ≤ n) {Ω : Set (Rn n)} (hΩ : IsSmoothConvexD
           dimPoly (univ : Set (Rn n)) k) atTop := by
   have := hν.isFiniteMeasure
   have : NeZero ν := ⟨hν.ne_zero⟩
-  obtain ⟨D, -, hle, -⟩ := exists_equilibrium_bounds_convex hn hΩ hK hBBW hν
+  obtain ⟨D, -, hle, -⟩ := exists_equilibrium_bounds_convex hn hΩ hK hν
   have h : LiminfGE (fun k ↦ countingMeasure (dimPoly (univ : Set (Rn n)) k) (Λ k))
       ((ν univ)⁻¹ • ν) :=
     hΛ.liminfGE isClosed_univ hΩ.isWeightedMeasure hK
-      (hBBW (hasAlgebraicDimLE_univ n) hΩ.isWeightedMeasure hK (hΩ.bernsteinMarkov hn hK) ν hν)
+      (hΩ.bermanBoucksomWittNystrom (hasAlgebraicDimLE_univ n) hΩ.isWeightedMeasure hK
+        (hΩ.bernsteinMarkov hn hK) ν hν)
   refine ⟨h, fun A hA ↦ ?_⟩
   have hA' : boundaryMeasure Ω (frontier A) = 0 := withDensity_absolutelyContinuous _ _ hA
   have h' := h.measure_le_of_frontier (measure_eq_zero_of_le_smul hle hA')

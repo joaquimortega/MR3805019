@@ -6,6 +6,7 @@ public import RealSampling.Convex.Ball
 public import RealSampling.Convex.Cube
 public import RealSampling.Convex.Domain
 public import RealSampling.Convex.DomainGeometry
+public import RealSampling.Convex.Equilibrium
 public import RealSampling.Convex.Interval
 public import RealSampling.Convex.KernelBounds
 public import RealSampling.Convex.Sphere

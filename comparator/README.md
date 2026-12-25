@@ -5,7 +5,7 @@ exactly as in `RealSamplingChallenge`, with the same definitions, that it uses n
 
 | File | Role |
 |---|---|
-| `../RealSamplingChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions and the 40 main statements with `sorry`. Generated. |
+| `../RealSamplingChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions and the 41 main statements with `sorry`. Generated. |
 | `challenge.json` | The list of theorems. |
 | `../RealSamplingSolution.lean` | Imports the project. |
 | `config.json`, `last_run.log` | Configuration (generated) and log of the last run. |

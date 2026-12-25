@@ -26,8 +26,13 @@
 
 **E7.** `K_k(x,x) = B_k(ιx)`, the Bergman function of an orthonormal basis of the complex polynomials of degree `≤ k` in `L²(ι_*μ)`: both are the smallest `T ≥ 0` with `|p(ιx)|² ≤ T∫|p|²` for all `p`. `≥`: `IsPolyONB.bergmanFun_le` and `IsKernel.sq_le` for `p₁, p₂`. `≤`: `IsPolyONB.sq_norm_le` for the polynomial `K_k(x,·)`, whose square integral and whose value at `x` are `K_k(x,x)`: `K_k(x,x)² ≤ B_k(ιx)K_k(x,x)`; if `K_k(x,x) = 0` there is nothing to prove, since `B_k ≥ 0`.
 
-**E8. Theorem.** If `V` is continuous and `L = supp μ` is compact with interior points, then `BermanBoucksomWittNystrom n univ μ 0 K`. Let `f ∈ C_c(ℝⁿ)`; `F(z) = f(Re z) max(0, 1-|Im z|)` is in `C_c(ℂⁿ)` and `F∘ι = f`. `tendsto_bergman` for `ι_*μ`, `S`, `φ = 0`, `μeq`, `F`, with E5–E7: `N_k⁻¹∫ f K_k(x,x)dμ = #(Idx n k)⁻¹∫ F B_k dι_*μ → ∫F dμeq = ν(ℝⁿ)⁻¹∫f dν`. Remaining hypotheses: `S` is compact and in `ι(ℝⁿ)`; `ι_*μ(Sᶜ) = 0` (the complement of the support is null, `ℝⁿ` is second countable); `μeq` is a probability carried by `ι(ℝⁿ)`.
+**E8. Theorem.** If `V` is continuous and `L = supp μ` has interior points (it is compact, because `μ` is carried by a compact set), then `BermanBoucksomWittNystrom n univ μ 0 K`. Let `f ∈ C_c(ℝⁿ)`; `F(z) = f(Re z) max(0, 1-|Im z|)` is in `C_c(ℂⁿ)` and `F∘ι = f`. `tendsto_bergman` for `ι_*μ`, `S`, `φ = 0`, `μeq`, `F`, with E5–E7: `N_k⁻¹∫ f K_k(x,x)dμ = #(Idx n k)⁻¹∫ F B_k dι_*μ → ∫F dμeq = ν(ℝⁿ)⁻¹∫f dν`. Remaining hypotheses: `S` is compact and in `ι(ℝⁿ)`; `ι_*μ(Sᶜ) = 0` (the complement of the support is null, `ℝⁿ` is second countable); `μeq` is a probability carried by `ι(ℝⁿ)`.
 
 **E9.** `L = closure Ω` for a smooth bounded convex domain: compact, with interior points, E2, and `V` is continuous by `continuous_polyEnvelope_convex`. The hypothesis `BernsteinMarkov` is part of the statement `BermanBoucksomWittNystrom`; the two theorems obtain it from `IsSmoothConvexDomain.bernsteinMarkov`.
+
+## Implementation notes
+* Everything is proved as written above. The statements and this text were checked by an independent agent before the proofs (`reviews/rv5_convex_equilibrium.md`).
+* `M = ℝⁿ` is the set `univ`, so the measures are on the subtype; `toCnVal` is its inclusion in `ℂⁿ`. `coeffPart` and three lemmas on it are now public in `Extremal/Proposition7`.
+* After the review the compactness of `L` was removed from the hypotheses of `bermanBoucksomWittNystrom_univ`.
 
 **Existence.** That `ν` exists is not proved here. In MR4348905 it is proved for a definition with the chart `id` only; here the definition is for all holomorphic charts, and one would need in addition the change of variables of `det H` under a biholomorphic map.

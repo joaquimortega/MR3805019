@@ -21,9 +21,10 @@ The `.lean` files of `RealSampling/` are the source of the statements; the docum
 | M14 | `OneVariable/OrthogonalPolynomials` | Section 3.4 | M02 |
 | M15 | `Examples/Circle`, `/Oval` | Example 6; a remark on Theorem 3 | M01 |
 | M16 | `Main` | Theorems 1–5 | all |
+| M17 | `Convex/Equilibrium` (+ copied `Pluripotential/`) | (1.8) for the convex domains of Theorem 4 | M02, M12, M13 |
 
 **The only quoted result** is the theorem of Berman, Boucksom and Witt Nyström, (1.8): `N_k⁻¹ B_k μ → μeq`. It is the hypothesis `BermanBoucksomWittNystrom` of the statements that mention the
-equilibrium measure. The core of every such theorem is proved for an arbitrary weak limit of the Bergman measures, without hypothesis.
+equilibrium measure of a variety; for the convex domains it is proved (M17). The core of every such theorem is proved for an arbitrary weak limit of the Bergman measures, without hypothesis.
 
 **What is proved in another way than in the paper, and why.** (a) Theorem 10: the paper uses Guillemin–Stenzel and Demailly's theory of Monge–Ampère measures of pseudospheres; we use Bernstein's
 inequality on horizontal lines, one variable at a time. (b) The bound `sup_{near M} |p| ≤ C^k ∫_M |p|`: the paper quotes Sadullaev and Brudnyi; we count zeros with an algebraic relation and use
