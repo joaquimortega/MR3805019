@@ -225,7 +225,8 @@ theorem IsVolumeForm.moderateGrowth (hM : IsCompact M) (hs : IsSmoothSubmanifold
     _ = C * C * 2 ^ n * K k x x := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_left _ _) hK0
 
-private lemma isVolumeForm_vol : IsVolumeForm n M (vol n M) :=
+/-- The volume is a volume form. -/
+theorem isVolumeForm_vol : IsVolumeForm n M (vol n M) :=
   ⟨1, continuous_const, fun _ ↦ one_pos, by
     rw [show (fun x : M ↦ ENNReal.ofReal ((1 : M → ℝ) x)) = 1 by funext x; simp,
       withDensity_one]⟩

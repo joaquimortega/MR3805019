@@ -150,7 +150,7 @@ theorem eval_coeffPart (f : ℂ →L[ℝ] ℝ) (p : MvPolynomial (Fin m) ℂ) (x
   rfl
 
 /-- A Bernstein–Walsh inequality for the complex polynomials in a complex chart. -/
-private theorem exists_bernsteinWalsh_chart (hM : IsCompact M) (hMne : M.Nonempty)
+theorem exists_bernsteinWalsh_chart (hM : IsCompact M) (hMne : M.Nonempty)
     (hs : IsSmoothSubmanifold n M) (ha : HasAlgebraicDimLE n M) :
     ∃ θ : ℝ, 0 < θ ∧ θ < 1 ∧ ∀ ρ : ℝ, 0 < ρ → ρ ≤ 1 → ∃ D : ℝ, 1 ≤ D ∧
       ∀ (a : Rn m) (P : Rn m →L[ℝ] Rn n) (g : Rn n → Rn m) (G : Cn n → Cn m),

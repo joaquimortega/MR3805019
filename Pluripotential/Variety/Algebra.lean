@@ -14,10 +14,13 @@ public import Pluripotential.Variety.Noether
 /-!
 # Algebraic sets are branched coverings
 
-An algebraic set of dimension `n` in `ℂᵐ` is a branched covering of `ℂⁿ` (`exists_isCover`).
+An algebraic set of dimension `n` in `ℂᵐ` is a branched covering of `ℂⁿ`: it is enough that it
+contains an immersed piece of dimension `n` (`exists_isCover_of_isImmersedIn`), for instance a
+regular chart (`exists_isCover`).
 The fields of `IsCover` are proved one by one: sections of the projection, control at infinity,
-dimensions of the spaces of polynomials (`CoverDim`), null sets in the charts (`ChartNull`).
-See `blueprint/M18_Varieties.md`, section 1.
+dimensions of the spaces of polynomials (`CoverDim`), null sets in the immersed pieces
+(`ChartNull`). See `blueprint/M18_Varieties.md`, section 1, and `blueprint/M19_CompactSmooth.md`,
+section 1.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -83,13 +86,13 @@ private lemma le_of_forall_pow_le {a b : ℕ} {C : ℝ}
     exact h2.trans h1
   exact ((le_max_left _ _).trans_lt hk).not_ge (le_of_mul_le_mul_right h3 (by positivity))
 
-/-- The number of variables in the normalization is the dimension of the charts. -/
-private lemma eq_of_isHolChart {X : Set (Cn m)} {r s : ℕ} {π : Cn m →L[ℂ] Cn r}
+/-- The number of variables in the normalization is the dimension of the immersed pieces. -/
+private lemma eq_of_isImmersedIn {X : Set (Cn m)} {r s : ℕ} {π : Cn m →L[ℂ] Cn r}
     {g : Fin s → MvPolynomial (Fin m) ℂ}
     (hind : ∀ q : MvPolynomial (Fin r) ℂ, (∀ y ∈ X, polyEval q (π y) = 0) → q = 0)
     (hgen : IsGeneratedBy X π g)
     (hdim : ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → (polyDim X k : ℝ) ≤ C * (k : ℝ) ^ n) {W : Set (Cn n)}
-    {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : IsHolChart X W F h) (hW : W.Nonempty) : r = n := by
+    {F : Cn n → Cn m} (hF : IsImmersedIn X W F) (hW : W.Nonempty) : r = n := by
   refine le_antisymm ?_ ?_
   · obtain ⟨C, hC⟩ := hdim
     refine le_of_forall_pow_le (C := r.factorial * C) fun k hk ↦ ?_
@@ -373,13 +376,13 @@ private lemma multiples_le_polySpaceOn (X : Set (Cn m)) (π : Cn m →L[ℂ] Cn 
     rw [← hpD]
     simp [polyEval]
 
-/-- **The zeros of `D ∘ π` are a null set in the charts.** -/
+/-- **The zeros of `D ∘ π` are a null set in the immersed pieces.** -/
 private lemma volume_zeros_eq_zero {X : Set (Cn m)} {π : Cn m →L[ℂ] Cn n}
     {D : MvPolynomial (Fin n) ℂ} (hD : D ≠ 0) {s : ℕ} {g : Fin s → MvPolynomial (Fin m) ℂ}
-    (hgen : IsGeneratedBy X π g) {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
-    (hF : IsHolChart X W F h) : volume {w | w ∈ W ∧ polyEval D (π (F w)) = 0} = 0 := by
+    (hgen : IsGeneratedBy X π g) {W : Set (Cn n)} {F : Cn n → Cn m}
+    (hF : IsImmersedIn X W F) : volume {w | w ∈ W ∧ polyEval D (π (F w)) = 0} = 0 := by
   refine measure_mono_null (t := {w | w ∈ W ∧ F w ∈ {y | y ∈ X ∧ polyEval D (π y) = 0}})
-    (fun w hw ↦ ⟨hw.1, hF.mem hw.1, hw.2⟩) (hF.volume_eq_zero fun I ↦ ?_)
+    (fun w hw ↦ ⟨hw.1, hF.mapsTo hw.1, hw.2⟩) (hF.volume_eq_zero fun I ↦ ?_)
   obtain ⟨C, -, hCk⟩ := exists_polyDim_zero_le hD hgen
   by_contra! hI
   have hind (R : MvPolynomial (Fin n) ℂ) (hR : ∀ y ∈ {y | y ∈ X ∧ polyEval D (π y) = 0},
@@ -399,15 +402,16 @@ private lemma volume_zeros_eq_zero {X : Set (Cn m)} {π : Cn m →L[ℂ] Cn n}
 
 /-! ### The covering -/
 
-/-- **An algebraic set is a branched covering of `ℂⁿ`.** Let `X` be the smallest algebraic set that
-contains `S`. If the dimensions of the spaces of polynomials on `S` are `O(kⁿ)` and `X` has a
-regular chart of dimension `n`, then `X` is a branched covering of `ℂⁿ` in the sense of
-`IsCover`. -/
-theorem exists_isCover {S : Set (Cn m)} (hS : S.Nonempty)
+/-- **An algebraic set that contains an immersed piece of dimension `n` is a branched covering of
+`ℂⁿ`**, if the dimensions of the spaces of polynomials are `O(kⁿ)`; and the zeros of `D ∘ π` are a
+null set in every immersed piece. -/
+theorem exists_isCover_of_isImmersedIn {S : Set (Cn m)} (hS : S.Nonempty)
     (hdim : ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → (polyDim S k : ℝ) ≤ C * (k : ℝ) ^ n) {W : Set (Cn n)}
-    {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : IsHolChart (zariskiHull S) W F h) (hW : W.Nonempty) :
+    {F : Cn n → Cn m} (hF : IsImmersedIn (zariskiHull S) W F) (hW : W.Nonempty) :
     ∃ (π : Cn m →L[ℂ] Cn n) (D : MvPolynomial (Fin n) ℂ) (d : ℕ),
-      IsCover (zariskiHull S) π D d := by
+      IsCover (zariskiHull S) π D d ∧
+        ∀ (W' : Set (Cn n)) (F' : Cn n → Cn m), IsImmersedIn (zariskiHull S) W' F' →
+          volume {w | w ∈ W' ∧ polyEval D (π (F' w)) = 0} = 0 := by
   obtain ⟨r, π, s, g, -, hind, hgen⟩ := exists_linear_normalization_degree hS
   have hgenX (k : ℕ) (p : MvPolynomial (Fin m) ℂ) (hp : p.totalDegree ≤ k) :
       ∃ q : Fin s → MvPolynomial (Fin r) ℂ,
@@ -423,7 +427,7 @@ theorem exists_isCover {S : Set (Cn m)} (hS : S.Nonempty)
     · simp [h0]
     · exact le_of_add_le_left (hq i h0)
   obtain rfl : r = n := by
-    refine eq_of_isHolChart (fun q hq ↦ hind q fun y hy ↦ hq y (subset_zariskiHull S hy)) hgenX'
+    refine eq_of_isImmersedIn (fun q hq ↦ hind q fun y hy ↦ hq y (subset_zariskiHull S hy)) hgenX'
       ?_ hF hW
     simpa only [polyDim_zariskiHull] using hdim
   obtain ⟨y₀, P, Q, D, hD, hP, h1, h2, h3⟩ := exists_elimination hind fun p ↦
@@ -441,6 +445,19 @@ theorem exists_isCover {S : Set (Cn m)} (hS : S.Nonempty)
       multiples_le := multiples_le_polySpaceOn _ π D
       abs_polyDim_sub_le := hE.exists_abs_polyDim_sub_le hgenX'
       polyDim_le_add := hE.exists_polyDim_le_add hgenX' (D.totalDegree + 1)
-      volume_eq_zero := fun _ _ _ hF ↦ volume_zeros_eq_zero hD hgenX' hF }⟩
+      volume_eq_zero := fun _ _ _ hF ↦ volume_zeros_eq_zero hD hgenX' hF.isImmersedIn },
+    fun _ _ hF ↦ volume_zeros_eq_zero hD hgenX' hF⟩
+
+/-- **An algebraic set is a branched covering of `ℂⁿ`.** Let `X` be the smallest algebraic set that
+contains `S`. If the dimensions of the spaces of polynomials on `S` are `O(kⁿ)` and `X` has a
+regular chart of dimension `n`, then `X` is a branched covering of `ℂⁿ` in the sense of
+`IsCover`. -/
+theorem exists_isCover {S : Set (Cn m)} (hS : S.Nonempty)
+    (hdim : ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → (polyDim S k : ℝ) ≤ C * (k : ℝ) ^ n) {W : Set (Cn n)}
+    {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : IsHolChart (zariskiHull S) W F h) (hW : W.Nonempty) :
+    ∃ (π : Cn m →L[ℂ] Cn n) (D : MvPolynomial (Fin n) ℂ) (d : ℕ),
+      IsCover (zariskiHull S) π D d :=
+  let ⟨π, D, d, hX, _⟩ := exists_isCover_of_isImmersedIn hS hdim hF.isImmersedIn hW
+  ⟨π, D, d, hX⟩
 
 end Pluripotential

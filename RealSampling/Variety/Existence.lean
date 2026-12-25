@@ -16,8 +16,8 @@ public import RealSampling.Variety.Convergence
 The equilibrium measure of the paper is unique. It exists if there is a weighted measure with the
 Bernstein–Markov property, the functions of the envelope are locally bounded on the
 complexification `X`, and `X` has a regular chart of dimension `n`; in particular for the convex
-domains of Theorem 4.
-See `blueprint/M18_Varieties.md`, section 11.
+domains of Theorem 4 and for the compact smooth varieties (`Variety/CompactSmooth.lean`). See
+`blueprint/M18_Varieties.md`, section 11.
 -/
 
 open MeasureTheory Metric Set Filter Topology

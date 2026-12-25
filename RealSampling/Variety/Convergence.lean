@@ -165,7 +165,7 @@ private lemma log_add_sq_le (a τ : ℝ) :
 
 /-- A function of the Lelong class that is below `φ` on `K` is, after a small change, below a smooth
 plurisubharmonic function of logarithmic growth that is smaller than `Φ` on the image of `K`. -/
-private lemma exists_smooth_of_mem_lelongBelow {K : Set M} (hK : IsCompact K) {φ : M → ℝ}
+lemma exists_smooth_of_mem_lelongBelow {K : Set M} (hK : IsCompact K) {φ : M → ℝ}
     {Φ : Cn m → ℝ} (hΦ : Continuous Φ) (hΦφ : ∀ x ∈ K, Φ (toCn x) = φ x) {u : Cn m → ℝ}
     (hu : u ∈ lelongBelow K φ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ w : Cn m → ℝ, Pluripotential.IsSmoothPsh w ∧ Pluripotential.HasLogGrowth 1 w ∧

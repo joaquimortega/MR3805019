@@ -11,6 +11,7 @@ public import RealSampling.Hilbert.Sampling
 public import RealSampling.Hilbert.Interpolation
 public import RealSampling.Convex.Domain
 public import RealSampling.Convex.Equilibrium
+public import RealSampling.Variety.CompactSmooth
 public import RealSampling.Variety.Convergence
 
 /-!
@@ -19,7 +20,8 @@ public import RealSampling.Variety.Convergence
 Theorems 1–5 of the paper. The parts that mention the equilibrium measure use the theorem of Berman,
 Boucksom and Witt Nyström, which is proved for all real algebraic varieties
 (`bermanBoucksomWittNystrom`) and, in a simpler way, for the convex domains of Theorem 4
-(`IsSmoothConvexDomain.bermanBoucksomWittNystrom`).
+(`IsSmoothConvexDomain.bermanBoucksomWittNystrom`). For compact smooth varieties the equilibrium
+measure exists and is unique, and `theorem2_exists` and `theorem5_exists` do not assume it.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -265,5 +267,43 @@ theorem theorem5_general {M : Set (Rn m)} (hM : IsAlgebraicSet M) (ha : HasAlgeb
   obtain ⟨C, hC⟩ := hΛ.exists_abs_le hμ hK
   exact limsupLE_of_abs_le (isClosed_of_isAlgebraicSet hM) hμ hK hC
     (bermanBoucksomWittNystrom n M μ φ K ha hμ hK hBM ν hν)
+
+/-- **Theorem 2, with the equilibrium measure.** A compact smooth algebraic variety has exactly one
+equilibrium measure `ν`; its normalization is comparable to the volume, and it is a lower bound for
+the density of the sampling sequences. The measure does not depend on the volume form nor on the
+kernels: `ν` is chosen before `μ` and `K`. -/
+theorem theorem2_exists {M : Set (Rn m)} (hM : IsCompact M) (hMne : M.Nonempty)
+    (hs : IsSmoothSubmanifold n M) (ha : HasAlgebraicDimLE n M) :
+    ∃ ν : Measure M, (IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν ∧
+        ∀ ν' : Measure M, IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν' → ν' = ν) ∧
+      (∃ D : ℝ≥0, 0 < D ∧ (ν univ)⁻¹ • ν ≤ D • vol n M ∧ vol n M ≤ D • ((ν univ)⁻¹ • ν)) ∧
+      ∀ (μ : Measure M) (K : ℕ → M → M → ℝ), IsVolumeForm n M μ →
+        IsPolyKernel M μ (fun _ ↦ 0) K → ∀ Λ : ℕ → Finset M, IsSampling M μ (fun _ ↦ 0) K Λ →
+          LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
+            ∀ Ω : Set M, vol n M (frontier Ω) = 0 → ν Ω / ν univ ≤
+              liminf (fun k ↦ (((Λ k : Set M) ∩ Ω).ncard : ℝ≥0∞) / dimPoly M k) atTop := by
+  obtain ⟨ν, hν, hu⟩ := existsUnique_isEquilibriumMeasure hM hMne hs ha
+  have hμ : IsVolumeForm n M (vol n M) := isVolumeForm_vol
+  obtain ⟨K, hK, -⟩ := exists_isPolyKernel (hμ.isWeightedMeasure hM hs)
+  exact ⟨ν, ⟨hν, hu⟩, exists_equilibrium_bounds hM hs ha hμ hK hν,
+    fun _ _ hμ hK _ hΛ ↦ theorem2_density hM hs ha hμ hK hν hΛ⟩
+
+/-- **Theorem 5, with the equilibrium measure.** A compact smooth algebraic variety has exactly one
+equilibrium measure `ν`; its normalization is an upper bound for the density of the interpolating
+sequences. The measure does not depend on the volume form nor on the kernels: `ν` is chosen before
+`μ` and `K`. -/
+theorem theorem5_exists {M : Set (Rn m)} (hM : IsCompact M) (hMne : M.Nonempty)
+    (hs : IsSmoothSubmanifold n M) (ha : HasAlgebraicDimLE n M) :
+    ∃ ν : Measure M, (IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν ∧
+        ∀ ν' : Measure M, IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν' → ν' = ν) ∧
+      ∀ (μ : Measure M) (K : ℕ → M → M → ℝ), IsVolumeForm n M μ →
+        IsPolyKernel M μ (fun _ ↦ 0) K → ∀ Λ : ℕ → Finset M,
+          IsInterpolating M μ (fun _ ↦ 0) K Λ →
+            LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
+              ∀ Ω : Set M, vol n M (frontier Ω) = 0 →
+                limsup (fun k ↦ (((Λ k : Set M) ∩ Ω).ncard : ℝ≥0∞) / dimPoly M k) atTop ≤
+                  ν Ω / ν univ := by
+  obtain ⟨ν, hν, hu⟩ := existsUnique_isEquilibriumMeasure hM hMne hs ha
+  exact ⟨ν, ⟨hν, hu⟩, fun _ _ hμ hK _ hΛ ↦ theorem5 hM hs ha hμ hK hν hΛ⟩
 
 end RealSampling

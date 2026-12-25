@@ -87,6 +87,12 @@ variable {ν : Measure (Cn n)} {φ : Cn n → ℝ} {k : ℕ}
 theorem continuous_polyEval (p : MvPolynomial (Fin n) ℂ) : Continuous (polyEval p) :=
   (MvPolynomial.continuous_eval p).comp (PiLp.continuous_ofLp 2 _)
 
+/-- A polynomial is analytic on `ℂⁿ`. -/
+theorem analyticAt_polyEval (p : MvPolynomial (Fin n) ℂ) (z : Cn n) :
+    AnalyticAt ℂ (polyEval p) z :=
+  AnalyticAt.aeval_mvPolynomial
+    (fun i ↦ (EuclideanSpace.proj (𝕜 := ℂ) i : Cn n →L[ℂ] ℂ).analyticAt z) p
+
 /-- A polynomial of degree `d` is at most a constant times `(1 + ‖z‖²)^{d/2}` in modulus. -/
 theorem exists_sq_norm_polyEval_le (p : MvPolynomial (Fin n) ℂ) :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ z, ‖polyEval p z‖ ^ 2 ≤ C * (1 + ‖z‖ ^ 2) ^ p.totalDegree := by

@@ -39,12 +39,6 @@ variable {m n : ℕ}
 
 variable {X : Set (Cn m)} {π : Cn m →L[ℂ] Cn n} {D : MvPolynomial (Fin n) ℂ} {d : ℕ}
 
-/-- A polynomial is analytic on `ℂⁿ`. -/
-private theorem analyticAt_polyEval (p : MvPolynomial (Fin n) ℂ) (z : Cn n) :
-    AnalyticAt ℂ (polyEval p) z :=
-  AnalyticAt.aeval_mvPolynomial
-    (fun i ↦ (EuclideanSpace.proj (𝕜 := ℂ) i : Cn n →L[ℂ] ℂ).analyticAt z) p
-
 /-! ### Integration by parts in one sheet -/
 
 /-- A cut-off that is `1` near a compact subset of a ball; its product with a smooth function on the

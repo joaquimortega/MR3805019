@@ -20,9 +20,10 @@ The `.lean` files of `RealSampling/` are the source of the statements; the docum
 | M13 | `Extremal/LowerBound`, `/Siciak` (+ vendored `Extremal/Hormander`) | Proposition 7 | M07, M08 |
 | M14 | `OneVariable/OrthogonalPolynomials` | Section 3.4 | M02 |
 | M15 | `Examples/Circle`, `/Oval` | Example 6; a remark on Theorem 3 | M01 |
-| M16 | `Main` | Theorems 1–5 | all, also M18 |
+| M16 | `Main` | Theorems 1–5 | all, also M18, M19 |
 | M17 | `Convex/Equilibrium` (+ copied `Pluripotential/`) | (1.8) for the convex domains of Theorem 4 | M02, M12, M13 |
 | M18 | `Variety/Convergence`, `Variety/Existence`, `Pluripotential/Variety/` | (1.8) for all real algebraic varieties | M01, M13, M17 |
+| M19 | `Variety/CompactSmooth`, `Pluripotential/TaylorPolynomial`, `Pluripotential/Variety/{Trace,Density,LocallyBounded}` | the equilibrium measure of a compact smooth `M` | M07, M08, M09, M13, M18 |
 
 **No quoted result is assumed.** The theorem of Berman, Boucksom and Witt Nyström, (1.8): `N_k⁻¹ B_k μ → μeq`, was a hypothesis in the first version; it is proved now for all varieties (M18), and in a simpler way for the convex
 domains (M17). The core of every theorem that uses it is proved for an arbitrary weak limit of the Bergman measures.

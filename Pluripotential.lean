@@ -15,6 +15,7 @@ public import Pluripotential.Mass
 public import Pluripotential.Piola
 public import Pluripotential.Regularization
 public import Pluripotential.Smoothing
+public import Pluripotential.TaylorPolynomial
 public import Pluripotential.Variety.Algebra
 public import Pluripotential.Variety.Bergman
 public import Pluripotential.Variety.BernsteinWalsh
@@ -24,11 +25,14 @@ public import Pluripotential.Variety.Convergence
 public import Pluripotential.Variety.Cover
 public import Pluripotential.Variety.CoverDim
 public import Pluripotential.Variety.Defs
+public import Pluripotential.Variety.Density
 public import Pluripotential.Variety.Elimination
 public import Pluripotential.Variety.Envelope
 public import Pluripotential.Variety.Existence
 public import Pluripotential.Variety.Gram
+public import Pluripotential.Variety.LocallyBounded
 public import Pluripotential.Variety.Mass
 public import Pluripotential.Variety.Noether
 public import Pluripotential.Variety.Tightness
+public import Pluripotential.Variety.Trace
 public import Pluripotential.Variety.Uniqueness

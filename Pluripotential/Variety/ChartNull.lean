@@ -11,12 +11,15 @@ import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
 
 /-!
-# Coordinates and null sets in a regular chart
+# Coordinates and null sets in an immersed piece
 
-Near each point of a regular chart `F : W → X` of dimension `n`, some `n` of the coordinates of `F`
-are holomorphic coordinates of `W`. So these `n` coordinate functions are algebraically independent
-on `X`, and a subset of `X` on which any `n` coordinates are algebraically dependent is a null set
-in the chart. See `blueprint/M18_Varieties.md`, sections 1.1 and 1.6.
+`IsImmersedIn X W F` says that `F` is a holomorphic immersion of an open set `W ⊆ ℂⁿ` with values
+in `X`; a regular chart of `X` is one, but the image of an immersion need not be open in `X`, which
+may be singular along it. Near each point of `W`, some `n` of the coordinates of `F` are holomorphic
+coordinates of `W`. So these `n` coordinate functions are algebraically independent on `X`, and a
+subset of `X` on which any `n` coordinates are algebraically dependent has a null preimage in `W`.
+See `blueprint/M18_Varieties.md`, sections 1.1 and 1.6, and `blueprint/M19_CompactSmooth.md`,
+section 1.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -27,6 +30,18 @@ public section
 namespace Pluripotential
 
 variable {m n : ℕ}
+
+/-- `F` is a holomorphic immersion of the open set `W ⊆ ℂⁿ` with values in `X`. -/
+structure IsImmersedIn (X : Set (Cn m)) (W : Set (Cn n)) (F : Cn n → Cn m) : Prop where
+  isOpen : IsOpen W
+  differentiableOn : DifferentiableOn ℂ F W
+  injective_fderiv : ∀ w ∈ W, Function.Injective (fderiv ℂ F w)
+  mapsTo : MapsTo F W X
+
+/-- A regular chart is an immersion. -/
+theorem IsHolChart.isImmersedIn {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
+    {h : Cn m → Cn n} (hF : IsHolChart X W F h) : IsImmersedIn X W F :=
+  ⟨hF.isOpen, hF.differentiableOn, hF.injective_fderiv, fun _ hw ↦ hF.mem hw⟩
 
 /-- The map `y ↦ (y_{I 0}, …, y_{I (n - 1)})`. -/
 @[expose] noncomputable def coordMap (I : Fin n → Fin m) : Cn m →L[ℂ] Cn n :=
@@ -83,10 +98,10 @@ private lemma volume_zeros {R : MvPolynomial (Fin n) ℂ} (hR : R ≠ 0) :
   (PiLp.volume_preserving_symm_measurableEquiv_toLp fun _ : Fin n ↦ ℂ).quasiMeasurePreserving
     |>.preimage_null (MvPolynomial.volume_setOfPred_eval_eq_zero R hR)
 
-/-- Near a point of a chart, the zeros of a polynomial in suitable `n` coordinates are a null
-set. -/
-private lemma IsHolChart.exists_coord {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
-    {h : Cn m → Cn n} (hF : IsHolChart X W F h) {w₀ : Cn n} (hw₀ : w₀ ∈ W) :
+/-- Near a point of an immersed piece, the zeros of a polynomial in suitable `n` coordinates are a
+null set. -/
+private lemma IsImmersedIn.exists_coord {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
+    (hF : IsImmersedIn X W F) {w₀ : Cn n} (hw₀ : w₀ ∈ W) :
     ∃ I : Fin n → Fin m, ∃ U ∈ 𝓝 w₀, ∀ R : MvPolynomial (Fin n) ℂ, R ≠ 0 →
       volume {w | w ∈ U ∧ polyEval R (coordMap I (F w)) = 0} = 0 := by
   obtain ⟨I, hI⟩ := exists_injective_coordMap_comp (hF.injective_fderiv w₀ hw₀)
@@ -113,10 +128,10 @@ private lemma IsHolChart.exists_coord {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn 
       (measure_mono_null (fun z hz ↦ hz.2) (volume_zeros hR))
     exact ((hz.1.differentiableAt one_ne_zero).restrictScalars ℝ).differentiableWithinAt
 
-/-- If `X` has a regular chart of dimension `n`, then some `n` of the coordinates are algebraically
-independent on `X`. -/
-theorem IsHolChart.exists_independent {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
-    {h : Cn m → Cn n} (hF : IsHolChart X W F h) (hW : W.Nonempty) :
+/-- If `X` has an immersed piece of dimension `n`, then some `n` of the coordinates are
+algebraically independent on `X`. -/
+theorem IsImmersedIn.exists_independent {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
+    (hF : IsImmersedIn X W F) (hW : W.Nonempty) :
     ∃ I : Fin n → Fin m, ∀ R : MvPolynomial (Fin n) ℂ,
       (∀ y ∈ X, polyEval R (coordMap I y) = 0) → R = 0 := by
   obtain ⟨w₀, hw₀⟩ := hW
@@ -125,12 +140,12 @@ theorem IsHolChart.exists_independent {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn 
   by_contra h0
   refine (Measure.measure_pos_of_mem_nhds volume (inter_mem hU (hF.isOpen.mem_nhds hw₀))).ne' ?_
   refine measure_mono_null (fun w hw ↦ ?_) (hI R h0)
-  exact ⟨hw.1, hR _ (hF.mem hw.2)⟩
+  exact ⟨hw.1, hR _ (hF.mapsTo hw.2)⟩
 
-/-- **Null sets in a chart.** If any `n` coordinates are algebraically dependent on the set `Z`,
-then the points of `Z` are a null set in the chart. -/
-theorem IsHolChart.volume_eq_zero {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
-    {h : Cn m → Cn n} (hF : IsHolChart X W F h) {Z : Set (Cn m)}
+/-- **Null sets in an immersed piece.** If any `n` coordinates are algebraically dependent on the
+set `Z`, then the preimage of `Z` is a null set. -/
+theorem IsImmersedIn.volume_eq_zero {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
+    (hF : IsImmersedIn X W F) {Z : Set (Cn m)}
     (hZ : ∀ I : Fin n → Fin m, ∃ R : MvPolynomial (Fin n) ℂ, R ≠ 0 ∧
       ∀ y ∈ Z, polyEval R (coordMap I y) = 0) : volume {w | w ∈ W ∧ F w ∈ Z} = 0 := by
   refine measure_null_of_locally_null _ fun w₀ hw₀ ↦ ?_

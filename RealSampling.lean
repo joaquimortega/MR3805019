@@ -65,6 +65,7 @@ public import RealSampling.Tube.LocalComplexification
 public import RealSampling.Tube.Majorant
 public import RealSampling.Tube.Polydisc
 public import RealSampling.Tube.TubeEstimate
+public import RealSampling.Variety.CompactSmooth
 public import RealSampling.Variety.Convergence
 public import RealSampling.Variety.Existence
 public import RealSampling.Variety.RealParts

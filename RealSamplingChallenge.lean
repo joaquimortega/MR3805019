@@ -413,8 +413,9 @@ of the envelope are locally uniformly bounded on `X`.
 These conditions determine `ν` (`IsEquilibriumMeasure.unique`): near each point a plurisubharmonic
 function is the decreasing limit of its convolutions, so `isMongeAmpere` fixes `ν` on the regular
 part, and `singular` fixes the rest. The existence of `ν` is the theorem of Bedford and Taylor. It
-is proved in `exists_isEquilibriumMeasure` if `locallyBounded` holds, `X` has a regular chart of
-dimension `n`, and there is a weighted measure with the Bernstein–Markov property. -/
+is proved for the compact smooth `M` of Theorems 2 and 5 (`existsUnique_isEquilibriumMeasure`), and
+in `exists_isEquilibriumMeasure` if `locallyBounded` holds, `X` has a regular chart of dimension
+`n`, and there is a weighted measure with the Bernstein–Markov property. -/
 structure IsEquilibriumMeasure (n : ℕ) (M : Set (Rn m)) (K : Set M) (φ : M → ℝ) (ν : Measure M) :
     Prop where
   isFiniteMeasure : IsFiniteMeasure ν
@@ -999,6 +1000,85 @@ end
 end
 
 run_cmd do
+  let source := `RealSampling.Variety.Existence
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace RealSampling
+
+variable {m n : ℕ} {M : Set (Rn m)} {μ : Measure M} {φ : M → ℝ} {K : ℕ → M → M → ℝ}
+
+/-- **Existence of the equilibrium measure** for a weighted measure with the Bernstein–Markov
+property, if the functions of the envelope are locally uniformly bounded on the complexification and
+this has a regular chart of dimension `n`. -/
+theorem exists_isEquilibriumMeasure (ha : HasAlgebraicDimLE n M) (hμ : IsWeightedMeasure M μ φ)
+    (hK : IsPolyKernel M μ φ K) (hBM : BernsteinMarkov μ φ K)
+    (hb : ∀ z ∈ complexification M, ∃ U ∈ 𝓝 z, ∃ B : ℝ, ∀ w ∈ U ∩ complexification M,
+      ∀ u ∈ lelongBelow μ.support φ, u w ≤ B)
+    (hc : ∃ (W : Set (Cn n)) (F : Cn n → Cn m) (h : Cn m → Cn n),
+      IsRegularChart (complexification M) W F h ∧ W.Nonempty) :
+    ∃ ν : Measure M, IsEquilibriumMeasure n M μ.support φ ν := by
+  sorry
+
+/-- **Uniqueness of the equilibrium measure**: its definition determines it. -/
+theorem IsEquilibriumMeasure.unique {S : Set M} (hS : IsCompact S) (hφ : Continuous φ)
+    {ν ν' : Measure M} (hν : IsEquilibriumMeasure n M S φ ν)
+    (hν' : IsEquilibriumMeasure n M S φ ν') : ν = ν' := by
+  sorry
+
+/-- The equilibrium measure of a smoothly bounded convex domain exists. -/
+theorem IsSmoothConvexDomain.exists_isEquilibriumMeasure (hn : 1 ≤ n) {Ω : Set (Rn n)}
+    (hΩ : IsSmoothConvexDomain Ω) :
+    ∃ ν : Measure (univ : Set (Rn n)),
+      IsEquilibriumMeasure n univ (domainMeasure Ω).support (fun _ ↦ 0) ν := by
+  sorry
+
+end RealSampling
+
+end
+
+end
+
+run_cmd do
+  let source := `RealSampling.Variety.CompactSmooth
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace RealSampling
+
+variable {m n : ℕ} {M : Set (Rn m)}
+
+/-- **The equilibrium measure of a compact smooth variety exists and is unique.** Let `M` be
+compact, not empty, smooth of dimension `n` and contained in an algebraic set of dimension `n`.
+There is exactly one equilibrium measure of `M`, with `K = M` and the weight `0`. -/
+theorem existsUnique_isEquilibriumMeasure (hM : IsCompact M) (hMne : M.Nonempty)
+    (hs : IsSmoothSubmanifold n M) (ha : HasAlgebraicDimLE n M) :
+    ∃! ν : Measure M, IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν := by
+  sorry
+
+end RealSampling
+
+end
+
+end
+
+run_cmd do
   let source := `RealSampling.Main
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1138,6 +1218,39 @@ theorem theorem5_general {M : Set (Rn m)} (hM : IsAlgebraicSet M) (ha : HasAlgeb
     LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) := by
   sorry
 
+/-- **Theorem 2, with the equilibrium measure.** A compact smooth algebraic variety has exactly one
+equilibrium measure `ν`; its normalization is comparable to the volume, and it is a lower bound for
+the density of the sampling sequences. The measure does not depend on the volume form nor on the
+kernels: `ν` is chosen before `μ` and `K`. -/
+theorem theorem2_exists {M : Set (Rn m)} (hM : IsCompact M) (hMne : M.Nonempty)
+    (hs : IsSmoothSubmanifold n M) (ha : HasAlgebraicDimLE n M) :
+    ∃ ν : Measure M, (IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν ∧
+        ∀ ν' : Measure M, IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν' → ν' = ν) ∧
+      (∃ D : ℝ≥0, 0 < D ∧ (ν univ)⁻¹ • ν ≤ D • vol n M ∧ vol n M ≤ D • ((ν univ)⁻¹ • ν)) ∧
+      ∀ (μ : Measure M) (K : ℕ → M → M → ℝ), IsVolumeForm n M μ →
+        IsPolyKernel M μ (fun _ ↦ 0) K → ∀ Λ : ℕ → Finset M, IsSampling M μ (fun _ ↦ 0) K Λ →
+          LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
+            ∀ Ω : Set M, vol n M (frontier Ω) = 0 → ν Ω / ν univ ≤
+              liminf (fun k ↦ (((Λ k : Set M) ∩ Ω).ncard : ℝ≥0∞) / dimPoly M k) atTop := by
+  sorry
+
+/-- **Theorem 5, with the equilibrium measure.** A compact smooth algebraic variety has exactly one
+equilibrium measure `ν`; its normalization is an upper bound for the density of the interpolating
+sequences. The measure does not depend on the volume form nor on the kernels: `ν` is chosen before
+`μ` and `K`. -/
+theorem theorem5_exists {M : Set (Rn m)} (hM : IsCompact M) (hMne : M.Nonempty)
+    (hs : IsSmoothSubmanifold n M) (ha : HasAlgebraicDimLE n M) :
+    ∃ ν : Measure M, (IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν ∧
+        ∀ ν' : Measure M, IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν' → ν' = ν) ∧
+      ∀ (μ : Measure M) (K : ℕ → M → M → ℝ), IsVolumeForm n M μ →
+        IsPolyKernel M μ (fun _ ↦ 0) K → ∀ Λ : ℕ → Finset M,
+          IsInterpolating M μ (fun _ ↦ 0) K Λ →
+            LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
+              ∀ Ω : Set M, vol n M (frontier Ω) = 0 →
+                limsup (fun k ↦ (((Λ k : Set M) ∩ Ω).ncard : ℝ≥0∞) / dimPoly M k) atTop ≤
+                  ν Ω / ν univ := by
+  sorry
+
 end RealSampling
 
 end
@@ -1202,54 +1315,6 @@ theorem IsOrthogonalSeq.tendsto_sub (hq : IsOrthogonalSeq μ q) (hc : IsCompact 
     {f : ℝ → ℝ} (hf : Continuous f) :
     Tendsto (fun k : ℕ ↦ (k + 1 : ℝ)⁻¹ * ∑ x ∈ (q (k + 1)).roots.toFinset, f x -
       (k + 1 : ℝ)⁻¹ * ∫ x, f x * K k x x ∂μ) atTop (𝓝 0) := by
-  sorry
-
-end RealSampling
-
-end
-
-end
-
-run_cmd do
-  let source := `RealSampling.Variety.Existence
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Filter Topology
-
-open scoped ENNReal NNReal ContDiff ComplexOrder
-
-public section
-
-namespace RealSampling
-
-variable {m n : ℕ} {M : Set (Rn m)} {μ : Measure M} {φ : M → ℝ} {K : ℕ → M → M → ℝ}
-
-/-- **Existence of the equilibrium measure** for a weighted measure with the Bernstein–Markov
-property, if the functions of the envelope are locally uniformly bounded on the complexification and
-this has a regular chart of dimension `n`. -/
-theorem exists_isEquilibriumMeasure (ha : HasAlgebraicDimLE n M) (hμ : IsWeightedMeasure M μ φ)
-    (hK : IsPolyKernel M μ φ K) (hBM : BernsteinMarkov μ φ K)
-    (hb : ∀ z ∈ complexification M, ∃ U ∈ 𝓝 z, ∃ B : ℝ, ∀ w ∈ U ∩ complexification M,
-      ∀ u ∈ lelongBelow μ.support φ, u w ≤ B)
-    (hc : ∃ (W : Set (Cn n)) (F : Cn n → Cn m) (h : Cn m → Cn n),
-      IsRegularChart (complexification M) W F h ∧ W.Nonempty) :
-    ∃ ν : Measure M, IsEquilibriumMeasure n M μ.support φ ν := by
-  sorry
-
-/-- **Uniqueness of the equilibrium measure**: its definition determines it. -/
-theorem IsEquilibriumMeasure.unique {S : Set M} (hS : IsCompact S) (hφ : Continuous φ)
-    {ν ν' : Measure M} (hν : IsEquilibriumMeasure n M S φ ν)
-    (hν' : IsEquilibriumMeasure n M S φ ν') : ν = ν' := by
-  sorry
-
-/-- The equilibrium measure of a smoothly bounded convex domain exists. -/
-theorem IsSmoothConvexDomain.exists_isEquilibriumMeasure (hn : 1 ≤ n) {Ω : Set (Rn n)}
-    (hΩ : IsSmoothConvexDomain Ω) :
-    ∃ ν : Measure (univ : Set (Rn n)),
-      IsEquilibriumMeasure n univ (domainMeasure Ω).support (fun _ ↦ 0) ν := by
   sorry
 
 end RealSampling
