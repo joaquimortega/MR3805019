@@ -485,7 +485,7 @@ private theorem IsCover.logGramOn_envelope_sub_le (hX : IsCover X π D d)
         ∫ y, (envelope K φ y - v y) * bergmanOn v k e y ∂refMeasure π lam μ c := by
   obtain ⟨C, hC⟩ := hX.exists_envelope_sub_le hμ hφ hb hv
   refine logGramOn_sub_le hk hX.nonempty hadm hV he fun p hp ↦
-    hadm.integrable_mul (C := C) ((hb.aestronglyMeasurable_envelope hX.isClosed hμ.isCompact hφ
+    hadm.integrable_mul (C := C) ((hb.aestronglyMeasurable_envelope hμ.isCompact hφ
       hadm.compl_eq_zero).sub hv.1.contDiff.continuous.aestronglyMeasurable) ?_ hp
   filter_upwards [ae_mem_refMeasure hl hμ c] with y hy
   change |envelope K φ y - v y| ≤ C
@@ -500,10 +500,10 @@ private theorem IsCover.isAdmissibleOn_envelope (hX : IsCover X π D d)
     IsAdmissibleOn X (refMeasure π lam μ c) (envelope K φ) k := by
   obtain ⟨C, hC⟩ := hv.2.2.1
   exact hX.isAdmissibleOn_refMeasure hl hμ
-    (hb.aestronglyMeasurable_envelope hX.isClosed hμ.isCompact hφ
+    (hb.aestronglyMeasurable_envelope hμ.isCompact hφ
       (measure_mono_null (compl_subset_compl.2 fun y (hy : y ∈ goodPart X π D) ↦ hy.1)
         hl.compl_eq_zero))
-    (hb.aestronglyMeasurable_envelope hX.isClosed hμ.isCompact hφ
+    (hb.aestronglyMeasurable_envelope hμ.isCompact hφ
       (measure_mono_null (compl_subset_compl.2 hμ.subset) hμ.compl_eq_zero))
     (fun y hy ↦ (hC y).trans (hb.le_envelope hv hy)) hc k
 
@@ -514,8 +514,8 @@ theorem IsCover.eventually_integral_sub_le (hX : IsCover X π D d)
     (hb : IsLocallyBoundedOn X K φ) (hBM : HasBernsteinMarkov μ K φ)
     {e : (k : ℕ) → Fin (polyDim X k) → MvPolynomial (Fin m) ℂ}
     (he : ∀ k, 1 ≤ k → IsONBOn X μ φ k (e k)) {v h : Cn m → ℝ} (hv : v ∈ smoothClass K φ)
-    (hh : IsSmoothPsh h) {B R : ℝ} (hhB : HasLogGrowth B h) (hR : ∀ y, -R ≤ h y) {t ε η : ℝ}
-    (ht : 0 < t) (hε : 0 < ε) (hη : 0 < η) :
+    (hh : IsSmoothPsh h) {R : ℝ} (hR : ∀ y, -R ≤ h y) {t ε η : ℝ} (ht : 0 < t) (hε : 0 < ε)
+    (hη : 0 < η) :
     ∀ᶠ k : ℕ in atTop,
       ∀ e₁, IsONBOn X (refMeasure π lam μ (Real.exp (-(ε * k)))) v k e₁ →
       ∀ e₂, IsONBOn X (refMeasure π lam μ (Real.exp (-(ε * k)))) (fun y ↦ v y + t * h y) k e₂ →
@@ -524,7 +524,6 @@ theorem IsCover.eventually_integral_sub_le (hX : IsCover X π D d)
           t⁻¹ * ((polyDim X k : ℝ)⁻¹ * ∫ y, (envelope K φ y - v y) * bergmanOn v k e₁ y
             ∂refMeasure π lam μ (Real.exp (-(ε * k)))) - 2 * ε / t - η ≤
         (polyDim X k : ℝ)⁻¹ * ∫ y, h y * bergmanOn φ k (e k) y ∂μ := by
-  have _ := hhB -- the comparison is true without a bound of the growth of `h`
   have hvc := hv.1.contDiff.continuous
   have hhc := hh.contDiff.continuous
   obtain ⟨A, hA⟩ := hX.exists_refMeasure_le hl hμ

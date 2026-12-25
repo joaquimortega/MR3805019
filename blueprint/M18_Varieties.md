@@ -7,12 +7,12 @@ The proof was checked line by line by an independent referee (`reviews/bbwnB_pla
 |---|---|---|
 | 1.1, 10 | `Pluripotential/Variety/Noether` | `exists_linear_normalization_degree` |
 | 1.2, 1.3 | `Pluripotential/Variety/Elimination` | `exists_elimination` |
-| 1.3, 1.4, 1.6 | `Pluripotential/Variety/Algebra` | `exists_isCover` (structure `IsCover` in `Defs`) |
+| 1.3, 1.4, 1.6 | `Pluripotential/Variety/{CoverDim,ChartNull,Algebra}` | `exists_isCover` (structure `IsCover` in `Defs`) |
 | 1.5, 2 | `Pluripotential/Variety/Cover` | `IsCover.exists_isLift`, `IsSheets.liftDensity_eq`, `IsCover.isCompact_exhaustion_le`, `IsLift.ae_comp_chart`, `IsLift.setLIntegral_maDensity_comp_le` |
 | 2 | `Pluripotential/Local` | `IsSmoothPshOn.comp`, `maDensity_comp`, `IsSmoothPshOn.exists_isSmoothPsh_eqOn` |
 | 8.1 | `Pluripotential/LocalConvergence` | `exists_tendsto_integral_maDensity` |
 | 3 | `Pluripotential/Variety/BernsteinWalsh` | `IsCover.le_add_log`, `IsCover.exists_sq_norm_polyEval_le` |
-| 4 | `Pluripotential/Variety/Envelope` | `IsCover.exists_monotone_tendsto`, `IsHolChart.exists_antitone_tendsto` |
+| 4 | `Pluripotential/Regularization`, `Pluripotential/Variety/Envelope` | `IsLocallyBoundedOn.exists_monotone_tendsto`, `IsHolChart.exists_antitone_tendsto` |
 | 0 (G1), (G2) | `Pluripotential/Variety/Gram` | `logGramOn_le_add`, `logGramOn_sub_le`, `IsONBOn.setIntegral_bergmanOn_le` |
 | 5 | `Pluripotential/Variety/Tightness` | `IsCover.exists_tightness` |
 | 6.2 | `Pluripotential/Variety/Mass` | `IsCover.integral_liftDensity_le` |
@@ -56,9 +56,8 @@ For a polynomial q of degree ≤ k, k ≥ 1 (k = 0 is trivial): apply it to k⁻
 # 4. The envelope
 **4.1** 𝒞 = {v smooth psh on ℂᵐ, v ≤ ℓ + C_v, v ≥ ℓ - C_v', v < φ on K}. 𝒞 is convex. For u, v ∈ 𝒞 there is m ∈ 𝒞 with m ≥ max(u,v) (regularized maximum with a small parameter; K is compact). On X, V = sup of 𝒞: for u ∈ `lelongBelow` and δ > 0, smooth max(u, ℓ - C) - δ (`IsLelong.exists_smoothing`; on the compact K the smoothings are < φ in the end, by upper semicontinuity). So V is lower semicontinuous on X, hence Borel.
 **4.2** V ≤ B on the compact X ∩ π⁻¹(closed unit ball), so by section 3, **V ≤ ℓ + C on X°**. Also V ≤ φ on K.
-**4.3** Let F : W → X be a regular chart. The family {v∘F : v ∈ 𝒞} is directed, locally bounded above, of psh functions. Then V*∘F is the usc regularization of V∘F, is psh, and equals V∘F almost everywhere; and there is an increasing sequence v_j ∈ 𝒞 with v_j → V ν_X-a.e. on X°.
-Proof. Choose v_j ∈ 𝒞 increasing with ∫v_j dλ → sup_{v∈𝒞}∫v dλ (λ = ν_X times e^{-ℓ}, so that everything is integrable). For u ∈ 𝒞 there are m_j ∈ 𝒞, m_j ≥ max(u,v_j), so ∫(u-v_j)⁺dλ → 0 and u ≤ Ṽ := sup v_j a.e. In a chart, with Lebesgue measure (null sets: 1.6): u(z) ≤ mean of u over ball(z,r) ≤ A_r(z) := mean of Ṽ over ball(z,r), continuous in z. So V ≤ A_r and V* ≤ A_r everywhere; A_r → Ṽ a.e. (Lebesgue). So V* ≤ Ṽ ≤ V ≤ V* a.e. Sub-mean property of V*: u(z') ≤ mean_θ V*(z'+e^{iθ}w), take the sup over u, z' → z, and Fatou for the usc function V*.
-**4.4** On a ball b ⊂⊂ W there are smooth psh w_i decreasing to V*∘F everywhere: w_i = V*∗ρ_{1/i}, ρ radial. V* ≤ V*∗ρ_δ and → V* by the sub-mean property and upper semicontinuity. Monotone in δ: for smooth psh functions g, g∗ρ_δ increases with δ (derivative of circle means); so (V*∗ρ_ε)∗ρ_δ = (V*∗ρ_δ)∗ρ_ε increases with δ; ε → 0.
+**4.3** There is an increasing sequence v_j ∈ 𝒞 with v_j → V at every point of X. (V is the supremum on X of a family of continuous functions, so of a countable subfamily: `exists_countable_lowerSemicontinuous_isLUB`; 𝒞 is directed.) Let F : W → X be a regular chart, u_j = v_j∘F, increasing, smooth psh, with limit P = V∘F, locally bounded. ρ_δ radial kernels, P∗ρ_δ is smooth, and it is psh as limit of u_j∗ρ_δ. u_j ≤ u_j∗ρ_δ, so P ≤ P∗ρ_δ; this is continuous, so **P ≤ P* ≤ P∗ρ_δ**, P* the usc regularization, which is V*∘F. At the Lebesgue points P∗ρ_δ → P: so P* = P a.e.
+**4.4** On a ball b ⊂⊂ W the functions w_i = P∗ρ_{δ_i}, δ_i ↓ 0, are smooth psh and decrease to P* everywhere. Decreasing: c ↦ u_j∗ρ_{|c|}(z), c ∈ ℂ, is a radial function with the sub-mean value property, so it increases with |c| (maximum principle); j → ∞. Limit: P∗ρ_δ(z) ≤ sup of P on the ball(z,δ), whose limit is P*(z). (4.3 and 4.4 are as in Lean, `Regularization` and `Variety/Envelope`; shorter than the version checked by the referee, which regularized V*.)
 
 # 5. Tightness
 **5.1 Lemma.** Let E = X° ∩ π⁻¹(b_0), b_0 ⊂ G a closed ball. Let ρ be a finite measure on X, ψ a weight, C_1 with: ψ ≥ ℓ - C_1 on supp ρ, ρ(X) ≤ C_1, and |p|² ≤ e^{C_1k}‖p‖² on E for all p of degree ≤ k. Then for A ≥ 1 and k ≥ k_0(A): **β_k^{ρ,ψ}(X ∖ {s ≤ A}) ≤ C'/√A**, with C' and k_0 depending only on C_1 (and X, D, b_0).

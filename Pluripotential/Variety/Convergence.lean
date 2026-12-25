@@ -327,7 +327,9 @@ theorem IsEquilibriumOn.le_measureReal_goodPart (hν : IsEquilibriumOn n X K φ 
     (hb : IsLocallyBoundedOn X K φ) : (d : ℝ) ≤ ν.real (goodPart X π D) := by
   have := hν.isFiniteMeasure
   obtain ⟨lam, hl⟩ := hX.exists_isLift
-  obtain ⟨v, hv, hvm, hlim⟩ := hX.exists_monotone_tendsto hl hμ.isCompact hφ hb
+  obtain ⟨v, hv, hvm, hlim'⟩ := hb.exists_monotone_tendsto hμ.isCompact hφ
+  have hlim : ∀ᵐ y ∂lam, Tendsto (fun j ↦ v j y) atTop (𝓝 (envelope K φ y)) :=
+    hl.ae_mem_goodPart.mono fun y hy ↦ hlim' y hy.1
   obtain ⟨C', hC'⟩ := exists_cutoff_tail hX hl hμ hφ hb hv hvm
   have ht : Tendsto (fun A : ℝ ↦ d * (1 - C' / √A)) atTop (𝓝 (d * (1 - 0))) :=
     ((tendsto_const_nhds.div_atTop Real.tendsto_sqrt_atTop).const_sub 1).const_mul _
@@ -408,7 +410,9 @@ private theorem exists_measure_diff_eq_zero (hν : IsEquilibriumOn n X K φ ν)
     ∃ U : Set (Cn m), IsOpen U ∧ F w₀ ∈ U ∧ ν ((X ∩ U) \ goodPart X π D) = 0 := by
   have := hν.isFiniteMeasure
   obtain ⟨lam, hl⟩ := hX.exists_isLift
-  obtain ⟨v, hv, hvm, hlim⟩ := hX.exists_monotone_tendsto hl hμ.isCompact hφ hb
+  obtain ⟨v, hv, hvm, hlim'⟩ := hb.exists_monotone_tendsto hμ.isCompact hφ
+  have hlim : ∀ᵐ y ∂lam, Tendsto (fun j ↦ v j y) atTop (𝓝 (envelope K φ y)) :=
+    hl.ae_mem_goodPart.mono fun y hy ↦ hlim' y hy.1
   obtain ⟨C', hC'⟩ := exists_cutoff_tail hX hl hμ hφ hb hv hvm
   obtain ⟨r, hr, hrW, ht⟩ := hν.exists_tendsto_chart hX hl hμ.isCompact hφ hb hv hvm hlim hF hw₀
   let f : ContDiffBump w₀ := ⟨r / 3, r / 2, by positivity, by linarith⟩
@@ -522,18 +526,6 @@ private theorem bergmanOn_nonneg' {k N : ℕ} (ψ : Cn m → ℝ) (e : Fin N →
     (y : Cn m) : 0 ≤ bergmanOn ψ k e y :=
   mul_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Real.exp_pos _).le
 
-/-- The dimension is positive if `X` is not empty. -/
-private theorem polyDim_pos_of_nonempty (hX : X.Nonempty) (k : ℕ) : 0 < polyDim X k := by
-  have : Module.Finite ℂ (polySpaceOn X k) := by
-    rw [polySpaceOn]
-    infer_instance
-  refine Submodule.one_le_finrank_iff.2 fun h0 ↦ ?_
-  have h1 : evalOn X 1 ∈ polySpaceOn X k :=
-    Submodule.mem_map_of_mem ((MvPolynomial.mem_restrictTotalDegree ..).2 (by simp))
-  rw [h0, Submodule.mem_bot] at h1
-  obtain ⟨y, hy⟩ := hX
-  simpa [evalOn, polyEval] using congrFun h1 ⟨y, hy⟩
-
 /-- The integral of a function `f ≤ h + R` for the Bergman measure of `ψ + t h`. -/
 private theorem integral_mul_bergmanOn_le {ρ : Measure (Cn m)} {ψ h : Cn m → ℝ} {t R : ℝ}
     {k : ℕ} (hXn : X.Nonempty) (ht : 0 < t) (hk : 1 ≤ k) (hh : Continuous h) (hR : ∀ y, -R ≤ h y)
@@ -544,7 +536,7 @@ private theorem integral_mul_bergmanOn_le {ρ : Measure (Cn m)} {ψ h : Cn m →
     (hf0 : ∀ y, 0 ≤ f y) (hfh : ∀ y, f y ≤ h y + R) {F : ℝ} (hfF : ∀ y, f y ≤ F) :
     (polyDim X k : ℝ)⁻¹ * ∫ y, f y * bergmanOn (fun x ↦ ψ x + t * h x) k e y ∂ρ - R ≤
       (polyDim X k : ℝ)⁻¹ * ∫ y, h y * bergmanOn (fun x ↦ ψ x + t * h x) k e y ∂ρ := by
-  have hN : (0 : ℝ) < polyDim X k := Nat.cast_pos.2 (polyDim_pos_of_nonempty hXn k)
+  have hN : (0 : ℝ) < polyDim X k := Nat.cast_pos.2 (polyDim_pos hXn k)
   obtain ⟨hB, hB1⟩ := he.integral_bergmanOn ha'
   have h1 := integrable_mul_bergmanOn_add ht hk hh hR ha he.totalDegree_le
   have h2 : ∫ y, f y * bergmanOn (fun x ↦ ψ x + t * h x) k e y ∂ρ ≤
@@ -618,9 +610,9 @@ private theorem eventually_le_integral_of_fixed (hX : IsCover X π D d) (hl : Is
   have hμX : μ Xᶜ = 0 := measure_mono_null (compl_subset_compl.2 hμ.subset) hμ.compl_eq_zero
   have hVm {ρ : Measure (Cn m)} (hρ : ρ Xᶜ = 0) :
       AEStronglyMeasurable (fun y ↦ envelope K φ y - v y) ρ :=
-    (hb.aestronglyMeasurable_envelope hX.isClosed hμ.isCompact hφ hρ).sub
+    (hb.aestronglyMeasurable_envelope hμ.isCompact hφ hρ).sub
       hv.1.contDiff.continuous.aestronglyMeasurable
-  filter_upwards [hX.eventually_integral_sub_le hl hμ hφ hb hBM he hv hh hhB hR ht hε
+  filter_upwards [hX.eventually_integral_sub_le hl hμ hφ hb hBM he hv hh hR ht hε
       (η := η / 3) (by positivity),
     hX.eventually_le_integral_bergmanOn hl hμ (hpsh t ht.le) ⟨_, hlow t ht.le⟩ hL hgr hε
       (c := fun k ↦ Real.exp (-(ε * k))) (fun k ↦ Real.exp_pos _) (fun k ↦ le_rfl) (f := f) (B := F)
@@ -663,7 +655,9 @@ private theorem eventually_le_integral_of_cutoff (hν : IsEquilibriumOn n X K φ
     ∀ᶠ k : ℕ in atTop, (d : ℝ)⁻¹ * ∫ y in goodPart X π D, f y ∂ν - R - δ ≤
       (polyDim X k : ℝ)⁻¹ * ∫ y, h y * bergmanOn φ k (e k) y ∂μ := by
   obtain ⟨lam, hl⟩ := hX.exists_isLift
-  obtain ⟨v, hv, hvm, hlim⟩ := hX.exists_monotone_tendsto hl hμ.isCompact hφ hb
+  obtain ⟨v, hv, hvm, hlim'⟩ := hb.exists_monotone_tendsto hμ.isCompact hφ
+  have hlim : ∀ᵐ y ∂lam, Tendsto (fun j ↦ v j y) atTop (𝓝 (envelope K φ y)) :=
+    hl.ae_mem_goodPart.mono fun y hy ↦ hlim' y hy.1
   obtain ⟨F, hF⟩ := hf.continuous.bounded_above_of_compact_support hfc
   have hfF : ∀ y, f y ≤ F := fun y ↦ (Real.le_norm_self _).trans (hF y)
   -- the choice of `t`
@@ -906,7 +900,7 @@ theorem tendsto_bergmanOn (hX : IsCover X π D d) (hμ : IsNondegenerateOn X K �
     rw [integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul, measureReal_def]
   rw [← hint f]
   refine tendsto_of_tendsto_comp_reCn (ν := (ν univ)⁻¹ • ν) (B := fun k ↦ bergmanOn φ k (e k))
-    (N := fun k ↦ (polyDim X k : ℝ)) ?_ ?_ (fun k ↦ Nat.cast_pos.2 (polyDim_pos_of_nonempty hXn k))
+    (N := fun k ↦ (polyDim X k : ℝ)) ?_ ?_ (fun k ↦ Nat.cast_pos.2 (polyDim_pos hXn k))
     (fun k y ↦ bergmanOn_nonneg' φ (e k) y)
     (fun k hk ↦ (he k hk).integral_bergmanOn (hμ.isAdmissibleOn hφ k)) (fun g hg hgc ↦ ?_) hf hfc
   · filter_upwards [(mem_ae_iff.2 hμ.compl_eq_zero : ∀ᵐ y ∂μ, y ∈ K)] with y hy using hKr hy

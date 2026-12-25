@@ -491,7 +491,7 @@ private lemma IsONBOn.bergmanOn_eqOn (h : IsAdmissibleOn X ρ ψ k) (he : IsONBO
     (he'.bergmanOn_le h (h0 e) fun p hp ↦ he.sq_norm_le h hp hy)
 
 /-- The dimension is positive if `X` is not empty. -/
-private lemma polyDim_pos (hX : X.Nonempty) (k : ℕ) : 0 < polyDim X k := by
+lemma polyDim_pos (hX : X.Nonempty) (k : ℕ) : 0 < polyDim X k := by
   refine Nat.pos_of_ne_zero fun h0 ↦ ?_
   have : IsEmpty (Fin (polyDim X k)) := by
     rw [h0]

@@ -12,13 +12,16 @@ public import Pluripotential.Local
 public import Pluripotential.LocalConvergence
 public import Pluripotential.Mass
 public import Pluripotential.Piola
+public import Pluripotential.Regularization
 public import Pluripotential.Smoothing
 public import Pluripotential.Variety.Algebra
 public import Pluripotential.Variety.Bergman
 public import Pluripotential.Variety.BernsteinWalsh
+public import Pluripotential.Variety.ChartNull
 public import Pluripotential.Variety.Comparison
 public import Pluripotential.Variety.Convergence
 public import Pluripotential.Variety.Cover
+public import Pluripotential.Variety.CoverDim
 public import Pluripotential.Variety.Defs
 public import Pluripotential.Variety.Elimination
 public import Pluripotential.Variety.Envelope

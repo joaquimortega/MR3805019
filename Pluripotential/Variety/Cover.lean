@@ -386,9 +386,9 @@ private theorem exists_sq_norm_polyEval_le_exp (D : MvPolynomial (Fin n) ℂ) :
   · rw [max_eq_left h]; nlinarith [sq_nonneg ‖z‖]
   · rw [max_eq_right h]; linarith
 
-theorem IsCover.exists_le_exhaustion (hX : IsCover X π D d) :
+theorem exists_le_exhaustion (X : Set (Cn m)) (π : Cn m →L[ℂ] Cn n)
+    (D : MvPolynomial (Fin n) ℂ) :
     ∃ C : ℝ, ∀ y ∈ goodPart X π D, logWeight y - C ≤ exhaustion π D y := by
-  have _ := hX -- true for all `X` and `π`
   obtain ⟨C, hC⟩ := exists_sq_norm_polyEval_le_exp D
   refine ⟨D.totalDegree * Real.log (1 + ‖π‖ ^ 2) + C, fun y hy ↦ ?_⟩
   have h1 : Real.log (‖polyEval D (π y)‖ ^ 2) ≤ D.totalDegree * logWeight (π y) + C :=
@@ -404,7 +404,7 @@ theorem IsCover.exists_le_exhaustion (hX : IsCover X π D d) :
 
 theorem IsCover.isCompact_exhaustion_le (hX : IsCover X π D d) (A : ℝ) :
     IsCompact {y | y ∈ goodPart X π D ∧ exhaustion π D y ≤ A} := by
-  obtain ⟨C, hC⟩ := hX.exists_le_exhaustion
+  obtain ⟨C, hC⟩ := exists_le_exhaustion X π D
   refine Metric.isCompact_of_isClosed_isBounded ?_ ?_
   · have he : {y | y ∈ goodPart X π D ∧ exhaustion π D y ≤ A} = X ∩
         {y | Real.exp ((D.totalDegree + 1) * logWeight y - A) ≤ ‖polyEval D (π y)‖ ^ 2} := by
