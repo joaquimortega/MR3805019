@@ -28,3 +28,9 @@ What changed:
 * `#lint`: 0 errors in 1077 declarations of `RealSampling` and 279 of `Pluripotential`. The build has no warnings.
 * Of the statements of the paper only `theorem4_density` and `exists_equilibrium_bounds_convex` changed: the hypothesis `BermanBoucksomWittNystrom` was removed. No definition changed.
 * `Pluripotential/` is copied and was not edited here; its quality pass is in MR4348905. `toCn` and `complexHessian` are defined in both libraries (equal by `rfl`), because `Pluripotential/` does not import the paper.
+
+## Second addition of 25 December 2026: the theorem on varieties (M18)
+
+* Theorems 1, 2 and 5 lost the hypothesis `BermanBoucksomWittNystrom` (`theorem1`, `theorem2_density`, `theorem5`, `theorem5_general`, `exists_equilibrium_bounds`); nothing else changed in them, and no definition changed. New main theorems: `bermanBoucksomWittNystrom`, `exists_isEquilibriumMeasure`, `IsEquilibriumMeasure.eq_of_bernsteinMarkov`, `IsSmoothConvexDomain.exists_isEquilibriumMeasure`. The list has 45 theorems, with the same three axioms.
+* Reviews: `reviews/bbwnB_plan_check.md` (proof document, before any Lean), `reviews/bbwnB_statements.md` (statements, before the proofs), `reviews/bbwnB_final.md` (final text). The proof of the existence was written after the last one.
+* @@QP@@

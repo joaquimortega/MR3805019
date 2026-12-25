@@ -1,6 +1,6 @@
 # M17 `Convex/Equilibrium`: the theorem of Berman, Boucksom and Witt Nyström on convex domains
 
-**Goal.** For a smooth bounded convex domain `Ω ⊂ ℝⁿ`, `M = ℝⁿ`, `μ = dx` on `Ω`, `φ = 0`: the statement `BermanBoucksomWittNystrom n univ (domainMeasure Ω) 0 K` is a theorem. Then `theorem4_density` and `exists_equilibrium_bounds_convex` lose the hypothesis `hBBW`. The other five theorems with this hypothesis are about varieties and keep it. No definition changes.
+**Goal.** For a smooth bounded convex domain `Ω ⊂ ℝⁿ`, `M = ℝⁿ`, `μ = dx` on `Ω`, `φ = 0`: the statement `BermanBoucksomWittNystrom n univ (domainMeasure Ω) 0 K` is a theorem. Then `theorem4_density` and `exists_equilibrium_bounds_convex` lose the hypothesis `hBBW`. The other five theorems with this hypothesis are about varieties; they lost it later (M18). No definition changes.
 
 **What is used without proof here**: `Pluripotential.tendsto_bergman` and the facts on the polynomial envelope, proved in `Pluripotential/` (copied from MR4348905, `Pluripotential/SOURCE.md`, proofs in `Pluripotential/BLUEPRINT.md`); `IsLelong.le_of_bernsteinWalsh` (M13, Siciak); the kernels (M02); `dimPoly_univ` (M12).
 
