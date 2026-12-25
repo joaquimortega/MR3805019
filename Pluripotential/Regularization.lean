@@ -87,6 +87,7 @@ structure IsCircledKernel (k : Cn n → ℝ) : Prop where
   circled : ∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ
   integral_eq_one : ∫ ζ, k ζ = 1
 
+/-- There is a circled kernel in every dimension. -/
 theorem exists_isCircledKernel (n : ℕ) : ∃ k : Cn n → ℝ, IsCircledKernel k := by
   set k : Cn n → ℝ := fun ζ ↦ Real.smoothTransition (1 - ‖ζ‖ ^ 2) with hk
   have hks : ContDiff ℝ ∞ k :=
@@ -113,10 +114,12 @@ namespace IsCircledKernel
 
 variable {k : Cn n → ℝ}
 
+/-- A circled kernel has compact support. -/
 theorem hasCompactSupport (hk : IsCircledKernel k) : HasCompactSupport k :=
   HasCompactSupport.intro (isCompact_closedBall (0 : Cn n) 1) fun ζ hζ ↦
     hk.eq_zero ζ (by simpa using hζ)
 
+/-- A circled kernel is integrable. -/
 theorem integrable (hk : IsCircledKernel k) : Integrable k :=
   hk.contDiff.continuous.integrable_of_hasCompactSupport hk.hasCompactSupport
 

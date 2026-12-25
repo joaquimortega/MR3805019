@@ -68,13 +68,15 @@ private lemma ae_refMeasure_of_ae {P : Cn m → Prop} (h : ∀ᵐ y ∂lam, P y)
   rw [refMeasure_eq, ae_add_measure_iff]
   exact ⟨(withDensity_absolutelyContinuous _ _).ae_le h, Measure.ae_smul_measure h' _⟩
 
-private lemma ae_mem_refMeasure (hl : IsLift X π D d lam) (hμ : IsNondegenerateOn X K μ) (c : ℝ) :
+/-- The auxiliary measure is carried by the good part and `K`. -/
+theorem ae_mem_refMeasure (hl : IsLift X π D d lam) (hμ : IsNondegenerateOn X K μ) (c : ℝ) :
     ∀ᵐ y ∂refMeasure π lam μ c, y ∈ goodPart X π D ∪ K := by
   have h : ∀ᵐ y ∂lam, y ∈ goodPart X π D := mem_ae_iff.2 hl.compl_eq_zero
   have h' : ∀ᵐ y ∂μ, y ∈ K := mem_ae_iff.2 hμ.compl_eq_zero
   exact ae_refMeasure_of_ae (h.mono fun _ ↦ Or.inl) (h'.mono fun _ ↦ Or.inr) c
 
-private lemma union_subset_X (hμ : IsNondegenerateOn X K μ) : goodPart X π D ∪ K ⊆ X :=
+/-- The set that carries the auxiliary measure is a part of `X`. -/
+theorem goodPart_union_subset (hμ : IsNondegenerateOn X K μ) : goodPart X π D ∪ K ⊆ X :=
   union_subset (fun _ h ↦ h.1) hμ.subset
 
 private lemma aestronglyMeasurable_refMeasure {f : Cn m → ℝ} (h : AEStronglyMeasurable f lam)
@@ -178,27 +180,11 @@ theorem IsNondegenerateOn.isAdmissibleOn (hμ : IsNondegenerateOn X K μ)
 private lemma exists_sq_norm_polyEval_le_mul_exp {p : MvPolynomial (Fin m) ℂ} {k : ℕ}
     (hp : p.totalDegree ≤ k) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ y, ‖polyEval p y‖ ^ 2 ≤ C * Real.exp (k * logWeight y) := by
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : Cn m) 1).exists_bound_of_continuousOn
-    (continuous_polyEval p).continuousOn
-  have hM0 : 0 < max M 1 := by positivity
-  refine ⟨max M 1 ^ 2, by positivity, fun y ↦ ?_⟩
-  have he : ∀ w, ‖polyEval (((max M 1 : ℝ) : ℂ)⁻¹ • p) w‖ = (max M 1)⁻¹ * ‖polyEval p w‖ :=
-    fun w ↦ by simp [polyEval, abs_of_pos hM0]
-  have h1 := sq_norm_polyEval_le (p := ((max M 1 : ℝ) : ℂ)⁻¹ • p) (m := k) (a := 0)
-    (B := 0) ((MvPolynomial.totalDegree_smul_le _ _).trans hp) one_pos (fun w hw ↦ by
-      rw [he, mul_zero, Real.exp_zero]
-      refine pow_le_one₀ (by positivity) ?_
-      rw [inv_mul_le_one₀ hM0]
-      exact (hM w hw).trans (le_max_left _ _)) y
-  rw [he, mul_pow, inv_pow, inv_mul_le_iff₀ (by positivity)] at h1
-  refine h1.trans ?_
+  obtain ⟨C, hC1, hC⟩ := exists_sq_norm_polyEval_le p
+  refine ⟨C, by positivity, fun y ↦ (hC y).trans ?_⟩
+  rw [Real.exp_natCast_mul, logWeight, Real.exp_log (by positivity)]
   gcongr
-  rw [zero_add, sub_zero, div_one, logWeight,
-    show 2 * Real.log (max 1 ‖y‖) = Real.log (max 1 ‖y‖ ^ 2) by rw [Real.log_pow]; norm_cast]
-  refine Real.log_le_log (by positivity) ?_
-  rcases le_total ‖y‖ 1 with h | h
-  · rw [max_eq_left h]; nlinarith [sq_nonneg ‖y‖]
-  · rw [max_eq_right h]; linarith
+  exact le_add_of_nonneg_right (sq_nonneg _)
 
 /-- Admissibility for the auxiliary measure. The weight need not be continuous. -/
 theorem IsCover.isAdmissibleOn_refMeasure (hX : IsCover X π D d) (hl : IsLift X π D d lam)
@@ -208,7 +194,7 @@ theorem IsCover.isAdmissibleOn_refMeasure (hX : IsCover X π D d) (hl : IsLift X
     IsAdmissibleOn X (refMeasure π lam μ c) ψ k := by
   have := hμ.isFiniteMeasure
   have hXae : ∀ᵐ y ∂refMeasure π lam μ c, y ∈ X :=
-    (ae_mem_refMeasure hl hμ c).mono fun y hy ↦ union_subset_X hμ hy
+    (ae_mem_refMeasure hl hμ c).mono fun y hy ↦ goodPart_union_subset hμ hy
   have hfin : IsFiniteMeasure (refMeasure π lam μ c) := by
     obtain ⟨_, h⟩ := hX.exists_refMeasure_le hl hμ
     have h0 := (h 0 le_rfl zero_le_one).1
@@ -302,6 +288,57 @@ private lemma inv_le_inv_of_mem_ball {x : Cn n} {s : ℝ} {w : Cn n} (hw : w ∈
     linarith
   gcongr
 
+/-- **The local upper bound on `X`** near a point where `D` does not vanish. -/
+private lemma exists_sq_norm_polyEval_le_ball (hX : IsCover X π D d) (hl : IsLift X π D d lam)
+    {ψ : Cn m → ℝ} (hψ : IsSmoothPsh ψ) {x : Cn n} (hD : polyEval D x ≠ 0) (μ : Measure (Cn m)) :
+    ∃ r > 0, ∃ C : ℝ, 0 ≤ C ∧ ∀ k : ℕ, 1 ≤ k → ∀ (c : ℝ) (p : MvPolynomial (Fin m) ℂ),
+      Integrable (fun y ↦ ‖polyEval p y‖ ^ 2 * Real.exp (-(k * ψ y))) (refMeasure π lam μ c) →
+        ∀ y ∈ X, π y ∈ closedBall x r → ‖polyEval p y‖ ^ 2 * Real.exp (-(k * ψ y)) ≤
+          C * (k : ℝ) ^ n *
+            ∫ x, ‖polyEval p x‖ ^ 2 * Real.exp (-(k * ψ x)) ∂refMeasure π lam μ c := by
+  obtain ⟨r, σ, h⟩ := hX.exists_isSheets x hD
+  have hr := h.pos
+  choose χ hχ hχe using fun i ↦ (h.isSmoothPshOn i hψ).exists_isSmoothPsh_eqOn (half_lt_self hr)
+  choose C hC0 hC using fun i ↦ exists_sq_norm_mul_exp_le (hχ i).contDiff
+    (isCompact_closedBall x (r / 8)) (ρ := r / 4) (r := r / 2) (by linarith) (by linarith)
+  set κ : ℝ := ((1 + (‖x‖ + r) ^ 2) ^ (n + 1))⁻¹
+  have hκ : 0 < κ := by positivity
+  refine ⟨r / 8, by linarith, (∑ i, C i) * κ⁻¹,
+    mul_nonneg (Finset.sum_nonneg fun i _ ↦ (hC0 i).le) (inv_nonneg.2 hκ.le),
+    fun k hk c p hi y hy hyx ↦ ?_⟩
+  have hI0 : 0 ≤ ∫ x, ‖polyEval p x‖ ^ 2 * Real.exp (-(k * ψ x)) ∂refMeasure π lam μ c :=
+    integral_nonneg fun y ↦ by positivity
+  have hyr : π y ∈ ball x r := closedBall_subset_ball (by linarith) hyx
+  obtain ⟨i, hiy⟩ := h.surjective y hy hyr
+  have hsub : closedBall (π y) (r / 4) ⊆ ball x (r / 2) := fun w hw ↦ by
+    rw [mem_closedBall] at hw hyx
+    rw [mem_ball]
+    linarith [dist_triangle w (π y) x]
+  have hsub' : ball (π y) (r / 2) ⊆ ball x r := fun w hw ↦ by
+    rw [mem_closedBall] at hyx
+    rw [mem_ball] at hw ⊢
+    linarith [dist_triangle w (π y) x]
+  have hsub'' := hsub.trans (ball_subset_ball (half_le_self hr.le))
+  have h1 := hC i k hk (π y) hyx _ ((differentiableOn_polyEval_sheet h i p).mono hsub')
+  have h2 := mul_setIntegral_sheet_le (μ := μ) (c := c) hl h i hsub'' hκ.le
+    (fun w hw ↦ inv_le_inv_of_mem_ball (hsub'' (ball_subset_closedBall hw)))
+    (continuous_weighted p hψ.contDiff.continuous k) (fun y ↦ by positivity) hi
+  have h0 : χ i (π y) = ψ y :=
+    (hχe i (hsub (mem_closedBall_self (by linarith)))).trans (congrArg ψ hiy)
+  rw [h0, hiy,
+    setIntegral_congr_fun measurableSet_ball fun w hw ↦ by
+      rw [hχe i (hsub (ball_subset_closedBall hw))]] at h1
+  rw [← le_inv_mul_iff₀ hκ] at h2
+  refine h1.trans ((mul_le_mul_of_nonneg_left h2 ?_).trans ?_)
+  · have := (hC0 i).le
+    positivity
+  · have h3 : C i ≤ ∑ i, C i :=
+      Finset.single_le_sum (fun i _ ↦ (hC0 i).le) (Finset.mem_univ i)
+    have h4 := mul_le_mul_of_nonneg_right h3
+      (mul_nonneg (mul_nonneg (inv_nonneg.2 hκ.le) (pow_nonneg (Nat.cast_nonneg k) n))
+        hI0)
+    linarith
+
 /-- **The local upper bound on `X`**, uniform over the compact sets where `D` does not vanish. -/
 private lemma exists_sq_norm_polyEval_le_of_isCompact (hX : IsCover X π D d)
     (hl : IsLift X π D d lam) {ψ : Cn m → ℝ} (hψ : IsSmoothPsh ψ) {T : Set (Cn n)}
@@ -329,46 +366,8 @@ private lemma exists_sq_norm_polyEval_le_of_isCompact (hX : IsCover X π D d)
     · refine (h' k hk c p hi y hy hT).trans (mul_le_mul_of_nonneg_right ?_ (hI0 k c p))
       gcongr
       exact le_max_right _ _
-  · obtain ⟨r, σ, h⟩ := hX.exists_isSheets x (hD x hx)
-    have hr := h.pos
-    choose χ hχ hχe using fun i ↦ (h.isSmoothPshOn i hψ).exists_isSmoothPsh_eqOn (half_lt_self hr)
-    choose C hC0 hC using fun i ↦ exists_sq_norm_mul_exp_le (hχ i).contDiff
-      (isCompact_closedBall x (r / 8)) (ρ := r / 4) (r := r / 2) (by linarith) (by linarith)
-    set κ : ℝ := ((1 + (‖x‖ + r) ^ 2) ^ (n + 1))⁻¹
-    have hκ : 0 < κ := by positivity
-    refine ⟨_, mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds x (by linarith : 0 < r / 8)),
-      (∑ i, C i) * κ⁻¹, mul_nonneg (Finset.sum_nonneg fun i _ ↦ (hC0 i).le) (inv_nonneg.2 hκ.le),
-      fun k hk c p hi y hy hyx ↦ ?_⟩
-    have hyr : π y ∈ ball x r := closedBall_subset_ball (by linarith) hyx
-    obtain ⟨i, hiy⟩ := h.surjective y hy hyr
-    have hsub : closedBall (π y) (r / 4) ⊆ ball x (r / 2) := fun w hw ↦ by
-      rw [mem_closedBall] at hw hyx
-      rw [mem_ball]
-      linarith [dist_triangle w (π y) x]
-    have hsub' : ball (π y) (r / 2) ⊆ ball x r := fun w hw ↦ by
-      rw [mem_closedBall] at hyx
-      rw [mem_ball] at hw ⊢
-      linarith [dist_triangle w (π y) x]
-    have hsub'' := hsub.trans (ball_subset_ball (half_le_self hr.le))
-    have h1 := hC i k hk (π y) hyx _ ((differentiableOn_polyEval_sheet h i p).mono hsub')
-    have h2 := mul_setIntegral_sheet_le (μ := μ) (c := c) hl h i hsub'' hκ.le
-      (fun w hw ↦ inv_le_inv_of_mem_ball (hsub'' (ball_subset_closedBall hw)))
-      (continuous_weighted p hψ.contDiff.continuous k) (fun y ↦ by positivity) hi
-    have h0 : χ i (π y) = ψ y :=
-      (hχe i (hsub (mem_closedBall_self (by linarith)))).trans (congrArg ψ hiy)
-    rw [h0, hiy,
-      setIntegral_congr_fun measurableSet_ball fun w hw ↦ by
-        rw [hχe i (hsub (ball_subset_closedBall hw))]] at h1
-    rw [← le_inv_mul_iff₀ hκ] at h2
-    refine h1.trans ((mul_le_mul_of_nonneg_left h2 ?_).trans ?_)
-    · have := (hC0 i).le
-      positivity
-    · have h3 : C i ≤ ∑ i, C i :=
-        Finset.single_le_sum (fun i _ ↦ (hC0 i).le) (Finset.mem_univ i)
-      have h4 := mul_le_mul_of_nonneg_right h3
-        (mul_nonneg (mul_nonneg (inv_nonneg.2 hκ.le) (pow_nonneg (Nat.cast_nonneg k) n))
-          (hI0 k c p))
-      linarith
+  · obtain ⟨r, hr, C, hC0, hC⟩ := exists_sq_norm_polyEval_le_ball hX hl hψ (hD x hx) μ
+    exact ⟨_, mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds x hr), C, hC0, hC⟩
 
 /-- **The local upper bound with the sharp constant** at a point of the good part. -/
 private lemma eventually_sq_norm_polyEval_le (hX : IsCover X π D d) (hl : IsLift X π D d lam)
@@ -451,6 +450,26 @@ private lemma exists_weight_sheet_le {z : Cn n} {r s : ℝ} {σ : Fin d → Cn n
   exact (mul_le_mul_of_nonneg_right (le_abs_self _) (logWeight_nonneg _)).trans
     (mul_le_mul_of_nonneg_left h1 (abs_nonneg _))
 
+/-- On a ball where the weight `χ` is at most `B`, the integral of `‖F‖²` is at most `e^{kB}` times
+that of `‖F‖² e^{-kχ}`. -/
+private lemma setIntegral_sq_norm_le_exp_mul {F : Cn n → ℂ} {χ : Cn n → ℝ} {a : Cn n} {r B : ℝ}
+    (k : ℕ) (hF : ContinuousOn F (closedBall a r)) (hχ : ContinuousOn χ (closedBall a r))
+    (hB : ∀ w ∈ ball a r, χ w ≤ B) :
+    ∫ w in ball a r, ‖F w‖ ^ 2 ≤
+      Real.exp (k * B) * ∫ w in ball a r, ‖F w‖ ^ 2 * Real.exp (-(k * χ w)) := by
+  rw [← integral_const_mul]
+  refine setIntegral_mono_on
+    (((hF.norm.pow 2).integrableOn_compact (isCompact_closedBall _ _)).mono_set
+      ball_subset_closedBall)
+    ((((hF.norm.pow 2).mul (Real.continuous_exp.comp_continuousOn
+      (hχ.const_mul (k : ℝ)).neg)).integrableOn_compact
+        (isCompact_closedBall _ _)).mono_set ball_subset_closedBall |>.const_mul _)
+    measurableSet_ball fun w hw ↦ ?_
+  rw [mul_left_comm, ← Real.exp_add]
+  refine le_mul_of_one_le_right (sq_nonneg _) (Real.one_le_exp ?_)
+  have h := mul_le_mul_of_nonneg_left (hB w hw) (Nat.cast_nonneg (α := ℝ) k)
+  linarith
+
 /-- The values of a polynomial over a small ball are controlled by the norm, with a constant that
 depends only on an upper bound of the weight. -/
 private lemma exists_sq_norm_polyEval_le_exp_mul (hl : IsLift X π D d lam) {z : Cn n} {r : ℝ}
@@ -490,21 +509,8 @@ private lemma exists_sq_norm_polyEval_le_exp_mul (hl : IsLift X π D d lam) {z :
     hF.continuousOn.mono (hsub.trans hsb)
   have hψσ : ContinuousOn (fun w ↦ ψ (σ i w)) (closedBall (π y) (r / 4)) :=
     hψc.comp_continuousOn ((h.differentiableOn i).continuousOn.mono (hsub.trans hsb))
-  have h3 : ∫ w in ball (π y) (r / 4), ‖polyEval p (σ i w)‖ ^ 2 ≤ Real.exp (k * B) *
-      ∫ w in ball (π y) (r / 4), ‖polyEval p (σ i w)‖ ^ 2 * Real.exp (-(k * ψ (σ i w))) := by
-    rw [← integral_const_mul]
-    refine setIntegral_mono_on
-      (((hFc.norm.pow 2).integrableOn_compact (isCompact_closedBall _ _)).mono_set
-        ball_subset_closedBall)
-      ((((hFc.norm.pow 2).mul (Real.continuous_exp.comp_continuousOn
-        (hψσ.const_mul (k : ℝ)).neg)).integrableOn_compact
-          (isCompact_closedBall _ _)).mono_set ball_subset_closedBall |>.const_mul _)
-      measurableSet_ball fun w hw ↦ ?_
-    rw [mul_left_comm, ← Real.exp_add]
-    refine le_mul_of_one_le_right (sq_nonneg _) (Real.one_le_exp ?_)
-    have h4 := mul_le_mul_of_nonneg_left (hB ψ hψ i w (hsub (ball_subset_closedBall hw)))
-      (Nat.cast_nonneg (α := ℝ) k)
-    linarith
+  have h3 := setIntegral_sq_norm_le_exp_mul k hFc hψσ fun w hw ↦
+    hB ψ hψ i w (hsub (ball_subset_closedBall hw))
   set I := ∫ x, ‖polyEval p x‖ ^ 2 * Real.exp (-(k * ψ x)) ∂refMeasure π lam μ c
   have h5 : C * κ⁻¹ ≤ Real.exp (max (Real.log (C * κ⁻¹)) 0 * k) := by
     rw [← Real.log_le_iff_le_exp (by positivity)]
@@ -549,11 +555,6 @@ theorem IsCover.exists_tightness_refMeasure (hX : IsCover X π D d) (hl : IsLift
     (Nat.cast_nonneg k)
 
 /-! ## The Bergman functions -/
-
-private lemma bergmanOn_nonneg (ψ : Cn m → ℝ) (k : ℕ) {ι : Type*} [Fintype ι]
-    (e : ι → MvPolynomial (Fin m) ℂ) (y : Cn m) : 0 ≤ bergmanOn ψ k e y := by
-  unfold bergmanOn
-  positivity
 
 private lemma continuous_bergmanOn {ψ : Cn m → ℝ} (hψ : Continuous ψ) (k : ℕ) {ι : Type*}
     [Fintype ι] (e : ι → MvPolynomial (Fin m) ℂ) : Continuous (bergmanOn ψ k e) := by
@@ -702,20 +703,46 @@ private lemma integrable_mul_refMeasure (hl : IsLift X π D d lam) (hμ : IsNond
       rw [Real.norm_of_nonneg (h0 y hy)]
       exact hB y hy
 
-/-- The product of a bounded function with the density of the Monge–Ampère measure. -/
-private lemma integrable_mul_liftDensity (hX : IsCover X π D d) (hl : IsLift X π D d lam)
-    {ψ : Cn m → ℝ} (hψ : IsSmoothPsh ψ) {L : ℝ} (hg : HasLogGrowth L ψ) {f : Cn m → ℝ} {B : ℝ}
-    (hm : AEStronglyMeasurable f lam) (h0 : ∀ y ∈ goodPart X π D, 0 ≤ f y)
-    (hB : ∀ y ∈ goodPart X π D, f y ≤ B) :
-    Integrable (fun y ↦ f y * liftDensity X π ψ y) lam := by
-  have h := (hX.integral_liftDensity_le hl hψ (le_max_right L 0)
-    (hg.mono (le_max_left L 0))).1
-  have hae : ∀ᵐ y ∂lam, y ∈ goodPart X π D := mem_ae_iff.2 hl.compl_eq_zero
-  exact h.bdd_mul hm (c := B) <| hae.mono fun y hy ↦ by
-    rw [Real.norm_of_nonneg (h0 y hy)]
-    exact hB y hy
-
 /-! ## The Bergman measures -/
+
+/-- On a compact part `T` of the good part, the integral of `f` for the lift with the density of the
+Bergman function is at most the one for the Monge–Ampère measure, up to the integral on `T` of the
+positive part of the difference of the densities. -/
+private lemma integral_lift_mul_bergmanOn_le (hX : IsCover X π D d) (hl : IsLift X π D d lam)
+    {ψ : Cn m → ℝ} (hψ : IsSmoothPsh ψ) {L : ℝ} (hg : HasLogGrowth L ψ) {f : Cn m → ℝ} {B c : ℝ}
+    (h0 : ∀ y ∈ goodPart X π D ∪ K, 0 ≤ f y) (hB : ∀ y ∈ goodPart X π D ∪ K, f y ≤ B)
+    {T : Set (Cn m)} (hTm : MeasurableSet T) (hTX : T ⊆ goodPart X π D) {k : ℕ}
+    {e : Fin (polyDim X k) → MvPolynomial (Fin m) ℂ}
+    (hfL : Integrable (fun y ↦ f y * liftDensity X π ψ y) lam)
+    (hb : Integrable (bergmanOn ψ k e) (refMeasure π lam μ c))
+    (hfb : Integrable (fun y ↦ f y * bergmanOn ψ k e y) (refMeasure π lam μ c)) :
+    (polyDim X k : ℝ)⁻¹ * ∫ y in T, f y * bergmanOn ψ k e y * dens π y ∂lam ≤
+      (d : ℝ)⁻¹ * ∫ y, f y * liftDensity X π ψ y ∂lam +
+        B * ∫ y in T, max ((polyDim X k : ℝ)⁻¹ * bergmanOn ψ k e y * dens π y -
+          (d : ℝ)⁻¹ * liftDensity X π ψ y) 0 ∂lam := by
+  have hL := (hX.integral_liftDensity_le hl hψ (le_max_right L 0) (hg.mono (le_max_left L 0))).1
+  have hae : ∀ᵐ y ∂lam, y ∈ goodPart X π D := mem_ae_iff.2 hl.compl_eq_zero
+  have hp : Integrable (fun y ↦ max ((polyDim X k : ℝ)⁻¹ * bergmanOn ψ k e y * dens π y -
+      (d : ℝ)⁻¹ * liftDensity X π ψ y) 0) lam := by
+    have h3 := (integrable_mul_dens hb).const_mul (polyDim X k : ℝ)⁻¹
+    simp only [← mul_assoc] at h3
+    exact (h3.sub (hL.const_mul _)).pos_part
+  have h3 : ∫ y in T, f y * liftDensity X π ψ y ∂lam ≤ ∫ y, f y * liftDensity X π ψ y ∂lam :=
+    setIntegral_le_integral hfL (hae.mono fun y hy ↦
+      mul_nonneg (h0 y (Or.inl hy)) (hX.liftDensity_nonneg hψ hy))
+  refine le_trans ?_ (add_le_add_left (mul_le_mul_of_nonneg_left h3
+    (by positivity : (0 : ℝ) ≤ (d : ℝ)⁻¹)) _)
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
+    ← integral_add (hfL.integrableOn.const_mul _) (hp.integrableOn.const_mul B)]
+  refine setIntegral_mono_on ((integrable_mul_dens hfb).integrableOn.const_mul _)
+    ((hfL.integrableOn.const_mul _).add (hp.integrableOn.const_mul B)) hTm fun y hy ↦ ?_
+  have h4 := le_max_left ((polyDim X k : ℝ)⁻¹ * bergmanOn ψ k e y * dens π y -
+    (d : ℝ)⁻¹ * liftDensity X π ψ y) 0
+  have h5 := le_max_right ((polyDim X k : ℝ)⁻¹ * bergmanOn ψ k e y * dens π y -
+    (d : ℝ)⁻¹ * liftDensity X π ψ y) 0
+  have h6 := mul_le_mul_of_nonneg_left h4 (h0 y (Or.inl (hTX hy)))
+  have h7 := mul_le_mul_of_nonneg_right (hB y (Or.inl (hTX hy))) h5
+  linarith
 
 /-- The bound for `∫ f dβ_k` for one `k`: the good part is cut in the compact set `T`, where the two
 parts of the auxiliary measure are estimated, and its complement. -/
@@ -740,10 +767,8 @@ private lemma integral_mul_bergmanOn_le (hX : IsCover X π D d) (hl : IsLift X �
   have hN : (0 : ℝ) ≤ (polyDim X k : ℝ)⁻¹ := by positivity
   have hb := (he.integral_bergmanOn had).1
   have hfb := integrable_mul_refMeasure hl hμ hm hm' h0 hB hb
-  have hfL := integrable_mul_liftDensity hX hl hψ hg hm (fun y hy ↦ h0 y (Or.inl hy))
-    fun y hy ↦ hB y (Or.inl hy)
-  have hL := (hX.integral_liftDensity_le hl hψ (le_max_right L 0) (hg.mono (le_max_left L 0))).1
-  have hae : ∀ᵐ y ∂lam, y ∈ goodPart X π D := mem_ae_iff.2 hl.compl_eq_zero
+  have hfL := hX.integrable_mul_liftDensity hl hψ hg hm (B := B) fun y hy ↦
+    (abs_of_nonneg (h0 y (Or.inl hy))).trans_le (hB y (Or.inl hy))
   -- the complement of `T`
   have h1 : ∫ y in Tᶜ, f y * bergmanOn ψ k e y ∂refMeasure π lam μ c ≤
       B * ∫ y in Tᶜ, bergmanOn ψ k e y ∂refMeasure π lam μ c := by
@@ -752,31 +777,7 @@ private lemma integral_mul_bergmanOn_le (hX : IsCover X π D d) (hl : IsLift X �
     filter_upwards [ae_restrict_of_ae (ae_mem_refMeasure hl hμ c)] with y hy
     exact mul_le_mul_of_nonneg_right (hB y hy) (bergmanOn_nonneg _ _ _ _)
   -- the part of the lift
-  have h2 : (polyDim X k : ℝ)⁻¹ * ∫ y in T, f y * bergmanOn ψ k e y * dens π y ∂lam ≤
-      (d : ℝ)⁻¹ * ∫ y, f y * liftDensity X π ψ y ∂lam +
-        B * ∫ y in T, max ((polyDim X k : ℝ)⁻¹ * bergmanOn ψ k e y * dens π y -
-          (d : ℝ)⁻¹ * liftDensity X π ψ y) 0 ∂lam := by
-    have hp : Integrable (fun y ↦ max ((polyDim X k : ℝ)⁻¹ * bergmanOn ψ k e y * dens π y -
-        (d : ℝ)⁻¹ * liftDensity X π ψ y) 0) lam := by
-      have h3 := (integrable_mul_dens hb).const_mul (polyDim X k : ℝ)⁻¹
-      simp only [← mul_assoc] at h3
-      exact (h3.sub (hL.const_mul _)).pos_part
-    have h3 : ∫ y in T, f y * liftDensity X π ψ y ∂lam ≤ ∫ y, f y * liftDensity X π ψ y ∂lam :=
-      setIntegral_le_integral hfL (hae.mono fun y hy ↦
-        mul_nonneg (h0 y (Or.inl hy)) (hX.liftDensity_nonneg hψ hy))
-    refine le_trans ?_ (add_le_add_left (mul_le_mul_of_nonneg_left h3
-      (by positivity : (0 : ℝ) ≤ (d : ℝ)⁻¹)) _)
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
-      ← integral_add (hfL.integrableOn.const_mul _) (hp.integrableOn.const_mul B)]
-    refine setIntegral_mono_on ((integrable_mul_dens hfb).integrableOn.const_mul _)
-      ((hfL.integrableOn.const_mul _).add (hp.integrableOn.const_mul B)) hTm fun y hy ↦ ?_
-    have h4 := le_max_left ((polyDim X k : ℝ)⁻¹ * bergmanOn ψ k e y * dens π y -
-      (d : ℝ)⁻¹ * liftDensity X π ψ y) 0
-    have h5 := le_max_right ((polyDim X k : ℝ)⁻¹ * bergmanOn ψ k e y * dens π y -
-      (d : ℝ)⁻¹ * liftDensity X π ψ y) 0
-    have h6 := mul_le_mul_of_nonneg_left h4 (h0 y (Or.inl (hTX hy)))
-    have h7 := mul_le_mul_of_nonneg_right (hB y (Or.inl (hTX hy))) h5
-    linarith
+  have h2 := integral_lift_mul_bergmanOn_le hX hl hψ hg h0 hB hTm hTX hfL hb hfb
   -- the part of `μ`
   have h3 : ∫ y in T, f y * bergmanOn ψ k e y ∂μ ≤ B * M * μ.real univ := by
     refine (Real.le_norm_self _).trans ((norm_setIntegral_le_of_norm_le_const_ae
@@ -858,7 +859,7 @@ theorem IsCover.eventually_integral_bergmanOn_le (hX : IsCover X π D d) (hl : I
   have h3 : ∫ y, f y * bergmanOn ψ k e y ∂refMeasure π lam μ (c k) =
       ∫ y, f y * bergmanOn ψ k (e₀ k) y ∂refMeasure π lam μ (c k) := by
     refine integral_congr_ae ((ae_mem_refMeasure hl hμ (c k)).mono fun y hy ↦ ?_)
-    simp only [bergmanOn_eq (had k) he (he₀ k) (union_subset_X hμ hy)]
+    simp only [bergmanOn_eq (had k) he (he₀ k) (goodPart_union_subset hμ hy)]
   have h4 := integral_mul_bergmanOn_le hX hl hμ hψ hg hB0 hm hm' h0 hB hT hTX (hc k).le (had k)
     (he₀ k) (by positivity) (hM k hk1 (c k) (had k) _ (he₀ k))
     (hk₀ k hk (c k) (hc k) hc1 ψ hψ hC₁ (fun y _ ↦ hC₁' y) _ (he₀ k))
@@ -893,8 +894,8 @@ theorem IsCover.eventually_le_integral_bergmanOn (hX : IsCover X π D d) (hl : I
     hψc.aestronglyMeasurable (fun y _ ↦ hC y) (hc k) k
   obtain ⟨hb, hb'⟩ := he.integral_bergmanOn had
   have hfb := integrable_mul_refMeasure hl hμ hm hm' h0 hB hb
-  have hfL := integrable_mul_liftDensity hX hl hψ hg hm (fun y hy ↦ h0 y (Or.inl hy))
-    fun y hy ↦ hB y (Or.inl hy)
+  have hfL := hX.integrable_mul_liftDensity hl hψ hg hm (B := B) fun y hy ↦
+    (abs_of_nonneg (h0 y (Or.inl hy))).trans_le (hB y (Or.inl hy))
   have h2 := h1 e he
   simp only [sub_mul] at h2
   rw [integral_sub (hb.const_mul B) hfb, integral_sub (hLi.const_mul B) hfL, integral_const_mul,

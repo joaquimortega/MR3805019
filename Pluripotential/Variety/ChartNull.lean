@@ -35,6 +35,7 @@ variable {m n : ℕ}
       map_add' x y := by ext j; simp
       map_smul' c x := by ext j; simp }
 
+/-- The coordinates of `coordMap I y` are the coordinates `I i` of `y`. -/
 @[simp] lemma coordMap_apply (I : Fin n → Fin m) (y : Cn m) (i : Fin n) :
     coordMap I y i = y (I i) := rfl
 
@@ -81,12 +82,6 @@ private lemma volume_zeros {R : MvPolynomial (Fin n) ℂ} (hR : R ≠ 0) :
     volume {w : Cn n | polyEval R w = 0} = 0 :=
   (PiLp.volume_preserving_symm_measurableEquiv_toLp fun _ : Fin n ↦ ℂ).quasiMeasurePreserving
     |>.preimage_null (MvPolynomial.volume_setOfPred_eval_eq_zero R hR)
-
-/-- The points of a chart belong to `X`. -/
-lemma IsHolChart.mem {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
-    (hF : IsHolChart X W F h) {w : Cn n} (hw : w ∈ W) : F w ∈ X := by
-  obtain ⟨U, -, hU⟩ := hF.exists_isOpen
-  exact (hU ▸ Set.mem_image_of_mem F hw : F w ∈ X ∩ U).1
 
 /-- Near a point of a chart, the zeros of a polynomial in suitable `n` coordinates are a null
 set. -/

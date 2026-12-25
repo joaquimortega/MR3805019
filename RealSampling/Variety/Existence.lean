@@ -46,7 +46,7 @@ theorem isEquilibriumMeasure_of_map {S : Set M} (hS : IsCompact S) {Φ : Cn m �
       (fun j ↦ ⟨(hw j).1, (hw j).2⟩) hanti (fun z hz ↦ by
         have h2 := hlim z hz
         rwa [Function.comp_apply, extremalReg_eq_envelopeReg hS hΦ hΦφ hb
-          (Pluripotential.mem_of_chart hF' (hsub hz))] at h2) f hf hfc hfs
+          (hF'.mem (hsub hz))] at h2) f hf hfc hfs
     beta_reduce at h1 ⊢
     rwa [setIntegral_map_chart hF' hf] at h1
   · have h1 := hν.singular
@@ -98,7 +98,7 @@ theorem exists_isEquilibriumMeasure (ha : HasAlgebraicDimLE n M) (hμ : IsWeight
   obtain ⟨W, F, h, hF, hW⟩ := hc
   have hM : M.Nonempty := by
     obtain ⟨w, hw⟩ := hW
-    have h1 := Pluripotential.mem_of_chart hF.isHolChart hw
+    have h1 := hF.isHolChart.mem hw
     refine ne_empty_iff_nonempty.1 fun h0 ↦ ?_
     rw [complexification_eq_zariskiHull, h0, image_empty] at h1
     simpa [Pluripotential.polyEval] using h1 1 (by simp)
@@ -151,30 +151,12 @@ private theorem exists_le_of_mem_lelongBelow {L : Set (Rn n)} (hL : IsCompact L)
   have h0 : BddBelow ((fun _ : Cn n ↦ (0 : ℝ)) '' (toCn '' L)) :=
     ⟨0, by rintro _ ⟨_, _, rfl⟩; exact le_rfl⟩
   set V := Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0
-  obtain ⟨x₀, hx₀⟩ := hi.mono interior_subset
-  have hV (w : Cn n) (u : Cn n → ℝ)
-      (hu : u ∈ lelongBelow (M := univ) (Subtype.val ⁻¹' L) fun _ ↦ 0) : u w ≤ V w := by
-    have hV0 : 0 ≤ V w := Pluripotential.le_polyEnvelope hgr (fun _ _ ↦ le_rfl) w
-    have h := hu.1.le_of_bernsteinWalsh hL (Real.one_le_exp (by positivity : 0 ≤ V w / 2))
-      (z := w) (fun k hk p hp B hB ↦ ?_) fun x hx ↦ hu.2 ⟨x, mem_univ x⟩ hx
-    · rw [Real.log_exp] at h
-      linarith
-    have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x₀ hx₀)
-    have h := Pluripotential.sq_norm_le_mul_exp_polyEnvelope hgr hk hp (sq_nonneg B) (by
-      rintro _ ⟨x, hx, rfl⟩
-      rw [mul_zero, Real.exp_zero, mul_one]
-      exact pow_le_pow_left₀ (norm_nonneg _) (hB x hx) 2) w
-    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 (h.trans_eq ?_)
-    rw [mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, mul_comm]
-    congr 2
-    push_cast
-    ring
   obtain ⟨C, hC⟩ := hgr.hasLogGrowth h0
   have hc : Continuous fun w : Cn n ↦ 1 * Pluripotential.logWeight w + C :=
     (continuous_const.mul Pluripotential.contDiff_logWeight.continuous).add continuous_const
   refine ⟨_, hc.continuousAt.eventually_lt_const (lt_add_one _),
     1 * Pluripotential.logWeight z + C + 1, fun w hw u hu ↦ ?_⟩
-  exact (hV w u hu).trans ((hC w).trans (le_of_lt hw))
+  exact (le_polyEnvelope_of_mem_lelongBelow hL hi hu w).trans ((hC w).trans (le_of_lt hw))
 
 /-- The equilibrium measure of a smoothly bounded convex domain exists. -/
 theorem IsSmoothConvexDomain.exists_isEquilibriumMeasure (hn : 1 ≤ n) {Ω : Set (Rn n)}

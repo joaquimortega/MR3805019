@@ -30,6 +30,7 @@ variable {X : Set (Cn m)} {π : Cn m →L[ℂ] Cn n} {D : MvPolynomial (Fin n) �
 
 variable {K : Set (Cn m)} {φ : Cn m → ℝ}
 
+/-- For a continuous weight on a compact set the class of the envelope is not empty. -/
 theorem smoothClass_nonempty (hK : IsCompact K) (hφ : Continuous φ) :
     (smoothClass K φ).Nonempty := by
   obtain ⟨b, hb⟩ := hK.bddBelow_image (hφ.sub contDiff_logWeight.continuous).continuousOn
@@ -142,6 +143,7 @@ theorem exists_max_le_smoothClass (hK : IsCompact K) (hφ : Continuous φ) {u v 
   · exact (hvl y).trans ((le_max_right _ _).trans (key y).1)
   · exact (key x).2.trans_lt (hδK x hx)
 
+/-- On `K` the envelope is at most the weight. -/
 theorem envelope_le_of_mem (hK : IsCompact K) (hφ : Continuous φ) {x : Cn m} (hx : x ∈ K) :
     envelope K φ x ≤ φ x := by
   refine csSup_le ((smoothClass_nonempty hK hφ).image _) ?_
@@ -157,6 +159,8 @@ private theorem IsLocallyBoundedOn.bddAbove (hb : IsLocallyBoundedOn X K φ) {y 
   rintro _ ⟨v, hv, rfl⟩
   exact hB y ⟨mem_of_mem_nhds hU, hy⟩ v hv
 
+/-- A function of the class is at most the envelope at the points of `X`, if the class is locally
+bounded. -/
 theorem IsLocallyBoundedOn.le_envelope (hb : IsLocallyBoundedOn X K φ) {v : Cn m → ℝ}
     (hv : v ∈ smoothClass K φ) {y : Cn m} (hy : y ∈ X) : v y ≤ envelope K φ y := by
   exact le_csSup (hb.bddAbove hy) (mem_image_of_mem _ hv)
@@ -178,6 +182,8 @@ theorem IsLocallyBoundedOn.le_envelope_of_lt (hb : IsLocallyBoundedOn X K φ) (h
   obtain ⟨w, hw, h⟩ := exists_max_le_smoothClass hK hφ hu hug huK hv
   exact ((le_max_left _ _).trans (h y)).trans (hb.le_envelope hw hy)
 
+/-- At the points of `X` the envelope is at most its regularization, if the class is locally
+bounded. -/
 theorem IsLocallyBoundedOn.envelope_le_envelopeReg (hb : IsLocallyBoundedOn X K φ)
     (hK : IsCompact K) (hφ : Continuous φ) {y : Cn m} (hy : y ∈ X) :
     envelope K φ y ≤ envelopeReg X K φ y := by
@@ -186,15 +192,6 @@ theorem IsLocallyBoundedOn.envelope_le_envelopeReg (hb : IsLocallyBoundedOn X K 
   · exact h.self_of_nhdsWithin hy le_rfl
   · rw [eventually_map]
     exact mem_of_superset (inter_mem_nhdsWithin X hU) fun x hx ↦ hB x ⟨hx.2, hx.1⟩
-
-/-- The envelope is lower semicontinuous on `X`. -/
-theorem IsLocallyBoundedOn.lowerSemicontinuousOn_envelope (hb : IsLocallyBoundedOn X K φ)
-    (hK : IsCompact K) (hφ : Continuous φ) : LowerSemicontinuousOn (envelope K φ) X := by
-  intro y _ a ha
-  obtain ⟨_, ⟨v, hv, rfl⟩, hav⟩ := exists_lt_of_lt_csSup ((smoothClass_nonempty hK hφ).image _) ha
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-    (hv.1.contDiff.continuous.continuousAt.eventually_const_lt hav)] with x hx h
-  exact h.trans_le (hb.le_envelope hv hx)
 
 /-- There is a sequence in the class whose supremum on `X` is the envelope. -/
 private theorem IsLocallyBoundedOn.exists_seq_isLUB (hb : IsLocallyBoundedOn X K φ)
@@ -245,6 +242,7 @@ theorem IsLocallyBoundedOn.exists_monotone_tendsto (hb : IsLocallyBoundedOn X K 
   rintro _ ⟨j, rfl⟩
   exact hb.le_envelope (v j).property hy
 
+/-- The envelope is measurable for every measure that is carried by `X`. -/
 theorem IsLocallyBoundedOn.aestronglyMeasurable_envelope (hb : IsLocallyBoundedOn X K φ)
     (hK : IsCompact K) (hφ : Continuous φ) {ρ : Measure (Cn m)} (hρ : ρ Xᶜ = 0) :
     AEStronglyMeasurable (envelope K φ) ρ := by

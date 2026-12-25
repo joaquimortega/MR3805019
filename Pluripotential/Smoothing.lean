@@ -58,7 +58,7 @@ private theorem integrable_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k 
 
 /-- The convolution of a continuous function with a smooth, compactly supported kernel invariant
 under the sign change is smooth. -/
-theorem contDiff_integral_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k : Cn n → ℝ}
+private theorem contDiff_integral_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k : Cn n → ℝ}
     (hk : ContDiff ℝ ∞ k) (hks : HasCompactSupport k) (hneg : ∀ ζ, k (-ζ) = k ζ) :
     ContDiff ℝ ∞ fun z ↦ ∫ ζ, k ζ * P (z + ζ) := by
   have h : (fun z ↦ ∫ ζ, k ζ * P (z + ζ)) =
@@ -72,7 +72,7 @@ theorem contDiff_integral_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k :
   exact hks.contDiff_convolution_left _ hk hP.locallyIntegrable
 
 /-- The convolution with a nonnegative kernel keeps the sub-mean value property. -/
-theorem isSubmean_integral_kernel_mul {P : Cn n → ℝ} (hP : IsSubmean P)
+private theorem isSubmean_integral_kernel_mul {P : Cn n → ℝ} (hP : IsSubmean P)
     (hPc : Continuous P) {k : Cn n → ℝ} (hkc : Continuous k) (hks : HasCompactSupport k)
     (hk0 : ∀ ζ, 0 ≤ k ζ) : IsSubmean fun z ↦ ∫ ζ, k ζ * P (z + ζ) := by
   intro z v
@@ -96,7 +96,7 @@ theorem isSubmean_integral_kernel_mul {P : Cn n → ℝ} (hP : IsSubmean P)
 
 /-- The convolution of a function with the sub-mean value property with a nonnegative kernel
 invariant under `z ↦ cz`, `‖c‖ = 1`, is at least the function times the mass of the kernel. -/
-theorem integral_kernel_mul_le {P : Cn n → ℝ} (hP : IsSubmean P) (hPc : Continuous P)
+private theorem integral_kernel_mul_le {P : Cn n → ℝ} (hP : IsSubmean P) (hPc : Continuous P)
     {k : Cn n → ℝ} (hkc : Continuous k) (hks : HasCompactSupport k) (hk0 : ∀ ζ, 0 ≤ k ζ)
     (hcirc : ∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ) (z : Cn n) :
     (∫ ζ, k ζ) * P z ≤ ∫ ζ, k ζ * P (z + ζ) := by

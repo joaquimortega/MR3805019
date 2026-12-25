@@ -412,7 +412,9 @@ of the envelope are locally uniformly bounded on `X`.
 
 These conditions determine `ν`: near each point a plurisubharmonic function is the decreasing limit
 of its convolutions, so `isMongeAmpere` fixes `ν` on the regular part, and `singular` fixes the
-rest. The existence of `ν` is the theorem of Bedford and Taylor, which is not proved here. -/
+rest. The existence of `ν` is the theorem of Bedford and Taylor; it is proved, with the uniqueness,
+if there is a weighted measure with the Bernstein–Markov property (`exists_isEquilibriumMeasure`,
+`IsEquilibriumMeasure.eq_of_bernsteinMarkov`). -/
 structure IsEquilibriumMeasure (n : ℕ) (M : Set (Rn m)) (K : Set M) (φ : M → ℝ) (ν : Measure M) :
     Prop where
   isFiniteMeasure : IsFiniteMeasure ν
@@ -437,11 +439,9 @@ def BergmanConvergence (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ) (K : �
 /-- **Theorem of Berman, Boucksom and Witt Nyström** (Acta Math. 207 (2011), 1–27), for the
 weighted measure `(μ, φ)` on the `n`-dimensional variety `M`: under the Bernstein–Markov property,
 the normalized Bergman measures `N_k⁻¹ B_k μ` converge to the normalized equilibrium measure. This
-is the only result of the literature that is used as a hypothesis here, in the main theorems on
-varieties. For Lebesgue measure on a smoothly bounded convex domain it is proved
-(`IsSmoothConvexDomain.bermanBoucksomWittNystrom`). In the reference the ambient space is a compact
-complex manifold; the paper uses the theorem, as here, on the projective closure of `X`, which may
-be singular or reducible. -/
+is only the statement; it is proved for all `M`, `μ` and `φ` in `bermanBoucksomWittNystrom`. In the
+reference the ambient space is a compact complex manifold; the paper uses the theorem, as here, on
+the projective closure of `X`, which may be singular or reducible. -/
 def BermanBoucksomWittNystrom (n : ℕ) (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ)
     (K : ℕ → M → M → ℝ) : Prop :=
   HasAlgebraicDimLE n M → IsWeightedMeasure M μ φ → IsPolyKernel M μ φ K → BernsteinMarkov μ φ K →
@@ -970,6 +970,35 @@ end
 end
 
 run_cmd do
+  let source := `RealSampling.Variety.Convergence
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace RealSampling
+
+variable {m n : ℕ} {M : Set (Rn m)}
+
+/-- **Theorem of Berman, Boucksom and Witt Nyström** on real algebraic varieties, which may be
+singular and reducible, for every weighted measure with the Bernstein–Markov property. -/
+theorem bermanBoucksomWittNystrom (n : ℕ) (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ)
+    (K : ℕ → M → M → ℝ) : BermanBoucksomWittNystrom n M μ φ K := by
+  sorry
+
+end RealSampling
+
+end
+
+end
+
+run_cmd do
   let source := `RealSampling.Main
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -999,7 +1028,7 @@ moderate growth (2.2) is not needed. -/
 theorem theorem1 {M : Set (Rn m)} (hM : IsAlgebraicSet M) (ha : HasAlgebraicDimLE n M)
     {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
     {K : ℕ → M → M → ℝ} (hK : IsPolyKernel M μ φ K)
-    (hBM : BernsteinMarkov μ φ K) (hBBW : BermanBoucksomWittNystrom n M μ φ K)
+    (hBM : BernsteinMarkov μ φ K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν) {Λ : ℕ → Finset M}
     (hΛ : IsSampling M μ φ K Λ) :
     LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) := by
@@ -1021,7 +1050,6 @@ its volume. -/
 theorem exists_equilibrium_bounds {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
     (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n M μ (fun _ ↦ 0) K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν) :
     ∃ D : ℝ≥0, 0 < D ∧ (ν univ)⁻¹ • ν ≤ D • vol n M ∧ vol n M ≤ D • ((ν univ)⁻¹ • ν) := by
   sorry
@@ -1030,7 +1058,6 @@ theorem exists_equilibrium_bounds {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSm
 theorem theorem2_density {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
     (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n M μ (fun _ ↦ 0) K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν) {Λ : ℕ → Finset M}
     (hΛ : IsSampling M μ (fun _ ↦ 0) K Λ) :
     LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
@@ -1094,7 +1121,6 @@ form. If `Λ` is interpolating, then `lim sup N_k⁻¹ ∑_{λ ∈ Λ_k} δ_λ �
 theorem theorem5 {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
     (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n M μ (fun _ ↦ 0) K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν) {Λ : ℕ → Finset M}
     (hΛ : IsInterpolating M μ (fun _ ↦ 0) K Λ) :
     LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
@@ -1106,7 +1132,7 @@ theorem theorem5 {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n
 theorem theorem5_general {M : Set (Rn m)} (hM : IsAlgebraicSet M) (ha : HasAlgebraicDimLE n M)
     {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
     {K : ℕ → M → M → ℝ} (hK : IsPolyKernel M μ φ K)
-    (hBM : BernsteinMarkov μ φ K) (hBBW : BermanBoucksomWittNystrom n M μ φ K)
+    (hBM : BernsteinMarkov μ φ K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν) {Λ : ℕ → Finset M}
     (hΛ : IsInterpolating M μ φ K Λ) :
     LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) := by
@@ -1176,6 +1202,56 @@ theorem IsOrthogonalSeq.tendsto_sub (hq : IsOrthogonalSeq μ q) (hc : IsCompact 
     {f : ℝ → ℝ} (hf : Continuous f) :
     Tendsto (fun k : ℕ ↦ (k + 1 : ℝ)⁻¹ * ∑ x ∈ (q (k + 1)).roots.toFinset, f x -
       (k + 1 : ℝ)⁻¹ * ∫ x, f x * K k x x ∂μ) atTop (𝓝 0) := by
+  sorry
+
+end RealSampling
+
+end
+
+end
+
+run_cmd do
+  let source := `RealSampling.Variety.Existence
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace RealSampling
+
+variable {m n : ℕ} {M : Set (Rn m)} {μ : Measure M} {φ : M → ℝ} {K : ℕ → M → M → ℝ}
+
+/-- **Existence of the equilibrium measure** for a weighted measure with the Bernstein–Markov
+property, if the functions of the envelope are locally uniformly bounded on the complexification and
+this has a regular chart of dimension `n`. -/
+theorem exists_isEquilibriumMeasure (ha : HasAlgebraicDimLE n M) (hμ : IsWeightedMeasure M μ φ)
+    (hK : IsPolyKernel M μ φ K) (hBM : BernsteinMarkov μ φ K)
+    (hb : ∀ z ∈ complexification M, ∃ U ∈ 𝓝 z, ∃ B : ℝ, ∀ w ∈ U ∩ complexification M,
+      ∀ u ∈ lelongBelow μ.support φ, u w ≤ B)
+    (hc : ∃ (W : Set (Cn n)) (F : Cn n → Cn m) (h : Cn m → Cn n),
+      IsRegularChart (complexification M) W F h ∧ W.Nonempty) :
+    ∃ ν : Measure M, IsEquilibriumMeasure n M μ.support φ ν := by
+  sorry
+
+/-- **Uniqueness of the equilibrium measure**, in the presence of a weighted measure with the
+Bernstein–Markov property. -/
+theorem IsEquilibriumMeasure.eq_of_bernsteinMarkov (ha : HasAlgebraicDimLE n M)
+    (hμ : IsWeightedMeasure M μ φ) (hK : IsPolyKernel M μ φ K) (hBM : BernsteinMarkov μ φ K)
+    {ν ν' : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν)
+    (hν' : IsEquilibriumMeasure n M μ.support φ ν') : ν = ν' := by
+  sorry
+
+/-- The equilibrium measure of a smoothly bounded convex domain exists. -/
+theorem IsSmoothConvexDomain.exists_isEquilibriumMeasure (hn : 1 ≤ n) {Ω : Set (Rn n)}
+    (hΩ : IsSmoothConvexDomain Ω) :
+    ∃ ν : Measure (univ : Set (Rn n)),
+      IsEquilibriumMeasure n univ (domainMeasure Ω).support (fun _ ↦ 0) ν := by
   sorry
 
 end RealSampling

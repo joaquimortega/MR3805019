@@ -173,11 +173,10 @@ theorem IsSmoothPsh.maDensity_nonneg {u : Cn n → ℝ} (hu : IsSmoothPsh u) (z 
   have h := (Complex.le_def.1 (hu.posSemidef z).det_nonneg).1
   exact mul_nonneg (by positivity) (by simpa using h)
 
-/-- The Monge–Ampère density of a smooth plurisubharmonic function is continuous. -/
-theorem IsSmoothPsh.continuous_maDensity {u : Cn n → ℝ} (hu : IsSmoothPsh u) :
-    Continuous (maDensity u) := by
-  exact continuous_const.mul
-    (Complex.continuous_re.comp (contDiff_det_complexHessian hu.contDiff).continuous)
+/-- The Monge–Ampère density of a smooth function is continuous. -/
+theorem continuous_maDensity {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) : Continuous (maDensity u) :=
+  continuous_const.mul
+    (Complex.continuous_re.comp (contDiff_det_complexHessian hu).continuous)
 
 /-- Adding a constant preserves smooth plurisubharmonicity. -/
 theorem IsSmoothPsh.add_const {u : Cn n → ℝ} (hu : IsSmoothPsh u) (a : ℝ) :

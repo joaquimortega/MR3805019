@@ -47,12 +47,6 @@ theorem exists_contDiff_cutoff {S O : Set (Cn m)} (hS : IsCompact S) (hO : IsOpe
   exact ⟨χ, χ.contMDiff.contDiff, hL.of_isClosed_subset (isClosed_tsupport _) hs, hs.trans hLO,
     h01, fun y hy ↦ h1.self_of_nhdsSet y hy⟩
 
-/-- The values of a chart are in `X`. -/
-theorem mem_of_chart {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
-    (hF : IsHolChart X W F h) {w : Cn n} (hw : w ∈ W) : F w ∈ X := by
-  obtain ⟨U, -, hU⟩ := hF.exists_isOpen
-  exact (hU.subset (mem_image_of_mem F hw)).1
-
 /-- The image of an open subset of a chart is open in `X`. -/
 theorem exists_isOpen_image {W O : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
     (hF : IsHolChart X W F h) (hO : IsOpen O) (hOW : O ⊆ W) :
@@ -93,7 +87,7 @@ private theorem exists_contDiff_comp_chart {W O : Set (Cn n)} {F : Cn n → Cn m
     by_cases hwW : w ∈ W
     · rw [indicator_of_mem hwW]
       refine image_eq_zero_of_notMem_tsupport fun hs ↦ hw ?_
-      exact ⟨F w, ⟨mem_of_chart hF hwW, hs⟩, hF.leftInvOn w hwW⟩
+      exact ⟨F w, ⟨hF.mem hwW, hs⟩, hF.leftInvOn w hwW⟩
     · exact indicator_of_notMem hwW _
   have hs : tsupport (W.indicator fun w ↦ f (F w)) ⊆ T :=
     closure_minimal (fun w hw ↦ by by_contra hwT; exact hw (h0 w hwT)) hT.isClosed
@@ -133,8 +127,8 @@ theorem IsLift.exists_tendsto_chart_of_antitone (hl : IsLift X π D d lam) (hX :
       Tendsto (fun j ↦ ∫ z, f z * maDensity (w j) z) atTop (𝓝 I) := by
   obtain ⟨C, hC⟩ := (hv 0).2.2.1
   have hvV (j : ℕ) (z : Cn n) (hz : z ∈ ball w₀ r) : v j (F z) ≤ envelopeReg X K φ (F z) :=
-    (hb.le_envelope (hv j) (mem_of_chart hF (hrW hz))).trans
-      (hb.envelope_le_envelopeReg hK hφ (mem_of_chart hF (hrW hz)))
+    (hb.le_envelope (hv j) (hF.mem (hrW hz))).trans
+      (hb.envelope_le_envelopeReg hK hφ (hF.mem (hrW hz)))
   have hae : ∀ᵐ z ∂volume.restrict (ball w₀ r),
       Tendsto (fun j ↦ w j z - v j (F z)) atTop (𝓝 0) := by
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hrW (hl.ae_comp_chart hX hF hlim),
@@ -173,14 +167,6 @@ theorem IsEquilibriumOn.exists_tendsto_chart (hν : IsEquilibriumOn n X K φ ν)
 
 /-! ### The limit on the good part -/
 
-/-- Test functions are integrable for the Monge–Ampère measures on the good part. -/
-theorem integrable_mul_liftDensity (hX : IsCover X π D d) (hl : IsLift X π D d lam)
-    {u : Cn m → ℝ} (hu : IsSmoothPsh u) {L : ℝ} (hL : 0 ≤ L) (hug : HasLogGrowth L u)
-    {f : Cn m → ℝ} (hf : Continuous f) {B : ℝ} (hB : ∀ y, |f y| ≤ B) :
-    Integrable (fun y ↦ f y * liftDensity X π u y) lam :=
-  (hX.integral_liftDensity_le hl hu hL hug).1.bdd_mul hf.aestronglyMeasurable
-    (Eventually.of_forall hB)
-
 /-- The integral of a test function that lives in one sheet. -/
 private theorem integral_mul_liftDensity_sheet (hX : IsCover X π D d) (hl : IsLift X π D d lam)
     {z : Cn n} {r : ℝ} {σ : Fin d → Cn n → Cn m} (h : IsSheets X π D z r σ) {u : Cn m → ℝ}
@@ -189,7 +175,7 @@ private theorem integral_mul_liftDensity_sheet (hX : IsCover X π D d) (hl : IsL
     {g : Cn n → ℝ} (hg : ∀ w ∈ ball z r, g w = f (σ i w)) (hgs : tsupport g ⊆ ball z r) :
     ∫ y, f y * liftDensity X π u y ∂lam = ∫ w, g w * maDensity (fun x ↦ u (σ i x)) w := by
   obtain ⟨B, hB⟩ := hf.bounded_above_of_compact_support hfc
-  have hint := integrable_mul_liftDensity hX hl hu zero_le_one hug hf hB
+  have hint := hX.integrable_mul_liftDensity hl hu hug hf.aestronglyMeasurable fun y _ ↦ hB y
   have hin : ∀ y ∈ X, f y ≠ 0 → ∃ w ∈ ball z r, σ i w = y := fun y hy h0 ↦
     hfs ⟨hy, subset_tsupport f h0⟩
   have hae : ∀ᵐ y ∂lam, y ∈ X := mem_ae_iff.2 (lam_compl_eq_zero hl)
@@ -301,7 +287,9 @@ theorem IsEquilibriumOn.tendsto_integral_liftDensity (hν : IsEquilibriumOn n X 
       ∑ i, ∫ y, ρ i y * f y * liftDensity X π (v j) y ∂lam := by
     rw [← integral_finsetSum _ fun i _ ↦ by
       obtain ⟨B, hB⟩ := (hs i).continuous.bounded_above_of_compact_support (hc i)
-      exact integrable_mul_liftDensity hX hl (hv j).1 zero_le_one (hv j).2.1 (hs i).continuous hB]
+      exact hX.integrable_mul_liftDensity hl (hv j).1 (hv j).2.1
+        (hs i).continuous.aestronglyMeasurable
+        fun y _ ↦ hB y]
     refine integral_congr_ae ?_
     filter_upwards [(mem_ae_iff.2 (lam_compl_eq_zero hl) : ∀ᵐ y ∂lam, y ∈ X)] with y hy
     rw [← Finset.sum_mul, ← hsum y hy]
@@ -328,8 +316,8 @@ theorem exists_cutoff_tail (hX : IsCover X π D d) (hl : IsLift X π D d lam)
     ((isOpen_ne.preimage (continuous_polyEval D)).preimage π.continuous) fun y hy ↦ hy.1.2
   refine ⟨χ, hχ, hχc, hχs, hχ01, fun j ↦ ?_⟩
   have hint : Integrable (fun y ↦ χ y * liftDensity X π (v j) y) lam :=
-    integrable_mul_liftDensity hX hl (hv j).1 zero_le_one (hv j).2.1 hχ.continuous (B := 1)
-      fun y ↦ by rw [abs_of_nonneg (hχ01 y).1]; exact (hχ01 y).2
+    hX.integrable_mul_liftDensity hl (hv j).1 (hv j).2.1 hχ.continuous.aestronglyMeasurable
+      (B := 1) fun y _ ↦ by rw [abs_of_nonneg (hχ01 y).1]; exact (hχ01 y).2
   refine (hC' A hA (v j) (hv j).1 (fun y ↦ ?_) (hv j).2.1 fun y hy ↦ ?_).trans ?_
   · have h1 : v 0 y ≤ v j y := hvm y (Nat.zero_le j)
     linarith [hC₁ y, le_max_left C₁ C₂]
@@ -379,8 +367,8 @@ private theorem integral_mul_maDensity_chart_le (hX : IsCover X π D d) (hl : Is
     exact mul_nonneg (by positivity) (by simpa using this)
   obtain ⟨hi, hle⟩ := hX.integral_liftDensity_le hl hu zero_le_one hug
   have hiχ : Integrable (fun y ↦ χ y * liftDensity X π u y) lam :=
-    integrable_mul_liftDensity hX hl hu zero_le_one hug hχ (B := 1)
-      fun y ↦ by rw [abs_of_nonneg (hχ01 y).1]; exact (hχ01 y).2
+    hX.integrable_mul_liftDensity hl hu hug hχ.aestronglyMeasurable (B := 1)
+      fun y _ ↦ by rw [abs_of_nonneg (hχ01 y).1]; exact (hχ01 y).2
   have h1 : ∫ y, (1 - χ y) * liftDensity X π u y ∂lam ≤ d - M := by
     simp only [sub_mul, one_mul]
     rw [integral_sub hi hiχ]
@@ -419,6 +407,22 @@ private theorem contDiff_mul_comp_chart {W : Set (Cn n)} {F : Cn n → Cn m} {h 
   · refine contDiffAt_const (c := (0 : ℝ)) |>.congr_of_eventuallyEq ?_
     filter_upwards [(isClosed_tsupport f).isOpen_compl.mem_nhds fun hs ↦ hw (hfs hs)] with x hx
     rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]
+
+/-- The mass of a part of a chart is at most the integral of a function `0 ≤ g ≤ 1` of the chart
+that is `1` on it. -/
+private theorem measureReal_le_setIntegral_chart {ν : Measure (Cn m)} [IsFiniteMeasure ν]
+    {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : IsHolChart X W F h)
+    (hXc : IsClosed X) {g : Cn n → ℝ} (hg : Continuous g) (h0 : ∀ w, 0 ≤ g w)
+    (h1 : ∀ w, g w ≤ 1) {S : Set (Cn m)} (hSm : MeasurableSet S) (hS : S ⊆ F '' W)
+    (h2 : ∀ y ∈ S, (1 : ℝ) = g (h y)) : ν.real S ≤ ∫ y in F '' W, g (h y) ∂ν := by
+  have hm := measurableSet_image_chart hF hXc
+  have hi : IntegrableOn (fun y ↦ g (h y)) (F '' W) ν :=
+    Integrable.of_bound ((hg.comp_continuousOn hF.continuousOn).aestronglyMeasurable hm)
+      1 (Eventually.of_forall fun y ↦ by rw [Real.norm_of_nonneg (h0 _)]; exact h1 _)
+  calc ν.real S = ∫ _ in S, (1 : ℝ) ∂ν := by simp
+    _ = ∫ y in S, g (h y) ∂ν := setIntegral_congr_fun hSm h2
+    _ ≤ ∫ y in F '' W, g (h y) ∂ν := setIntegral_mono_set hi
+        (Eventually.of_forall fun y ↦ h0 _) (Eventually.of_forall hS)
 
 /-- Each point of a chart has a neighbourhood where the equilibrium measure has no mass outside the
 good part. -/
@@ -464,26 +468,16 @@ private theorem exists_measure_diff_eq_zero (hν : IsEquilibriumOn n X K φ ν)
         hGd.continuous hG0 (fun w hw ↦ by simp only [hG, hfW w hw, zero_mul]) (fun w _ ↦ hG1 w)
         (hχA j)
   refine le_trans ?_ h1
-  have hm := measurableSet_image_chart hF hX.isClosed
-  have hi : IntegrableOn (fun y ↦ G (h y)) (F '' W) ν :=
-    Integrable.of_bound ((hGd.continuous.comp_continuousOn hF.continuousOn).aestronglyMeasurable hm)
-      1 (Eventually.of_forall fun y ↦ by
-        rw [Real.norm_of_nonneg (hG0 _)]
-        exact (hG1 _).trans (sub_le_self _ (hχ01 _).1))
-  have hsub : (X ∩ U) \ goodPart X π D ⊆ F '' W := fun y hy ↦
-    image_mono hW3 (hUe.superset hy.1)
   have h2 : ∀ y ∈ (X ∩ U) \ goodPart X π D, (1 : ℝ) = G (h y) := by
     rintro y ⟨hy, hyg⟩
     obtain ⟨w, hw, rfl⟩ := hUe.superset hy
     have h3 : χ (F w) = 0 := image_eq_zero_of_notMem_tsupport fun hs ↦ hyg ⟨hy.1, hχs _ hs⟩
     have h4 : f w = 1 := f.one_of_mem_closedBall (ball_subset_closedBall hw)
     simp only [hG, hF.leftInvOn w (hW3 hw), h3, h4, sub_zero, mul_one]
-  have hm' : MeasurableSet ((X ∩ U) \ goodPart X π D) :=
-    (hX.isClosed.measurableSet.inter hU.measurableSet).diff hX.measurableSet_goodPart
-  calc ν.real ((X ∩ U) \ goodPart X π D) = ∫ _ in (X ∩ U) \ goodPart X π D, (1 : ℝ) ∂ν := by simp
-    _ = ∫ y in (X ∩ U) \ goodPart X π D, G (h y) ∂ν := setIntegral_congr_fun hm' h2
-    _ ≤ ∫ y in F '' W, G (h y) ∂ν := setIntegral_mono_set hi
-        (Eventually.of_forall fun y ↦ hG0 _) (Eventually.of_forall hsub)
+  exact measureReal_le_setIntegral_chart hF hX.isClosed hGd.continuous hG0
+    (fun w ↦ (hG1 w).trans (sub_le_self _ (hχ01 _).1))
+    ((hX.isClosed.measurableSet.inter hU.measurableSet).diff hX.measurableSet_goodPart)
+    (fun y hy ↦ image_mono hW3 (hUe.superset hy.1)) h2
 
 /-- The equilibrium measure has no mass outside the good part. -/
 theorem IsEquilibriumOn.compl_goodPart_eq_zero (hν : IsEquilibriumOn n X K φ ν)
@@ -498,7 +492,7 @@ theorem IsEquilibriumOn.compl_goodPart_eq_zero (hν : IsEquilibriumOn n X K φ �
     refine ⟨(R \ goodPart X π D) ∩ U, inter_mem_nhdsWithin _ (hU.mem_nhds hwU), ?_⟩
     refine measure_mono_null ?_ h0
     rintro y ⟨⟨⟨W', F', h', hF', w', hw', rfl⟩, hy⟩, hyU⟩
-    exact ⟨⟨mem_of_chart hF' hw', hyU⟩, hy⟩
+    exact ⟨⟨hF'.mem hw', hyU⟩, hy⟩
   refine measure_mono_null (fun y hy ↦ ?_) (measure_union_null h1 hν.singular)
   by_cases hyR : y ∈ R
   · exact Or.inl ⟨hyR, hy⟩
@@ -541,11 +535,6 @@ private theorem integrable_mul_bergmanOn_add {ρ : Measure (Cn m)} {ψ h : Cn m 
         congr 1
         ring
 
-/-- The Bergman function is nonnegative. -/
-theorem bergmanOn_nonneg' {k N : ℕ} (ψ : Cn m → ℝ) (e : Fin N → MvPolynomial (Fin m) ℂ)
-    (y : Cn m) : 0 ≤ bergmanOn ψ k e y :=
-  mul_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Real.exp_pos _).le
-
 /-- The integral of a function `f ≤ h + R` for the Bergman measure of `ψ + t h`. -/
 private theorem integral_mul_bergmanOn_le {ρ : Measure (Cn m)} {ψ h : Cn m → ℝ} {t R : ℝ}
     {k : ℕ} (hXn : X.Nonempty) (ht : 0 < t) (hk : 1 ≤ k) (hh : Continuous h) (hR : ∀ y, -R ≤ h y)
@@ -563,7 +552,7 @@ private theorem integral_mul_bergmanOn_le {ρ : Measure (Cn m)} {ψ h : Cn m →
       ∫ y, (h y + R) * bergmanOn (fun x ↦ ψ x + t * h x) k e y ∂ρ :=
     integral_mono (hB.bdd_mul (c := F) hf.aestronglyMeasurable (Eventually.of_forall fun y ↦ by
       rw [Real.norm_of_nonneg (hf0 y)]; exact hfF y)) h1 fun y ↦
-        mul_le_mul_of_nonneg_right (hfh y) (bergmanOn_nonneg' _ _ _)
+        mul_le_mul_of_nonneg_right (hfh y) (bergmanOn_nonneg _ _ _ _)
   have h3 : ∫ y, h y * bergmanOn (fun x ↦ ψ x + t * h x) k e y ∂ρ =
       (∫ y, (h y + R) * bergmanOn (fun x ↦ ψ x + t * h x) k e y ∂ρ) - R * polyDim X k := by
     rw [← hB1, ← integral_const_mul, ← integral_sub h1 (hB.const_mul R)]
@@ -571,22 +560,33 @@ private theorem integral_mul_bergmanOn_le {ρ : Measure (Cn m)} {ψ h : Cn m →
   rw [h3, mul_sub, mul_left_comm, inv_mul_cancel₀ hN.ne', mul_one]
   gcongr
 
-/-- The difference of the envelope and a function of the class is nonnegative and bounded. -/
-private theorem exists_envelope_sub_le (hX : IsCover X π D d) (hμ : IsNondegenerateOn X K μ)
-    (hφ : Continuous φ) (hb : IsLocallyBoundedOn X K φ) {v : Cn m → ℝ}
-    (hv : v ∈ smoothClass K φ) : ∃ B : ℝ, ∀ y ∈ goodPart X π D ∪ K,
-      0 ≤ envelope K φ y - v y ∧ envelope K φ y - v y ≤ B := by
-  obtain ⟨C₁, hC₁⟩ := hv.2.2.1
-  obtain ⟨C₂, hC₂⟩ := hX.exists_envelope_le hμ.isCompact hφ hb
-  obtain ⟨M, hM⟩ := hμ.isCompact.exists_bound_of_continuousOn
-    (hφ.sub hv.1.contDiff.continuous).continuousOn
-  refine ⟨max (C₁ + C₂) M, fun y hy ↦ ⟨sub_nonneg.2 (hb.le_envelope hv ?_), ?_⟩⟩
-  · exact hy.elim (fun h ↦ h.1) fun h ↦ hμ.subset h
-  · rcases hy with hy | hy
-    · linarith [hC₁ y, hC₂ y hy, le_max_left (C₁ + C₂) M]
-    · have h1 : φ y - v y ≤ M := (Real.le_norm_self _).trans (hM y hy)
-      have h2 := envelope_le_of_mem hμ.isCompact hφ hy
-      linarith [le_max_right (C₁ + C₂) M]
+/-- The growth of `v + t h`. -/
+private theorem hasLogGrowth_add_mul {v h : Cn m → ℝ} {A B t : ℝ} (hv : HasLogGrowth A v)
+    (hh : HasLogGrowth B h) (ht : 0 ≤ t) : HasLogGrowth (A + t * B) fun y ↦ v y + t * h y := by
+  obtain ⟨A₁, hA₁⟩ := hv
+  obtain ⟨A₂, hA₂⟩ := hh
+  refine ⟨A₁ + t * A₂, fun y ↦ ?_⟩
+  have := mul_le_mul_of_nonneg_left (hA₂ y) ht
+  linarith [hA₁ y]
+
+/-- The density for `v + t h` is larger than that for `v`. -/
+private theorem IsCover.integral_mul_liftDensity_le_add (hX : IsCover X π D d)
+    (hl : IsLift X π D d lam) {v h : Cn m → ℝ} (hv : IsSmoothPsh v) {A : ℝ}
+    (hvA : HasLogGrowth A v) (hh : IsSmoothPsh h) {t L : ℝ} (ht : 0 ≤ t)
+    (hgr : HasLogGrowth L fun y ↦ v y + t * h y) {f : Cn m → ℝ} (hf : Continuous f)
+    (hf0 : ∀ y, 0 ≤ f y) {F : ℝ} (hfF : ∀ y, f y ≤ F) :
+    ∫ y, f y * liftDensity X π v y ∂lam ≤
+      ∫ y, f y * liftDensity X π (fun x ↦ v x + t * h x) y ∂lam := by
+  have hfb : ∀ y, |f y| ≤ F := fun y ↦ by rw [abs_of_nonneg (hf0 y)]; exact hfF y
+  have hs : IsSmoothPsh fun y ↦ v y + t * h y := by
+    simpa only [one_mul] using hv.combo hh zero_le_one ht
+  refine integral_mono_ae (hX.integrable_mul_liftDensity hl hv hvA hf.aestronglyMeasurable
+    fun y _ ↦ hfb y) (hX.integrable_mul_liftDensity hl hs hgr hf.aestronglyMeasurable
+    fun y _ ↦ hfb y) ?_
+  filter_upwards [hl.ae_mem_goodPart] with y hy
+  have hth : IsSmoothPsh fun y ↦ t * h y := by
+    simpa only [zero_mul, zero_add] using hv.combo hh le_rfl ht
+  exact mul_le_mul_of_nonneg_left (hX.liftDensity_le_add hv hth hy) (hf0 y)
 
 /-- The lower bound, for fixed parameters. -/
 private theorem eventually_le_integral_of_fixed (hX : IsCover X π D d) (hl : IsLift X π D d lam)
@@ -609,24 +609,10 @@ private theorem eventually_le_integral_of_fixed (hX : IsCover X π D d) (hl : Is
   have hlow (s : ℝ) (hs : 0 ≤ s) (y : Cn m) : logWeight y - (C₁ + s * R) ≤ v y + s * h y := by
     have := mul_le_mul_of_nonneg_left (hR y) hs
     linarith [hC₁ y]
-  have hgr : HasLogGrowth (1 + t * B) fun y ↦ v y + t * h y := by
-    obtain ⟨A₁, hA₁⟩ := hv.2.1
-    obtain ⟨A₂, hA₂⟩ := hhB
-    refine ⟨A₁ + t * A₂, fun y ↦ ?_⟩
-    have := mul_le_mul_of_nonneg_left (hA₂ y) ht.le
-    linarith [hA₁ y]
+  have hgr := hasLogGrowth_add_mul hv.2.1 hhB ht.le
   have hL : 0 ≤ 1 + t * B := by positivity
-  -- the density for `v + t h` is larger than that for `v`
-  have hfb : ∀ y, |f y| ≤ F := fun y ↦ by rw [abs_of_nonneg (hf0 y)]; exact hfF y
-  have hle : ∫ y, f y * liftDensity X π v y ∂lam ≤
-      ∫ y, f y * liftDensity X π (fun x ↦ v x + t * h x) y ∂lam := by
-    refine integral_mono_ae (integrable_mul_liftDensity hX hl hv.1 zero_le_one hv.2.1 hf hfb)
-      (integrable_mul_liftDensity hX hl (hpsh t ht.le) hL hgr hf hfb) ?_
-    filter_upwards [hl.ae_mem_goodPart] with y hy
-    have hth : IsSmoothPsh fun y ↦ t * h y := by
-      simpa only [zero_mul, zero_add] using hv.1.combo hh le_rfl ht.le
-    exact mul_le_mul_of_nonneg_left (hX.liftDensity_le_add hv.1 hth hy) (hf0 y)
-  obtain ⟨M, hM⟩ := exists_envelope_sub_le hX hμ hφ hb hv
+  have hle := hX.integral_mul_liftDensity_le_add hl hv.1 hv.2.1 hh ht.le hgr hf hf0 hfF
+  obtain ⟨M, hM⟩ := hX.exists_envelope_sub_le hμ hφ hb hv
   have hμX : μ Xᶜ = 0 := measure_mono_null (compl_subset_compl.2 hμ.subset) hμ.compl_eq_zero
   have hVm {ρ : Measure (Cn m)} (hρ : ρ Xᶜ = 0) :
       AEStronglyMeasurable (fun y ↦ envelope K φ y - v y) ρ :=
@@ -938,7 +924,7 @@ theorem tendsto_bergmanOn (hX : IsCover X π D d) (hμ : IsNondegenerateOn X K �
   rw [← hint f]
   refine tendsto_of_tendsto_comp_reCn (ν := (ν univ)⁻¹ • ν) (B := fun k ↦ bergmanOn φ k (e k))
     (N := fun k ↦ (polyDim X k : ℝ)) ?_ ?_ (fun k ↦ Nat.cast_pos.2 (polyDim_pos hXn k))
-    (fun k y ↦ bergmanOn_nonneg' φ (e k) y)
+    (fun k y ↦ bergmanOn_nonneg φ k (e k) y)
     (fun k hk ↦ (he k hk).integral_bergmanOn (hμ.isAdmissibleOn hφ k)) (fun g hg hgc ↦ ?_) hf hfc
   · filter_upwards [(mem_ae_iff.2 hμ.compl_eq_zero : ∀ᵐ y ∂μ, y ∈ K)] with y hy using hKr hy
   · exact Measure.ae_smul_measure (mem_ae_iff.2 hνr) _

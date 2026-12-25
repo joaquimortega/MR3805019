@@ -414,6 +414,7 @@ private lemma isONBOn_poly (h : IsAdmissibleOn X ρ ψ k)
   simp only [polyInner, polyEval_poly]
   exact isON_comb h.sqFam_bas hC i j
 
+/-- For an admissible measure and weight there is an orthonormal basis of the polynomials on `X`. -/
 theorem IsAdmissibleOn.exists_isONBOn (h : IsAdmissibleOn X ρ ψ k) : ∃ e, IsONBOn X ρ ψ k e := by
   obtain ⟨C, hC⟩ := exists_conj_mul_mul_eq_one h.posDef
   exact ⟨_, isONBOn_poly h hC⟩
@@ -436,6 +437,12 @@ private lemma IsONBOn.exists_matrix (h : IsAdmissibleOn X ρ ψ k) (he : IsONBOn
   simp only [hc i hy, hc j hy]
   rfl
 
+/-- The Bergman function is nonnegative. -/
+theorem bergmanOn_nonneg (ψ : Cn m → ℝ) (k : ℕ) {ι : Type*} [Fintype ι]
+    (e : ι → MvPolynomial (Fin m) ℂ) (y : Cn m) : 0 ≤ bergmanOn ψ k e y := by
+  unfold bergmanOn
+  positivity
+
 /-- The integral of the Bergman function is the dimension. -/
 theorem IsONBOn.integral_bergmanOn (h : IsAdmissibleOn X ρ ψ k) (he : IsONBOn X ρ ψ k e) :
     Integrable (bergmanOn ψ k e) ρ ∧ ∫ y, bergmanOn ψ k e y ∂ρ = polyDim X k := by
@@ -448,6 +455,8 @@ theorem IsONBOn.integral_bergmanOn (h : IsAdmissibleOn X ρ ψ k) (he : IsONBOn 
   rw [integral_finsetSum _ fun i _ ↦ h1 i]
   simp [he.isON.integral_sq]
 
+/-- The value at a point of `X` of a polynomial of degree at most `k` is bounded by the Bergman
+function times the norm. -/
 theorem IsONBOn.sq_norm_le (h : IsAdmissibleOn X ρ ψ k) (he : IsONBOn X ρ ψ k e)
     {p : MvPolynomial (Fin m) ℂ} (hp : p.totalDegree ≤ k) {y : Cn m} (hy : y ∈ X) :
     ‖polyEval p y‖ ^ 2 * Real.exp (-(k * ψ y)) ≤
@@ -468,6 +477,8 @@ theorem IsONBOn.sq_norm_le (h : IsAdmissibleOn X ρ ψ k) (he : IsONBOn X ρ ψ 
   rw [bergmanOn]
   ring
 
+/-- A constant that bounds the values at `y` of all the polynomials, relative to their norms, bounds
+the Bergman function at `y`. -/
 theorem IsONBOn.bergmanOn_le (h : IsAdmissibleOn X ρ ψ k) (he : IsONBOn X ρ ψ k e) {y : Cn m}
     {M : ℝ} (hM : 0 ≤ M) (hb : ∀ p : MvPolynomial (Fin m) ℂ, p.totalDegree ≤ k →
       ‖polyEval p y‖ ^ 2 * Real.exp (-(k * ψ y)) ≤

@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Pluripotential.Variety.Cover
+public import Pluripotential.Envelope
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Pluripotential.Gram
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
@@ -521,5 +522,16 @@ theorem IsCover.integral_liftDensity_le (hX : IsCover X π D d) {lam : Measure (
       (fun k ↦ (hX.setIntegral_liftDensity_le_pow hl hu hL hg k one_pos).1)
       (hl.ae_mem_goodPart.mono fun y hy ↦ hX.liftDensity_nonneg hu hy) (Eventually.of_forall hb)
   exact ⟨hi, le_of_tendsto' (hcov.integral_tendsto_of_countably_generated hi) hb⟩
+
+/-- The product of a function that is bounded on the good part with the density of the
+Monge–Ampère measure of a function of logarithmic growth is integrable. -/
+theorem IsCover.integrable_mul_liftDensity (hX : IsCover X π D d) {lam : Measure (Cn m)}
+    (hl : IsLift X π D d lam) {u : Cn m → ℝ} (hu : IsSmoothPsh u) {L : ℝ} (hg : HasLogGrowth L u)
+    {f : Cn m → ℝ} (hm : AEStronglyMeasurable f lam) {B : ℝ}
+    (hB : ∀ y ∈ goodPart X π D, |f y| ≤ B) :
+    Integrable (fun y ↦ f y * liftDensity X π u y) lam := by
+  have h := (hX.integral_liftDensity_le hl hu (le_max_right L 0) (hg.mono (le_max_left L 0))).1
+  have hae : ∀ᵐ y ∂lam, y ∈ goodPart X π D := mem_ae_iff.2 hl.compl_eq_zero
+  exact h.bdd_mul hm (hae.mono hB)
 
 end Pluripotential

@@ -140,7 +140,7 @@ private lemma differentiable_polyEval_line (p : MvPolynomial (Fin n) ℂ) (z w :
 
 /-- The sub-mean value property of `‖F‖²`, integrated against a weight which is invariant under the
 rotations `w ↦ e^{iθ} w`. -/
-lemma sq_norm_mul_le_integral {F : Cn n → ℂ} (hF : Continuous F)
+private lemma sq_norm_mul_le_integral {F : Cn n → ℂ} (hF : Continuous F)
     (hd : ∀ w, Differentiable ℂ fun ζ : ℂ ↦ F (ζ • w)) {g : Cn n → ℝ} (hg : Continuous g)
     (hg0 : ∀ w, 0 ≤ g w) (hinv : ∀ ζ : ℂ, ‖ζ‖ = 1 → ∀ w, g (ζ • w) = g w) (ρ : ℝ) :
     ‖F 0‖ ^ 2 * ∫ w in ball 0 ρ, g w ≤ ∫ w in ball 0 ρ, ‖F w‖ ^ 2 * g w := by
@@ -462,7 +462,7 @@ theorem integral_exp_neg_hermitian {H : Matrix (Fin n) (Fin n) ℂ} (hH : H.PosD
     fun x ↦ Real.exp (-(∑ i, ∑ j, x i * starRingEnd ℂ (x j) * H i j).re)
 
 /-- The second order Taylor bound at a point. -/
-lemma exists_taylor_two {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) {η : ℝ}
+private lemma exists_taylor_two {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) {η : ℝ}
     (hη : 0 < η) : ∃ ρ > (0 : ℝ), ∀ w : Cn n, ‖w‖ < ρ →
       u (z + w) ≤ u z + fderiv ℝ u z w + fderiv ℝ (fderiv ℝ u) z w w / 2 + η * ‖w‖ ^ 2 := by
   set L := fderiv ℝ u z
@@ -558,7 +558,7 @@ lemma hermForm_smul (H : Matrix (Fin n) (Fin n) ℂ) (a : ℂ) (w : Cn n) :
   rw [hermForm, h, Complex.re_ofReal_mul, hermForm]
 
 /-- Adding `η` times the identity to the matrix adds `η |w|²` to the form. -/
-lemma hermForm_add_smul_one (H : Matrix (Fin n) (Fin n) ℂ) (η : ℝ) (w : Cn n) :
+private lemma hermForm_add_smul_one (H : Matrix (Fin n) (Fin n) ℂ) (η : ℝ) (w : Cn n) :
     hermForm (H + (η : ℂ) • 1) w = hermForm H w + η * ‖w‖ ^ 2 := by
   have h2 : ∑ i, ∑ j, w i * starRingEnd ℂ (w j) * ((η : ℂ) • (1 : Matrix _ _ ℂ)) i j =
       ((η * ‖w‖ ^ 2 : ℝ) : ℂ) := by
@@ -763,7 +763,7 @@ theorem IsGoodWeight.eventually_bergmanFun_le (hφ : IsGoodWeight φ ε L) (hε 
 
 /-- The measure theory in `IsGoodWeight.eventually_le_integral_bergman`: functions `g k ≥ 0` of
 integral one, dominated by an integrable function and asymptotically at most `h` at every point. -/
-lemma eventually_le_integral_mul {α : Type*} [MeasurableSpace α] {ν : Measure α}
+private lemma eventually_le_integral_mul {α : Type*} [MeasurableSpace α] {ν : Measure α}
     {g : ℕ → α → ℝ} {G h f : α → ℝ} {F I δ : ℝ} (hgi : ∀ᶠ k in atTop, Integrable (g k) ν)
     (h1 : ∀ᶠ k in atTop, ∫ z, g k z ∂ν = 1) (hG : Integrable G ν)
     (hdom : ∀ᶠ k in atTop, ∀ z, g k z ≤ G z) (hG0 : ∀ z, 0 ≤ G z) (hh : Integrable h ν)

@@ -29,6 +29,26 @@ namespace Pluripotential
 
 variable {n : ℕ}
 
+/-- The sub-mean value property of `‖F‖²` on the circle through `w`, if `F` is holomorphic on the
+disc `{ζ • w : ‖ζ‖ < 1}`. -/
+private lemma sq_norm_le_circle_integral {F : Cn n → ℂ} {w : Cn n}
+    (hd : DiffContOnCl ℂ (fun ζ : ℂ ↦ F (ζ • w)) (ball 0 1)) :
+    ‖F 0‖ ^ 2 ≤ (2 * Real.pi)⁻¹ *
+      ∫ θ in (0 : ℝ)..2 * Real.pi, ‖F (Complex.exp (θ * Complex.I) • w)‖ ^ 2 := by
+  have hπ : (0 : ℝ) ≤ 2 * Real.pi := by positivity
+  have h1 : DiffContOnCl ℂ (fun ζ : ℂ ↦ F (ζ • w) ^ 2) (ball 0 |1|) := by
+    rw [abs_one]
+    exact ⟨hd.differentiableOn.pow 2, hd.continuousOn.pow 2⟩
+  have h := h1.circleAverage
+  rw [Real.circleAverage_def] at h
+  have h' := congrArg norm h
+  simp only [circleMap_zero, Complex.ofReal_one, one_mul, zero_smul,
+    norm_smul, norm_inv, Real.norm_of_nonneg hπ, norm_pow] at h'
+  rw [← h']
+  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hπ)
+  refine (intervalIntegral.norm_integral_le_integral_norm hπ).trans_eq ?_
+  simp only [norm_pow]
+
 /-- The sub-mean value property of `‖F‖²` on the circles, for a function that is holomorphic on the
 discs `{ζ • w : ‖ζ‖ < 1}`, `‖w‖ < ρ`, integrated against a weight which is invariant under the
 rotations `w ↦ e^{iθ} w`. -/
@@ -38,7 +58,7 @@ private lemma sq_norm_mul_le_integral_of_diffContOnCl {F : Cn n → ℂ} (hF : C
     (hinv : ∀ ζ : ℂ, ‖ζ‖ = 1 → ∀ w, g (ζ • w) = g w) :
     ‖F 0‖ ^ 2 * ∫ w in ball 0 ρ, g w ≤ ∫ w in ball 0 ρ, ‖F w‖ ^ 2 * g w := by
   set I := ∫ w in ball 0 ρ, ‖F w‖ ^ 2 * g w
-  set c : ℝ → ℂ := fun θ ↦ Complex.exp (θ * Complex.I) with hc
+  set c : ℝ → ℂ := fun θ ↦ Complex.exp (θ * Complex.I)
   have hc1 (θ : ℝ) : ‖c θ‖ = 1 := Complex.norm_exp_ofReal_mul_I θ
   have hcc : Continuous c := by fun_prop
   have hπ : (0 : ℝ) ≤ 2 * Real.pi := by positivity
@@ -62,21 +82,6 @@ private lemma sq_norm_mul_le_integral_of_diffContOnCl {F : Cn n → ℂ} (hF : C
     rw [hpre] at h
     simp only [hA, hinv _ (hc1 θ)] at h
     exact h
-  -- the sub-mean value property on a circle
-  have hsub (w : Cn n) (hw : ‖w‖ < ρ) : ‖F 0‖ ^ 2 ≤
-      (2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..2 * Real.pi, ‖F (c θ • w)‖ ^ 2 := by
-    have h1 : DiffContOnCl ℂ (fun ζ : ℂ ↦ F (ζ • w) ^ 2) (ball 0 |1|) := by
-      rw [abs_one]
-      exact ⟨(hd w hw).differentiableOn.pow 2, (hd w hw).continuousOn.pow 2⟩
-    have h := h1.circleAverage
-    rw [Real.circleAverage_def] at h
-    have h' := congrArg norm h
-    simp only [circleMap_zero, Complex.ofReal_one, one_mul, zero_smul,
-      norm_smul, norm_inv, Real.norm_of_nonneg hπ, norm_pow] at h'
-    rw [← h']
-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hπ)
-    refine (intervalIntegral.norm_integral_le_integral_norm hπ).trans_eq ?_
-    simp only [norm_pow, hc]
   have hjoint : Continuous fun q : ℝ × Cn n ↦ ‖F (c q.1 • q.2)‖ ^ 2 * g q.2 := by fun_prop
   have h1 : ∫ w in ball 0 ρ, ‖F 0‖ ^ 2 * g w ≤ ∫ w in ball 0 ρ,
       (2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..2 * Real.pi, ‖F (c θ • w)‖ ^ 2 * g w := by
@@ -85,7 +90,8 @@ private lemma sq_norm_mul_le_integral_of_diffContOnCl {F : Cn n → ℂ} (hF : C
         (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ _ _)
       exact hjoint.comp continuous_swap
     · rw [intervalIntegral.integral_mul_const, ← mul_assoc]
-      exact mul_le_mul_of_nonneg_right (hsub w (mem_ball_zero_iff.1 hw)) (hg0 w)
+      exact mul_le_mul_of_nonneg_right (sq_norm_le_circle_integral (hd w (mem_ball_zero_iff.1 hw)))
+        (hg0 w)
   have hswap : ∫ w in ball 0 ρ, ∫ θ in (0 : ℝ)..2 * Real.pi, ‖F (c θ • w)‖ ^ 2 * g w =
       ∫ θ in (0 : ℝ)..2 * Real.pi, ∫ w in ball 0 ρ, ‖F (c θ • w)‖ ^ 2 * g w := by
     refine (MeasureTheory.intervalIntegral_integral_swap ?_).symm
@@ -142,6 +148,39 @@ private lemma sq_norm_mul_cexp (a q : ℂ) (k : ℕ) :
   push_cast
   ring
 
+/-- If `‖G w‖² = ‖F (z + w)‖² e^{-k L w}` and `χ (z + w) ≤ χ z + L w + Φ w`, then the integral of
+`‖G‖² e^{-kΦ}` is at most `e^{kχ z}` times that of `‖F‖² e^{-kχ}` on the ball of centre `z`. -/
+private lemma setIntegral_sq_norm_mul_exp_le {χ Φ L : Cn n → ℝ} (hχ : Continuous χ)
+    (hΦc : Continuous Φ) {F G : Cn n → ℂ} {z : Cn n} {ρ : ℝ} {k : ℕ}
+    (hFz : ContinuousOn (fun w ↦ F (z + w)) (closedBall 0 ρ))
+    (hGc : ContinuousOn G (closedBall 0 ρ))
+    (hGsq : ∀ w, ‖G w‖ ^ 2 = ‖F (z + w)‖ ^ 2 * Real.exp (-(k * L w)))
+    (hTaylor : ∀ w : Cn n, ‖w‖ < ρ → χ (z + w) ≤ χ z + (L w + Φ w)) :
+    ∫ w in ball 0 ρ, ‖G w‖ ^ 2 * Real.exp (-(k * Φ w)) ≤
+      Real.exp (k * χ z) * ∫ w in ball z ρ, ‖F w‖ ^ 2 * Real.exp (-(k * χ w)) := by
+  have hgc : Continuous fun w ↦ Real.exp (-(k * Φ w)) := by fun_prop
+  set f : Cn n → ℝ := fun w ↦ ‖F w‖ ^ 2 * Real.exp (-(k * χ w)) with hf
+  have hfz : ContinuousOn (fun w ↦ f (z + w)) (closedBall 0 ρ) :=
+    (hFz.norm.pow 2).mul (by fun_prop)
+  have hshift : ∫ w in ball 0 ρ, f (z + w) = ∫ w in ball z ρ, f w := by
+    have h := (measurePreserving_add_left (volume : Measure (Cn n)) z).setIntegral_preimage_emb
+      (measurableEmbedding_addLeft z) f (ball z ρ)
+    rwa [preimage_add_ball, sub_self] at h
+  change _ ≤ _ * ∫ w in ball z ρ, f w
+  rw [← hshift, ← integral_const_mul]
+  refine setIntegral_mono_on
+    ((((hGc.norm.pow 2).mul hgc.continuousOn).integrableOn_compact
+      (isCompact_closedBall 0 ρ)).mono_set ball_subset_closedBall)
+    (((hfz.integrableOn_compact (isCompact_closedBall 0 ρ)).mono_set
+      ball_subset_closedBall).const_mul _) measurableSet_ball fun w hw ↦ ?_
+  rw [hGsq, hf]
+  beta_reduce
+  rw [mul_left_comm (Real.exp (k * χ z)), mul_assoc, ← Real.exp_add, ← Real.exp_add]
+  refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
+  have h3 := mul_le_mul_of_nonneg_left (hTaylor w (mem_ball_zero_iff.1 hw))
+    (Nat.cast_nonneg (α := ℝ) k)
+  linarith
+
 /-- The pointwise bound for a holomorphic function `F` that follows from a bound
 `χ (z + w) ≤ χ z + Re (ℓ w + Q w) + Φ w` near `z`, where `ℓ` is linear, `Q` is holomorphic of
 degree two and `Φ` is invariant under rotations and homogeneous of degree two: apply the sub-mean
@@ -182,32 +221,12 @@ private lemma sq_norm_mul_exp_le {χ : Cn n → ℝ} (hχ : Continuous χ) {Φ :
     rw [hGsq, hQ0]
     simp
   rw [hG0] at hmain
-  set f : Cn n → ℝ := fun w ↦ ‖F w‖ ^ 2 * Real.exp (-(k * χ w)) with hf
-  have hfz : ContinuousOn (fun w ↦ f (z + w)) (closedBall 0 ρ) :=
-    (hFz.norm.pow 2).mul (by fun_prop)
-  have hshift : ∫ w in ball 0 ρ, f (z + w) = ∫ w in ball z ρ, f w := by
-    have h := (measurePreserving_add_left (volume : Measure (Cn n)) z).setIntegral_preimage_emb
-      (measurableEmbedding_addLeft z) f (ball z ρ)
-    rwa [preimage_add_ball, sub_self] at h
-  have hbound : ∫ w in ball 0 ρ, ‖G w‖ ^ 2 * Real.exp (-(k * Φ w)) ≤
-      Real.exp (k * χ z) * ∫ w in ball z ρ, f w := by
-    rw [← hshift, ← integral_const_mul]
-    refine setIntegral_mono_on
-      ((((hGc.norm.pow 2).mul hgc.continuousOn).integrableOn_compact
-        (isCompact_closedBall 0 ρ)).mono_set ball_subset_closedBall)
-      (((hfz.integrableOn_compact (isCompact_closedBall 0 ρ)).mono_set
-        ball_subset_closedBall).const_mul _) measurableSet_ball fun w hw ↦ ?_
-    rw [hGsq, hf]
-    beta_reduce
-    rw [mul_left_comm (Real.exp (k * χ z)), mul_assoc, ← Real.exp_add, ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (sq_nonneg _)
-    have h3 := mul_le_mul_of_nonneg_left (hTaylor w (mem_ball_zero_iff.1 hw))
-      (Nat.cast_nonneg (α := ℝ) k)
-    linarith
+  have hbound := setIntegral_sq_norm_mul_exp_le hχ hΦc hFz hGc (L := fun w ↦ (ℓ w + Q w).re)
+    hGsq hTaylor
   have h := hmain.trans hbound
   rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _), inv_mul_eq_div,
     div_mul_eq_mul_div, le_div_iff₀ (setIntegral_exp_neg_pos hΦc hρ k),
-    mul_comm (∫ w in ball z ρ, f w)]
+    mul_comm (∫ w in ball z ρ, ‖F w‖ ^ 2 * Real.exp (-(k * χ w)))]
   exact h
 
 /-- A lower bound for a Gaussian integral on a ball. -/
@@ -280,6 +299,19 @@ theorem exists_sq_norm_mul_exp_le {χ : Cn n → ℝ} (hχ : ContDiff ℝ ∞ χ
     rw [add_zero, h1, ← add_assoc]
     exact hM z hz w (hw.le.trans (min_le_right _ _))
 
+/-- A strict upper bound of `det H / πⁿ` holds also for `H + η` with a small `η > 0`. -/
+private lemma exists_pos_det_add_smul_lt (H : Matrix (Fin n) (Fin n) ℂ) {b : ℝ}
+    (h : (Real.pi ^ n)⁻¹ * H.det.re < b) :
+    ∃ η > (0 : ℝ), (Real.pi ^ n)⁻¹ * (H + (η : ℂ) • 1).det.re < b := by
+  have hcont : Continuous fun η : ℝ ↦ (Real.pi ^ n)⁻¹ * (H + (η : ℂ) • 1).det.re :=
+    continuous_const.mul (Complex.continuous_re.comp (Continuous.matrix_det (by fun_prop)))
+  have h0 : (Real.pi ^ n)⁻¹ * (H + ((0 : ℝ) : ℂ) • 1).det.re < b := by
+    rwa [Complex.ofReal_zero, zero_smul, add_zero]
+  have h' := (hcont.tendsto 0).eventually_lt_const h0
+  obtain ⟨η, h1, h2⟩ := ((h'.filter_mono nhdsWithin_le_nhds).and
+    (self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0))).exists
+  exact ⟨η, h2, h1⟩
+
 /-- **The local upper bound with the sharp constant** (Berman): `F` is holomorphic on `B(z, r)` and
 the integral is on a smaller ball `B(z, ρ)`. -/
 theorem eventually_sq_norm_mul_exp_le {χ : Cn n → ℝ} (hχ : IsSmoothPsh χ) (z : Cn n) {ρ r : ℝ}
@@ -294,18 +326,8 @@ theorem eventually_sq_norm_mul_exp_le {χ : Cn n → ℝ} (hχ : IsSmoothPsh χ)
     field_simp
     rfl
   -- the perturbation `η` of the Hessian
-  obtain ⟨η, hη, hηδ⟩ : ∃ η > (0 : ℝ), (Real.pi ^ n)⁻¹ * (H + (η : ℂ) • 1).det.re <
-      maDensity χ z / n.factorial + δ := by
-    have hcont : Continuous fun η : ℝ ↦ (Real.pi ^ n)⁻¹ * (H + (η : ℂ) • 1).det.re :=
-      continuous_const.mul (Complex.continuous_re.comp (Continuous.matrix_det (by fun_prop)))
-    have h0 : (Real.pi ^ n)⁻¹ * (H + ((0 : ℝ) : ℂ) • 1).det.re <
-        maDensity χ z / n.factorial + δ := by
-      rw [Complex.ofReal_zero, zero_smul, add_zero, hma]
-      exact lt_add_of_pos_right _ hδ
-    have h := (hcont.tendsto 0).eventually_lt_const h0
-    obtain ⟨η, h1, h2⟩ := ((h.filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0))).exists
-    exact ⟨η, h2, h1⟩
+  obtain ⟨η, hη, hηδ⟩ := exists_pos_det_add_smul_lt H (b := maDensity χ z / n.factorial + δ)
+    (hma ▸ lt_add_of_pos_right _ hδ)
   set Hη := H + (η : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ)
   have hHηpos : Hη.PosDef :=
     Matrix.PosDef.posSemidef_add (hχ.posSemidef z) (Matrix.PosDef.one.smul (by exact_mod_cast hη))

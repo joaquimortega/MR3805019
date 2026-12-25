@@ -211,7 +211,7 @@ theorem setIntegral_maDensity_eq_of_eqOn {u v : Cn n → ℝ} (hu : IsSmoothPsh 
 /-- The Monge–Ampère density of a smooth plurisubharmonic function is integrable on balls. -/
 private lemma integrableOn_maDensity {u : Cn n → ℝ} (hu : IsSmoothPsh u) (R : ℝ) :
     IntegrableOn (maDensity u) (ball (0 : Cn n) R) :=
-  (hu.continuous_maDensity.continuousOn.integrableOn_compact
+  ((continuous_maDensity hu.contDiff).continuousOn.integrableOn_compact
     (isCompact_closedBall (0 : Cn n) R)).mono_set ball_subset_closedBall
 
 /-- The Monge–Ampère density at a point depends only on the germ of the function. -/
@@ -420,7 +420,7 @@ theorem trace_adjugate_mul_le_det_add {A B : Matrix (Fin n) (Fin n) ℂ} (hA : A
 
 open scoped MatrixOrder in
 /-- The adjugate of a positive semidefinite matrix is positive semidefinite. -/
-lemma posSemidef_adjugate {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSemidef) :
+private lemma posSemidef_adjugate {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSemidef) :
     A.adjugate.PosSemidef := by
   have h (t : ℝ) (ht : 0 < t) : (A + (t : ℂ) • 1).adjugate.PosSemidef := by
     have hp : (A + (t : ℂ) • 1).PosDef := Matrix.PosDef.posSemidef_add hA

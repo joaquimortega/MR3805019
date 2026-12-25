@@ -55,37 +55,23 @@ private theorem IsCover.nonempty (hX : IsCover X π D d) : X.Nonempty := by
   obtain ⟨r, σ, h⟩ := hX.exists_isSheets z hz
   exact ⟨_, h.mem ⟨0, hX.one_le⟩ z (mem_ball_self h.pos)⟩
 
-/-- The auxiliary measure is carried by the good part and `K`. -/
-private theorem ae_mem_refMeasure (hl : IsLift X π D d lam) (hμ : IsNondegenerateOn X K μ)
-    (c : ℝ) : ∀ᵐ y ∂refMeasure π lam μ c, y ∈ goodPart X π D ∪ K := by
-  change refMeasure π lam μ c (goodPart X π D ∪ K)ᶜ = 0
-  have h1 : lam (goodPart X π D ∪ K)ᶜ = 0 :=
-    measure_mono_null (compl_subset_compl.2 subset_union_left) hl.compl_eq_zero
-  have h2 : μ (goodPart X π D ∪ K)ᶜ = 0 :=
-    measure_mono_null (compl_subset_compl.2 subset_union_right) hμ.compl_eq_zero
-  rw [refMeasure, add_apply, smul_apply, h2, smul_zero, add_zero]
-  exact withDensity_absolutelyContinuous _ _ h1
-
-/-- The set that carries the auxiliary measures is a part of `X`. -/
-private theorem goodPart_union_subset (hμ : IsNondegenerateOn X K μ) :
-    goodPart X π D ∪ K ⊆ X :=
-  union_subset (fun _ hy ↦ hy.1) hμ.subset
-
-/-- The difference of the envelope and a function of the class is bounded on the set that carries
-the auxiliary measures. -/
-private theorem IsCover.exists_envelope_sub_le (hX : IsCover X π D d)
-    (hμ : IsNondegenerateOn X K μ) (hφ : Continuous φ) (hb : IsLocallyBoundedOn X K φ)
-    {v : Cn m → ℝ} (hv : v ∈ smoothClass K φ) :
-    ∃ C : ℝ, ∀ y ∈ goodPart X π D ∪ K, envelope K φ y - v y ≤ C := by
-  obtain ⟨C₁, hC₁⟩ := hX.exists_envelope_le hμ.isCompact hφ hb
-  obtain ⟨C₂, hC₂⟩ := hv.2.2.1
-  obtain ⟨C₃, hC₃⟩ := hμ.isCompact.bddAbove_image
+/-- The difference of the envelope and a function of the class is nonnegative and bounded on the
+set that carries the auxiliary measures. -/
+theorem IsCover.exists_envelope_sub_le (hX : IsCover X π D d) (hμ : IsNondegenerateOn X K μ)
+    (hφ : Continuous φ) (hb : IsLocallyBoundedOn X K φ) {v : Cn m → ℝ}
+    (hv : v ∈ smoothClass K φ) : ∃ B : ℝ, ∀ y ∈ goodPart X π D ∪ K,
+      0 ≤ envelope K φ y - v y ∧ envelope K φ y - v y ≤ B := by
+  obtain ⟨C₁, hC₁⟩ := hv.2.2.1
+  obtain ⟨C₂, hC₂⟩ := hX.exists_envelope_le hμ.isCompact hφ hb
+  obtain ⟨M, hM⟩ := hμ.isCompact.exists_bound_of_continuousOn
     (hφ.sub hv.1.contDiff.continuous).continuousOn
-  refine ⟨max (C₁ + C₂) C₃, fun y hy ↦ ?_⟩
+  refine ⟨max (C₁ + C₂) M, fun y hy ↦
+    ⟨sub_nonneg.2 (hb.le_envelope hv (goodPart_union_subset hμ hy)), ?_⟩⟩
   rcases hy with hy | hy
-  · exact le_max_of_le_left (by linarith [hC₁ y hy, hC₂ y])
-  · refine le_max_of_le_right (le_trans ?_ (hC₃ (mem_image_of_mem _ hy)))
-    exact sub_le_sub_right (envelope_le_of_mem hμ.isCompact hφ hy) _
+  · linarith [hC₁ y, hC₂ y hy, le_max_left (C₁ + C₂) M]
+  · have h1 : φ y - v y ≤ M := (Real.le_norm_self _).trans (hM y hy)
+    have h2 := envelope_le_of_mem hμ.isCompact hφ hy
+    linarith [le_max_right (C₁ + C₂) M]
 
 /-- Admissibility of the weights of the class. -/
 private theorem IsCover.isAdmissibleOn_smoothClass (hX : IsCover X π D d)
@@ -265,40 +251,6 @@ theorem IsCover.tendsto_integral_envelope_sub (hX : IsCover X π D d) (hl : IsLi
       hX.eventually_mul_integral_sub_le hl hμ (hv j) (hv l) (fun y ↦ hvm y hjl) hδ
 
 /-! ### The comparison -/
-
-/-- The regularized logarithm of a polynomial has logarithmic growth. -/
-private theorem hasLogGrowth_log_sq_norm_add {p : MvPolynomial (Fin m) ℂ} {k : ℕ} (hk : 1 ≤ k)
-    (hp : p.totalDegree ≤ k) {τ : ℝ} (hτ : 0 < τ) :
-    HasLogGrowth 1 fun z ↦ (k : ℝ)⁻¹ * Real.log (‖polyEval p z‖ ^ 2 + τ) := by
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : Cn m) 1).exists_bound_of_continuousOn
-    (continuous_polyEval p).continuousOn
-  set B := Real.log (max M 1 ^ 2)
-  have hB0 : 0 ≤ B := Real.log_nonneg (one_le_pow₀ (le_max_right _ _))
-  have h1 := sq_norm_polyEval_le hp (a := 0) (B := B) one_pos fun z hz ↦ by
-    calc ‖polyEval p z‖ ^ 2 ≤ max M 1 ^ 2 := by gcongr; exact (hM z hz).trans (le_max_left _ _)
-      _ = Real.exp B := (Real.exp_log (by positivity)).symm
-      _ ≤ Real.exp (k * B) := Real.exp_le_exp.2 (le_mul_of_one_le_left hB0 hk1)
-  refine ⟨B + (k : ℝ)⁻¹ * Real.log (1 + τ), fun z ↦ ?_⟩
-  have h2 : 2 * Real.log (max 1 (‖z - 0‖ / 1)) ≤ logWeight z := by
-    rw [sub_zero, div_one, logWeight,
-      show 2 * Real.log (max 1 ‖z‖) = Real.log (max 1 ‖z‖ ^ 2) by rw [Real.log_pow]; norm_cast]
-    refine Real.log_le_log (by positivity) ?_
-    rcases le_total ‖z‖ 1 with h | h
-    · rw [max_eq_left h]; nlinarith [sq_nonneg ‖z‖]
-    · rw [max_eq_right h]; linarith
-  have h3 : ‖polyEval p z‖ ^ 2 + τ ≤ Real.exp (k * (B + logWeight z)) * (1 + τ) := by
-    have h4 : ‖polyEval p z‖ ^ 2 ≤ Real.exp (k * (B + logWeight z)) :=
-      (h1 z).trans (Real.exp_le_exp.2 (by gcongr))
-    have h5 : 1 ≤ Real.exp (k * (B + logWeight z)) :=
-      Real.one_le_exp (mul_nonneg hk0.le (add_nonneg hB0 (logWeight_nonneg z)))
-    nlinarith
-  have h6 := Real.log_le_log (by positivity) h3
-  rw [Real.log_mul (Real.exp_ne_zero _) (by positivity), Real.log_exp] at h6
-  calc (k : ℝ)⁻¹ * Real.log (‖polyEval p z‖ ^ 2 + τ)
-      ≤ (k : ℝ)⁻¹ * (k * (B + logWeight z) + Real.log (1 + τ)) := by gcongr
-    _ = 1 * logWeight z + (B + (k : ℝ)⁻¹ * Real.log (1 + τ)) := by field_simp; ring
 
 /-- A bound of a polynomial on `K` by `M e^{kφ}` gives the bound `M e^{kV}` on `X`, where `V` is the
 envelope. -/
@@ -490,7 +442,7 @@ private theorem IsCover.logGramOn_envelope_sub_le (hX : IsCover X π D d)
   filter_upwards [ae_mem_refMeasure hl hμ c] with y hy
   change |envelope K φ y - v y| ≤ C
   rw [abs_of_nonneg (sub_nonneg.2 (hb.le_envelope hv (goodPart_union_subset hμ hy)))]
-  exact hC y hy
+  exact (hC y hy).2
 
 /-- Admissibility of the envelope. -/
 private theorem IsCover.isAdmissibleOn_envelope (hX : IsCover X π D d)

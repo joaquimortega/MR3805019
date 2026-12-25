@@ -80,68 +80,43 @@ theorem continuous_toCn : Continuous (toCn : Rn n → Cn n) := by
   unfold toCn
   fun_prop
 
-/-- The real part of `i v` is minus the imaginary part of `v`. -/
-private lemma reCn_I_smul (v : Cn n) : reCn (Complex.I • v) = -imCn v := by
-  ext i
-  simp [reCn, imCn]
-
-/-- The imaginary part of `i v` is the real part of `v`. -/
-private lemma imCn_I_smul (v : Cn n) : imCn (Complex.I • v) = reCn v := by
-  ext i
-  simp [reCn, imCn]
-
 /-- The inclusion of `ℝⁿ` in `ℂⁿ` preserves the norm. -/
 private lemma norm_toCn (x : Rn n) : ‖toCn x‖ = ‖x‖ := by
   simp [EuclideanSpace.norm_eq, toCn]
 
-/-- The imaginary part does not increase the norm. -/
-private lemma norm_imCn_le (z : Cn n) : ‖imCn z‖ ≤ ‖z‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
-  refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ ↦ ?_)
-  exact pow_le_pow_left₀ (norm_nonneg _) (by simpa [imCn] using Complex.abs_im_le_norm (z i)) 2
 
-/-- The second derivative of a smooth function with compact support is bounded. -/
-private lemma exists_norm_fderiv_fderiv_le {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hgc : HasCompactSupport g) : ∃ Λ : ℝ, ∀ x, ‖fderiv ℝ (fderiv ℝ g) x‖ ≤ Λ := by
+/-! ### Plurisubharmonic functions above a test function -/
+
+/-- The coordinates of the imaginary part. -/
+private theorem imCn_apply (z : Cn n) (i : Fin n) : imCn z i = (z i).im := by
+  conv_rhs => rw [← toCn_reCn_add_I_smul z]
+  simp [toCn]
+
+/-- The function `g + Λ ‖Im z‖²` is plurisubharmonic if `Λ` bounds the second derivative of the test
+function `g`. -/
+private theorem exists_isSmoothPsh_add {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g)
+    (hgc : HasCompactSupport g) :
+    ∃ Λ : ℝ, 0 ≤ Λ ∧ IsSmoothPsh fun z ↦ g z + Λ * ‖imCn z‖ ^ 2 := by
   have hg2 : ContDiff ℝ 2 g := hg.of_le (by norm_cast)
-  have h1 : HasCompactSupport (iteratedFDeriv ℝ 2 g) := hgc.iteratedFDeriv 2
-  have h2 : Continuous (iteratedFDeriv ℝ 2 g) := hg2.continuous_iteratedFDeriv le_rfl
-  obtain ⟨C, hC⟩ := h2.bounded_above_of_compact_support h1
-  refine ⟨C, fun x ↦ ?_⟩
-  refine ContinuousLinearMap.opNorm_le_bound _ ((norm_nonneg _).trans (hC x)) fun v ↦ ?_
-  refine ContinuousLinearMap.opNorm_le_bound _
-    (mul_nonneg ((norm_nonneg _).trans (hC x)) (norm_nonneg _)) fun w ↦ ?_
-  have h := (iteratedFDeriv ℝ 2 g x).le_opNorm ![v, w]
-  rw [iteratedFDeriv_two_apply, Fin.prod_univ_two] at h
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
-  rw [mul_assoc]
-  exact h.trans (mul_le_mul_of_nonneg_right (hC x) (by positivity))
-
-/-- The function `g (Re z) + Λ ‖Im z‖²` is plurisubharmonic if `Λ` bounds the second derivative
-of `g`. -/
-private lemma isSmoothPsh_comp_reCn_add {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g) {Λ : ℝ}
-    (hΛ : ∀ x, ‖fderiv ℝ (fderiv ℝ g) x‖ ≤ Λ) :
-    IsSmoothPsh fun z : Cn n ↦ g (reCn z) + Λ * ‖imCn z‖ ^ 2 := by
-  have h1 : ContDiff ℝ ∞ fun z : Cn n ↦ g (reCn z) := hg.comp reCn.contDiff
-  have h2 : ContDiff ℝ ∞ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2 :=
+  obtain ⟨Λ, hΛ⟩ := (hg2.continuous_iteratedFDeriv le_rfl).bounded_above_of_compact_support
+    (hgc.iteratedFDeriv 2)
+  have hΛ0 : 0 ≤ Λ := (norm_nonneg _).trans (hΛ 0)
+  have hq : ContDiff ℝ ∞ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2 :=
     contDiff_const.mul ((contDiff_norm_sq ℝ).comp imCn.contDiff)
-  refine ⟨h1.add h2, fun z ↦ ?_⟩
-  have hs : ContDiff ℝ 2 fun z : Cn n ↦ g (reCn z) + Λ * ‖imCn z‖ ^ 2 :=
-    (h1.add h2).of_le (by norm_cast)
-  refine (posSemidef_complexHessian_iff hs.contDiffAt).2 fun v ↦ ?_
-  have hD1 (a : Cn n) : fderiv ℝ (fderiv ℝ fun z : Cn n ↦ g (reCn z)) z a a =
-      fderiv ℝ (fderiv ℝ g) (reCn z) (reCn a) (reCn a) := by
-    have hg2 : ContDiff ℝ 2 g := hg.of_le (by norm_cast)
-    have h := reCn.iteratedFDeriv_comp_right hg2 z (i := 2) le_rfl
-    have h' := congrArg (fun L ↦ L ![a, a]) h
-    simpa [iteratedFDeriv_two_apply, Function.comp_def] using h'
+  refine ⟨Λ, hΛ0, hg.add hq, fun z ↦ ?_⟩
+  refine (posSemidef_complexHessian_iff ((hg.add hq).of_le (by norm_cast)).contDiffAt).2 fun v ↦ ?_
+  have hD (a : Cn n) : -(Λ * ‖a‖ ^ 2) ≤ fderiv ℝ (fderiv ℝ g) z a a := by
+    have h := (iteratedFDeriv ℝ 2 g z).le_opNorm ![a, a]
+    rw [iteratedFDeriv_two_apply, Fin.prod_univ_two] at h
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, ← sq] at h
+    exact (neg_le_neg (h.trans (mul_le_mul_of_nonneg_right (hΛ z) (sq_nonneg _)))).trans
+      (neg_abs_le _)
   have hD2 (a : Cn n) : fderiv ℝ (fderiv ℝ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2) z a a =
       2 * Λ * ‖imCn a‖ ^ 2 := by
     have hd : (fderiv ℝ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2) =
         fun z ↦ (2 * Λ) • ((innerSL ℝ).bilinearComp imCn imCn z) := by
       funext y
-      have h := ((imCn (n := n)).hasFDerivAt (x := y)).norm_sq.const_mul Λ
-      rw [h.fderiv]
+      rw [((imCn (n := n)).hasFDerivAt (x := y)).norm_sq.const_mul Λ |>.fderiv]
       ext b
       change Λ * (2 • inner ℝ (imCn y) (imCn b)) = 2 * Λ * inner ℝ (imCn y) (imCn b)
       rw [nsmul_eq_mul, Nat.cast_ofNat]
@@ -151,109 +126,107 @@ private lemma isSmoothPsh_comp_reCn_add {g : Rn n → ℝ} (hg : ContDiff ℝ �
       (((innerSL ℝ).bilinearComp imCn imCn).hasFDerivAt).const_smul (2 * Λ)
     rw [hd, hd'.fderiv]
     simp
-  have hadd : fderiv ℝ (fderiv ℝ fun z : Cn n ↦ g (reCn z) + Λ * ‖imCn z‖ ^ 2) z =
-      fderiv ℝ (fderiv ℝ fun z : Cn n ↦ g (reCn z)) z +
-        fderiv ℝ (fderiv ℝ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2) z :=
-    TauCeti.fderiv_fderiv_add (𝕜 := ℝ) (h1.of_le (by norm_cast)).contDiffAt
-      (h2.of_le (by norm_cast)).contDiffAt
-  have hb (x y : Rn n) : -(Λ * ‖y‖ ^ 2) ≤ fderiv ℝ (fderiv ℝ g) x y y := by
-    have h := (fderiv ℝ (fderiv ℝ g) x).le_opNorm₂ y y
-    rw [Real.norm_eq_abs] at h
-    have h' : ‖fderiv ℝ (fderiv ℝ g) x‖ * ‖y‖ * ‖y‖ ≤ Λ * ‖y‖ ^ 2 := by
-      rw [sq, mul_assoc]
-      exact mul_le_mul_of_nonneg_right (hΛ x) (by positivity)
-    exact (neg_le_neg (h.trans h')).trans (neg_abs_le _)
-  have hΛ0 : 0 ≤ Λ := (ContinuousLinearMap.opNorm_nonneg _).trans (hΛ 0)
+  have hn : ‖imCn v‖ ^ 2 + ‖imCn (Complex.I • v)‖ ^ 2 = ‖v‖ ^ 2 := by
+    simp only [EuclideanSpace.norm_sq_eq, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp [imCn_apply, Complex.sq_norm, Complex.normSq_apply]
+    ring
+  have hI : ‖Complex.I • v‖ = ‖v‖ := by rw [norm_smul, Complex.norm_I, one_mul]
+  have h1 := hD v
+  have h2 := hD (Complex.I • v)
+  rw [hI] at h2
+  have hadd : fderiv ℝ (fderiv ℝ fun z : Cn n ↦ g z + Λ * ‖imCn z‖ ^ 2) z =
+      fderiv ℝ (fderiv ℝ g) z + fderiv ℝ (fderiv ℝ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2) z :=
+    TauCeti.fderiv_fderiv_add (𝕜 := ℝ) hg2.contDiffAt (hq.of_le (by norm_cast)).contDiffAt
   rw [hadd]
-  simp only [add_apply, hD1, hD2, reCn_I_smul, imCn_I_smul, map_neg, neg_apply, neg_neg]
-  nlinarith [hb (reCn z) (reCn v), hb (reCn z) (imCn v),
-    mul_nonneg hΛ0 (sq_nonneg ‖reCn v‖), mul_nonneg hΛ0 (sq_nonneg ‖imCn v‖)]
+  simp only [add_apply, hD2]
+  nlinarith [hn]
+
+/-- For a test function `g` on `ℂᵐ` and a compact set `K` of real points there is a smooth
+plurisubharmonic function `h ≥ g` of logarithmic growth, equal to `g` on `K`. -/
+theorem exists_isSmoothPsh_ge {m : ℕ} {K : Set (Cn m)} (hK : IsCompact K) (hKr : K ⊆ range toCn)
+    {g : Cn m → ℝ}
+    (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) {M : ℝ} (hM : ∀ y, |g y| ≤ M) :
+    ∃ (h : Cn m → ℝ) (B : ℝ), IsSmoothPsh h ∧ 0 ≤ B ∧ HasLogGrowth B h ∧ (∀ y, -M ≤ h y) ∧
+      (∀ y ∈ K, h y = g y) ∧ ∀ y, g y ≤ h y := by
+  obtain ⟨Λ, hΛ0, hw⟩ := exists_isSmoothPsh_add hg hgc
+  obtain ⟨ρ, hρ, hKρ⟩ := hK.isBounded.subset_closedBall_lt 0 (0 : Cn m)
+  have hwg (y : Cn m) : g y ≤ g y + Λ * ‖imCn y‖ ^ 2 := le_add_of_nonneg_right (by positivity)
+  obtain ⟨M', hM'⟩ := (isCompact_closedBall (0 : Cn m) (ρ + 1)).exists_bound_of_continuousOn
+    hw.contDiff.continuous.continuousOn
+  -- a multiple of `logWeight` that is small on the ball of radius `ρ` and large at `ρ + 1`
+  set ℓ : ℝ → ℝ := fun t ↦ Real.log (1 + t ^ 2)
+  have hγ : 0 < ℓ (ρ + 1) - ℓ ρ :=
+    sub_pos.2 (Real.log_lt_log (by positivity) (by gcongr; linarith))
+  obtain ⟨B, hB0, hB⟩ : ∃ B : ℝ, 0 ≤ B ∧ 2 * |M| + |M'| + 3 ≤ B * (ℓ (ρ + 1) - ℓ ρ) :=
+    ⟨(2 * |M| + |M'| + 3) / (ℓ (ρ + 1) - ℓ ρ), by positivity, (div_mul_cancel₀ _ hγ.ne').ge⟩
+  set A : ℝ := B * ℓ ρ + |M| + 1
+  have hvs : IsSmoothPsh fun y : Cn m ↦ B * logWeight y - A := by
+    simpa [sub_eq_add_neg] using (isSmoothPsh_logWeight.combo (isSmoothPsh_logWeight (n := m)) hB0
+      le_rfl).add_const (-A)
+  have hvout (y : Cn m) (hy : ρ + 1 ≤ ‖y‖) : |M| + |M'| + 2 ≤ B * logWeight y - A := by
+    have h1 : ℓ (ρ + 1) ≤ logWeight y := Real.log_le_log (by positivity) (by gcongr)
+    linarith [mul_le_mul_of_nonneg_left h1 hB0]
+  obtain ⟨h, hhs, hin, hout, hmax⟩ := exists_glue hvs hw (lt_add_one ρ) (fun y hy ↦ by
+    have h1 : logWeight y ≤ ℓ ρ := Real.log_le_log (by positivity) (by
+      gcongr
+      simpa using hy)
+    linarith [mul_le_mul_of_nonneg_left h1 hB0, hwg y, (abs_le.1 (hM y)).1, le_abs_self M])
+    fun y hy ↦ by
+      have h1 := (Real.le_norm_self _).trans (hM' y (sphere_subset_closedBall hy))
+      linarith [hvout y (by simpa using (mem_sphere_iff_norm.1 hy).ge), le_abs_self M',
+        abs_nonneg M]
+  refine ⟨h, B, hhs, hB0, ?_, fun y ↦ ?_, fun y hy ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : Cn m) (ρ + 1)).exists_bound_of_continuousOn
+      hhs.contDiff.continuous.continuousOn
+    refine ⟨max C (-A), fun y ↦ ?_⟩
+    rcases le_total ‖y‖ (ρ + 1) with hy | hy
+    · have h3 := (Real.le_norm_self _).trans (hC y (by simpa using hy))
+      linarith [le_max_left C (-A), mul_nonneg hB0 (logWeight_nonneg y)]
+    · rw [hout y hy]
+      linarith [le_max_right C (-A)]
+  · rcases le_total ‖y‖ (ρ + 1) with hy | hy
+    · linarith [(le_max_right _ _).trans (hmax y (by simpa using hy)), hwg y,
+        (abs_le.1 (hM y)).1]
+    · rw [hout y hy]
+      linarith [hvout y hy, abs_nonneg M', abs_nonneg M, (abs_nonneg (g y)).trans (hM y)]
+  · obtain ⟨x, rfl⟩ := hKr hy
+    rw [hin _ (hKρ hy), imCn_toCn]
+    simp
+  · rcases le_total ‖y‖ (ρ + 1) with hy | hy
+    · exact (hwg y).trans ((le_max_right _ _).trans (hmax y (by simpa using hy)))
+    · rw [hout y hy]
+      linarith [hvout y hy, abs_nonneg M', le_abs_self M, (abs_le.1 (hM y)).2]
 
 /-- Every smooth function `g` with compact support in `ℝⁿ` is the restriction of a smooth
-plurisubharmonic function of logarithmic growth, on a given ball: `g (x) + Λ |y|²` glued to a
-multiple of `logWeight`. The same applies to `-g`. -/
+plurisubharmonic function of logarithmic growth, on a given ball, which is at least `g` on `ℝⁿ`:
+`exists_isSmoothPsh_ge` for `g (x)` times a cut-off in `y`. The same applies to `-g`. -/
 theorem exists_isSmoothPsh_extension {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g)
     (hgc : HasCompactSupport g) {M : ℝ} (hM : ∀ x, |g x| ≤ M) (r : ℝ) :
     ∃ (h : Cn n → ℝ) (B : ℝ), IsSmoothPsh h ∧ 0 ≤ B ∧ HasLogGrowth B h ∧ (∀ z, -M ≤ h z) ∧
       (∀ x : Rn n, ‖x‖ ≤ r → h (toCn x) = g x) ∧ ∀ x : Rn n, g x ≤ h (toCn x) := by
-  obtain ⟨ρ, hρ1, hrρ⟩ : ∃ ρ : ℝ, 1 ≤ ρ ∧ r ≤ ρ := ⟨max r 1, le_max_right _ _, le_max_left _ _⟩
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0)
-  -- the bound of the second derivative
-  obtain ⟨Λ, hΛ⟩ := exists_norm_fderiv_fderiv_le hg hgc
-  have hΛ0 : 0 ≤ Λ := (ContinuousLinearMap.opNorm_nonneg _).trans (hΛ 0)
-  set w : Cn n → ℝ := fun z ↦ g (reCn z) + Λ * ‖imCn z‖ ^ 2 with hw
-  have hws : IsSmoothPsh w := isSmoothPsh_comp_reCn_add hg hΛ
-  set R : ℝ := ρ + 2
-  set M' : ℝ := M + Λ * R ^ 2 with hM'
-  have hMM' : M ≤ M' := le_add_of_nonneg_right (by positivity)
-  set ℓ : ℝ → ℝ := fun t ↦ Real.log (1 + t ^ 2)
-  have hℓmono {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) : ℓ s < ℓ t :=
-    Real.log_lt_log (by positivity) (by gcongr)
-  set γ : ℝ := ℓ (ρ + 1) - ℓ ρ with hγ
-  have hγ0 : 0 < γ := sub_pos.2 (hℓmono (by linarith) (by linarith))
-  set B : ℝ := 2 * (M' + 1) / γ
-  have hB0 : 0 < B := by
-    have : 0 < M' + 1 := by linarith
-    positivity
-  have hBγ : B * γ = 2 * (M' + 1) := div_mul_cancel₀ _ hγ0.ne'
-  set A : ℝ := B * ℓ ρ + M' + 1 with hA
-  set v : Cn n → ℝ := fun z ↦ B * logWeight z - A with hv
-  have hvs : IsSmoothPsh v := by
-    have h := (isSmoothPsh_logWeight.combo (isSmoothPsh_logWeight (n := n)) hB0.le
-      le_rfl).add_const (-A)
-    simpa [hv, sub_eq_add_neg] using h
-  have hwlow (z : Cn n) : -M ≤ w z := by
-    have h1 := (abs_le.1 (hM (reCn z))).1
-    have h2 : 0 ≤ Λ * ‖imCn z‖ ^ 2 := by positivity
-    simp only [hw]
-    linarith
-  have hwup (z : Cn n) (hz : ‖z‖ ≤ R) : w z ≤ M' := by
-    have h1 := (abs_le.1 (hM (reCn z))).2
-    have h2 : Λ * ‖imCn z‖ ^ 2 ≤ Λ * R ^ 2 := by
-      gcongr
-      exact (norm_imCn_le z).trans hz
-    simp only [hw, hM']
-    linarith
-  have hvout (z : Cn n) (hz : R ≤ ‖z‖) : M' + 1 < v z := by
-    have h1 : ℓ (ρ + 1) < logWeight z := hℓmono (by linarith) (by linarith)
-    have h2 := mul_lt_mul_of_pos_left h1 hB0
-    have : B * ℓ (ρ + 1) = B * γ + B * ℓ ρ := by rw [hγ]; ring
-    simp only [hv, hA]
-    linarith
-  have h1 : ∀ z ∈ closedBall (0 : Cn n) ρ, v z + 1 ≤ w z := fun z hz ↦ by
-    have hz' : ‖z‖ ≤ ρ := by simpa using hz
-    have h2 : logWeight z ≤ ℓ ρ :=
-      Real.log_le_log (by positivity) (by gcongr)
-    have h3 := mul_le_mul_of_nonneg_left h2 hB0.le
-    have h4 := hwlow z
-    simp only [hv, hA]
-    linarith
-  have h2 : ∀ z ∈ sphere (0 : Cn n) R, w z + 1 < v z := fun z hz ↦ by
-    have hz' : ‖z‖ = R := by simpa using hz
-    linarith [hvout z hz'.ge, hwup z hz'.le]
-  obtain ⟨h, hhs, hin, hout, hmax⟩ := exists_glue hvs hws (by linarith : ρ < R) h1 h2
-  have hreal (x : Rn n) : w (toCn x) = g x := by simp [hw, reCn_toCn, imCn_toCn]
-  refine ⟨h, B, hhs, hB0.le, ?_, fun z ↦ ?_, fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : Cn n) R).exists_bound_of_continuousOn
-      hhs.contDiff.continuous.continuousOn
-    refine ⟨max C (-A), fun z ↦ ?_⟩
-    rcases le_total ‖z‖ R with hz | hz
-    · have h3 := (Real.le_norm_self _).trans (hC z (by simpa using hz))
-      have h4 := mul_nonneg hB0.le (logWeight_nonneg z)
-      linarith [le_max_left C (-A)]
-    · rw [hout z hz]
-      simp only [hv]
-      linarith [le_max_right C (-A)]
-  · rcases le_total ‖z‖ R with hz | hz
-    · exact (hwlow z).trans ((le_max_right _ _).trans (hmax z (by simpa using hz)))
-    · rw [hout z hz]
-      linarith [hvout z hz]
-  · rw [hin (toCn x) (by simpa [norm_toCn] using hx.trans hrρ), hreal]
-  · rcases le_total ‖toCn x‖ R with hz | hz
-    · rw [← hreal x]
-      exact (le_max_right _ _).trans (hmax _ (by simpa using hz))
-    · rw [hout _ hz]
-      linarith [hvout _ hz, (abs_le.1 (hM x)).2]
+  let χ : ContDiffBump (0 : Rn n) := ⟨1, 2, one_pos, one_lt_two⟩
+  set G : Cn n → ℝ := fun z ↦ g (reCn z) * χ (imCn z)
+  have hG : ContDiff ℝ ∞ G := (hg.comp reCn.contDiff).mul (χ.contDiff.comp imCn.contDiff)
+  have hGc : HasCompactSupport G := by
+    refine HasCompactSupport.intro ((hgc.isCompact.prod χ.hasCompactSupport.isCompact).image
+      (f := fun q : Rn n × Rn n ↦ toCn q.1 + Complex.I • toCn q.2)
+      ((continuous_toCn.comp continuous_fst).add
+        ((continuous_toCn.comp continuous_snd).const_smul Complex.I))) fun z hz ↦ ?_
+    by_contra h
+    obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 h
+    exact hz ⟨(reCn z, imCn z), ⟨subset_tsupport _ h1, subset_tsupport _ h2⟩,
+      toCn_reCn_add_I_smul z⟩
+  have hGM (z : Cn n) : |G z| ≤ M := by
+    rw [abs_mul, abs_of_nonneg χ.nonneg]
+    exact (mul_le_of_le_one_right (abs_nonneg _) χ.le_one).trans (hM _)
+  have hGr (x : Rn n) : G (toCn x) = g x := by
+    have h1 : χ 0 = 1 := χ.one_of_mem_closedBall (mem_closedBall_self zero_le_one)
+    simp [G, h1]
+  obtain ⟨h, B, hh, hB, hhB, hlow, heq, hge⟩ := exists_isSmoothPsh_ge
+    ((isCompact_closedBall (0 : Rn n) r).image continuous_toCn) (image_subset_range _ _) hG hGc hGM
+  refine ⟨h, B, hh, hB, hhB, hlow, fun x hx ↦ ?_, fun x ↦ (hGr x).symm.trans_le (hge _)⟩
+  rw [heq _ (mem_image_of_mem _ (mem_closedBall_zero_iff.2 hx)), hGr]
 
 /-- The limit in the hypothesis, written with `maDensity`. -/
 private lemma tendsto_integral_mul_maDensity {V : Cn n → ℝ} {c : ℝ} (hc : c ≠ 0)
@@ -303,7 +276,7 @@ private lemma one_le_of_tendsto_integral_maDensity {μeq : Measure (Cn n)}
       ⟨max R 1, max R 1 + 1, lt_max_of_lt_right one_pos, lt_add_one _⟩
     have h1 (i : ℕ) : 1 - η ≤ ∫ z, χ z * maDensity (u i) z := by
       have hi : Integrable fun z ↦ χ z * maDensity (u i) z :=
-        (χ.continuous.mul (hu i).continuous_maDensity).integrable_of_hasCompactSupport
+        (χ.continuous.mul (continuous_maDensity (hu i).contDiff)).integrable_of_hasCompactSupport
           χ.hasCompactSupport.mul_right
       have heq : ∫ z in ball (0 : Cn n) R, maDensity (u i) z =
           ∫ z in ball (0 : Cn n) R, χ z * maDensity (u i) z := by

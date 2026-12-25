@@ -11,6 +11,7 @@ public import RealSampling.Convex.Domain
 public import RealSampling.Convex.KernelBounds
 public import RealSampling.Equilibrium
 public import RealSampling.Extremal.Proposition7
+public import RealSampling.Variety.RealParts
 
 /-!
 # The theorem of Berman, Boucksom and Witt Nyström on convex domains
@@ -80,25 +81,20 @@ theorem isLelong_polyEnvelope (hi : (interior L).Nonempty)
   · obtain ⟨C, hC⟩ := hgr.hasLogGrowth (bddBelow_zero_image _)
     exact ⟨C, fun z ↦ by simpa [Pluripotential.logWeight] using hC z⟩
 
-/-- **Siciak**: the extremal function of the Lelong class is the envelope of the polynomials, if
-this is continuous. -/
-theorem extremal_eq_polyEnvelope (hL : IsCompact L) (hi : (interior L).Nonempty)
-    (hV : Continuous (Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0)) :
-    extremal (M := univ) (Subtype.val ⁻¹' L) (fun _ ↦ 0) =
-      Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0 := by
+/-- A function of the Lelong class that is at most `0` on `L` is at most the envelope of the
+polynomials, if `L` has interior points. -/
+theorem le_polyEnvelope_of_mem_lelongBelow (hL : IsCompact L) (hi : (interior L).Nonempty)
+    {u : Cn n → ℝ} (hu : u ∈ lelongBelow (M := univ) (Subtype.val ⁻¹' L) fun _ ↦ 0) (z : Cn n) :
+    u z ≤ Pluripotential.polyEnvelope (toCn '' L) (fun _ ↦ 0) z := by
+  obtain ⟨hu, hu0⟩ := hu
   have hgr : Pluripotential.HasGrowthBound (toCn '' L) fun _ ↦ 0 :=
     Pluripotential.hasGrowthBound_of_interior hi
-  funext z
   set V := Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0
-  refine IsGreatest.csSup_eq ⟨⟨V, ⟨isLelong_polyEnvelope hi hV, fun x hx ↦ ?_⟩, rfl⟩, ?_⟩
-  · exact Pluripotential.polyEnvelope_le_of_mem (bddBelow_zero_image _) (mem_image_of_mem _ hx)
-  rintro _ ⟨u, ⟨hu, hu0⟩, rfl⟩
   have hV0 : 0 ≤ V z := Pluripotential.le_polyEnvelope hgr (fun _ _ ↦ le_rfl) z
   obtain ⟨x₀, hx₀⟩ := hi.mono interior_subset
   have h := hu.le_of_bernsteinWalsh hL (Real.one_le_exp (by positivity : 0 ≤ V z / 2)) (z := z)
     (fun k hk p hp B hB ↦ ?_) fun x hx ↦ hu0 ⟨x, mem_univ x⟩ hx
   · rw [Real.log_exp] at h
-    beta_reduce
     linarith
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x₀ hx₀)
   have h := Pluripotential.sq_norm_le_mul_exp_polyEnvelope hgr hk hp (sq_nonneg B) (by
@@ -111,6 +107,19 @@ theorem extremal_eq_polyEnvelope (hL : IsCompact L) (hi : (interior L).Nonempty)
   push_cast
   ring
 
+/-- On `ℝⁿ` with weight `0`, for a compact set with interior points and a continuous envelope of the
+polynomials, the extremal function is that envelope. -/
+theorem extremal_eq_polyEnvelope (hL : IsCompact L) (hi : (interior L).Nonempty)
+    (hV : Continuous (Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0)) :
+    extremal (M := univ) (Subtype.val ⁻¹' L) (fun _ ↦ 0) =
+      Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0 := by
+  funext z
+  set V := Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0
+  refine IsGreatest.csSup_eq ⟨⟨V, ⟨isLelong_polyEnvelope hi hV, fun x hx ↦ ?_⟩, rfl⟩, ?_⟩
+  · exact Pluripotential.polyEnvelope_le_of_mem (bddBelow_zero_image _) (mem_image_of_mem _ hx)
+  rintro _ ⟨u, hu, rfl⟩
+  exact le_polyEnvelope_of_mem_lelongBelow hL hi hu z
+
 /-- The regularized extremal function is the envelope of the polynomials, if this is continuous. -/
 theorem extremalReg_eq_polyEnvelope (hL : IsCompact L) (hi : (interior L).Nonempty)
     (hV : Continuous (Pluripotential.polyEnvelope (toCn '' L) fun _ ↦ 0)) :
@@ -122,7 +131,7 @@ theorem extremalReg_eq_polyEnvelope (hL : IsCompact L) (hi : (interior L).Nonemp
 
 /-- The inclusion of `ℝⁿ`, as a subtype, in `ℂⁿ` is continuous. -/
 private lemma continuous_toCnVal : Continuous (toCnVal : ↥(univ : Set (Rn n)) → Cn n) :=
-  Pluripotential.continuous_toCn.comp continuous_subtypeVal
+  continuous_toCn_val
 
 /-- The image in `ℂⁿ` of the normalized equilibrium measure is a multiple of the Monge–Ampère
 measure of the envelope. -/
@@ -158,14 +167,6 @@ theorem IsEquilibriumMeasure.isMongeAmpereLimit (hL : IsCompact L) (hi : (interi
 
 variable {μ : Measure (univ : Set (Rn n))}
 
-/-- The real polynomial with the real parts of the coefficients. -/
-private noncomputable abbrev reCoeff (p : MvPolynomial (Fin n) ℂ) : MvPolynomial (Fin n) ℝ :=
-  coeffPart Complex.reCLM.toLinearMap.toAddMonoidHom p
-
-/-- The real polynomial with the imaginary parts of the coefficients. -/
-private noncomputable abbrev imCoeff (p : MvPolynomial (Fin n) ℂ) : MvPolynomial (Fin n) ℝ :=
-  coeffPart Complex.imCLM.toLinearMap.toAddMonoidHom p
-
 /-- The function `reCoeff p` is in `H_k` if the degree of `p` is at most `k`. -/
 private lemma reCoeff_mem {k : ℕ} {p : MvPolynomial (Fin n) ℂ} (hp : p.totalDegree ≤ k) :
     polyFun univ (reCoeff p) ∈ polySpace (univ : Set (Rn n)) k :=
@@ -200,16 +201,14 @@ private lemma IsWeightedMeasure.isL2Space_zero (hμ : IsWeightedMeasure univ μ 
   simpa only [weightedMeasure_zero] using hμ.isL2Space k 0
 
 /-- The integral of `|p|²` for the image of `μ` in `ℂⁿ`. -/
-private lemma integral_sq_norm_map (hμ : IsWeightedMeasure univ μ fun _ ↦ 0)
+private lemma integral_sq_norm (hμ : IsWeightedMeasure univ μ fun _ ↦ 0)
     (p : MvPolynomial (Fin n) ℂ) :
     ∫ z, ‖Pluripotential.polyEval p z‖ ^ 2 ∂μ.map toCnVal =
       (∫ x, polyFun univ (reCoeff p) x ^ 2 ∂μ) + ∫ x, polyFun univ (imCoeff p) x ^ 2 ∂μ := by
-  have hL := hμ.isL2Space_zero p.totalDegree
-  rw [integral_map continuous_toCnVal.measurable.aemeasurable
-    (continuous_sq_norm p).aestronglyMeasurable]
-  simp only [sq_norm_polyEval_toCn]
-  exact integral_add (hL.memLp _ (reCoeff_mem le_rfl)).integrable_sq
-    (hL.memLp _ (imCoeff_mem le_rfl)).integrable_sq
+  have h := integral_sq_norm_map hμ (Φ := fun _ ↦ 0) continuous_const (fun _ _ ↦ rfl)
+    (le_refl p.totalDegree)
+  simp only [sq_norm_mul_exp_zero, weightedMeasure_zero] at h
+  exact h
 
 /-- The image in `ℂⁿ` of a weighted measure on `ℝⁿ` with weight `0` is admissible. -/
 theorem IsWeightedMeasure.isAdmissible_map (hμ : IsWeightedMeasure univ μ fun _ ↦ 0) (k : ℕ) :
@@ -223,7 +222,7 @@ theorem IsWeightedMeasure.isAdmissible_map (hμ : IsWeightedMeasure univ μ fun 
       (hL.memLp _ (imCoeff_mem le_rfl)).integrable_sq).congr
         (Eventually.of_forall fun x ↦ (sq_norm_polyEval_toCn p x).symm)
   · simp only [sq_norm_mul_exp_zero]
-    rw [integral_sq_norm_map hμ]
+    rw [integral_sq_norm hμ]
     have hL := hμ.isL2Space_zero k
     have hinj : ∀ q : MvPolynomial (Fin n) ℝ, polyFun univ q = 0 → q = 0 := fun q hq ↦
       MvPolynomial.funext fun y ↦ by
@@ -247,27 +246,16 @@ private lemma IsPolyKernel.isKernel_zero (hK : IsPolyKernel univ μ (fun _ ↦ 0
     IsKernel (polySpace univ k) μ (K k) := by
   simpa only [weightedMeasure_zero] using hK k
 
-/-- The Bernstein–Markov property for the image of the measure in `ℂⁿ`. -/
-theorem BernsteinMarkov.hasBernsteinMarkov_map (hBM : BernsteinMarkov μ (fun _ ↦ 0) K)
+/-- The Bernstein–Markov property for the image in `ℂⁿ` of a measure with support `L`. -/
+private lemma hasBernsteinMarkov_map_univ (hBM : BernsteinMarkov μ (fun _ ↦ 0) K)
     (hμ : IsWeightedMeasure univ μ fun _ ↦ 0) (hK : IsPolyKernel univ μ (fun _ ↦ 0) K)
     (hs : μ.support = Subtype.val ⁻¹' L) :
     Pluripotential.HasBernsteinMarkov (μ.map toCnVal) (toCn '' L) fun _ ↦ 0 := by
-  intro ε hε
-  obtain ⟨C, hC⟩ := hBM ε hε
-  refine ⟨C, fun k _ p hp ↦ ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  have hKk := hK.isKernel_zero k
-  have hL := hμ.isL2Space_zero k
-  have h := hC k ⟨x, mem_univ x⟩ (hs ▸ hx)
-  rw [mul_zero, neg_zero, Real.exp_zero, mul_one] at h
-  have key : ∀ f ∈ polySpace (univ : Set (Rn n)) k, f ⟨x, mem_univ x⟩ ^ 2 ≤
-      C * Real.exp (ε * k) * ∫ y, f y ^ 2 ∂μ := fun f hf ↦
-    (hKk.sq_le hL hf _).trans
-      (mul_le_mul_of_nonneg_right h (integral_nonneg fun _ ↦ sq_nonneg _))
-  simp only [sq_norm_mul_exp_zero]
-  rw [integral_sq_norm_map hμ, mul_add]
-  exact (sq_norm_polyEval_toCn p ⟨x, mem_univ x⟩).trans_le
-    (add_le_add (key _ (reCoeff_mem hp)) (key _ (imCoeff_mem hp)))
+  have h := hasBernsteinMarkov_map hBM hμ hK (Φ := fun _ : Cn n ↦ 0) continuous_const
+    fun _ _ ↦ rfl
+  have hL : (fun x : (univ : Set (Rn n)) ↦ toCn (x : Rn n)) '' μ.support = toCn '' L := by
+    rw [hs, ← image_image toCn Subtype.val, Subtype.image_preimage_coe, univ_inter]
+  rwa [hL] at h
 
 /-- The reproducing kernel on the diagonal is the Bergman function of the image of the measure in
 `ℂⁿ`. -/
@@ -303,18 +291,8 @@ theorem IsPolyKernel.diag_eq_bergmanFun (hK : IsPolyKernel univ μ (fun _ ↦ 0)
     · rw [sq] at h
       exact le_of_mul_le_mul_right h h0
   · simp only [sq_norm_mul_exp_zero]
-    rw [integral_sq_norm_map hμ, sq_norm_polyEval_toCn, mul_add]
+    rw [integral_sq_norm hμ, sq_norm_polyEval_toCn, mul_add]
     exact add_le_add (hKk.sq_le hL (reCoeff_mem hp) x) (hKk.sq_le hL (imCoeff_mem hp) x)
-
-/-- The set of real points of `ℂⁿ` is measurable. -/
-private lemma measurableSet_range_toCn : MeasurableSet (range (toCn : Rn n → Cn n)) := by
-  have h : range (toCn : Rn n → Cn n) = {z | toCn (Pluripotential.reCn z) = z} := by
-    refine Subset.antisymm ?_ fun z hz ↦ ⟨_, hz⟩
-    rintro _ ⟨x, rfl⟩
-    exact congrArg toCn (Pluripotential.reCn_toCn x)
-  rw [h]
-  exact (isClosed_eq (Pluripotential.continuous_toCn.comp Pluripotential.reCn.continuous)
-    continuous_id).measurableSet
 
 /-- A function of `C_c(ℝⁿ)` is the restriction of a function of `C_c(ℂⁿ)`. -/
 private lemma exists_extension_toCn {f : ↥(univ : Set (Rn n)) → ℝ} (hf : Continuous f)
@@ -374,11 +352,11 @@ theorem bermanBoucksomWittNystrom_univ (hi : (interior L).Nonempty)
     exact mem_image_of_mem _ h
   have hr : (((ν univ)⁻¹ • ν).map toCnVal)
       (range (toCn : Rn n → Cn n))ᶜ = 0 := by
-    rw [Measure.map_apply hto.measurable measurableSet_range_toCn.compl]
+    refine (Measure.map_apply hto.measurable measurableSet_range_toCn.compl).trans ?_
     refine measure_mono_null (t := ∅) (fun x hx ↦ hx (mem_range_self _)) measure_empty
   have h := Pluripotential.tendsto_bergman (hL.image hto') (image_subset_range _ _) h0
     continuous_const (Pluripotential.hasGrowthBound_of_interior hi) hV
-    (hBM.hasBernsteinMarkov_map hμ hK hs) (fun k _ ↦ he k) hr
+    (hasBernsteinMarkov_map_univ hBM hμ hK hs) (fun k _ ↦ he k) hr
     (hν.isMongeAmpereLimit hL hi hV) hF hFc
   rw [integral_map hto.measurable.aemeasurable hF.aestronglyMeasurable] at h
   simp only [hFf] at h

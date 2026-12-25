@@ -77,6 +77,12 @@ structure IsHolChart (X : Set (Cn m)) (W : Set (Cn n)) (F : Cn n → Cn m) (h : 
   continuousOn : ContinuousOn h (F '' W)
   leftInvOn : ∀ w ∈ W, h (F w) = w
 
+/-- The values of a chart are in `X`. -/
+theorem IsHolChart.mem {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
+    (hF : IsHolChart X W F h) {w : Cn n} (hw : w ∈ W) : F w ∈ X := by
+  obtain ⟨U, -, hU⟩ := hF.exists_isOpen
+  exact (hU.subset (mem_image_of_mem F hw)).1
+
 /-- The part of `X` where `D ∘ π` does not vanish. -/
 def goodPart (X : Set (Cn m)) (π : Cn m →L[ℂ] Cn n) (D : MvPolynomial (Fin n) ℂ) : Set (Cn m) :=
   {y | y ∈ X ∧ polyEval D (π y) ≠ 0}

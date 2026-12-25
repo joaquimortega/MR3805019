@@ -10,7 +10,6 @@ public import Pluripotential.Piola
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
@@ -67,12 +66,6 @@ private lemma continuous_linMA {w φ : Cn n → ℝ} (hw : ContDiff ℝ ∞ w) (
   continuous_const.mul (Complex.continuous_re.comp
     ((continuous_complexHessian hw).matrix_adjugate.matrix_mul
       (continuous_complexHessian hφ)).matrix_trace)
-
-/-- The density of a smooth function is continuous. -/
-private lemma continuous_maDensity {w : Cn n → ℝ} (hw : ContDiff ℝ ∞ w) :
-    Continuous (maDensity w) :=
-  continuous_const.mul
-    (Complex.continuous_re.comp (contDiff_det_complexHessian hw).continuous)
 
 /-- The product of a continuous function of compact support and a continuous function is
 integrable. -/
@@ -549,7 +542,8 @@ private lemma exists_energy_le {a : ℕ → Cn n → ℝ} (ha : ∀ j, IsSmoothP
     rintro _ ⟨j, rfl⟩
     refine (energy_le (ha 0) (ha j) (hc j 0)).trans (integral_mono
       (integrable_mul ((ha j).contDiff.continuous.sub (ha 0).contDiff.continuous) (hc j 0)
-        (ha 0).continuous_maDensity) (integrable_mul hD hDc (ha 0).continuous_maDensity)
+        (continuous_maDensity (ha 0).contDiff))
+      (integrable_mul hD hDc (continuous_maDensity (ha 0).contDiff))
       fun z ↦ mul_le_mul_of_nonneg_right (haD j z) ((ha 0).maDensity_nonneg z))
   refine ⟨fun j ↦ (⨆ j, energy (a 0) (a j)) - energy (a 0) (a j), ?_, fun j l _ ↦ ?_⟩
   · simpa using (tendsto_atTop_ciSup hmono hbdd).const_sub (⨆ j, energy (a 0) (a j))
@@ -589,8 +583,8 @@ private lemma tendsto_integral_sub_mul {v w : ℕ → Cn n → ℝ} (hv : ∀ j,
   have h := tendsto_integral_of_dominated_convergence (μ := volume)
     (F := fun i z ↦ (w i z - v i z) * maDensity u z) (f := fun _ ↦ 0)
     (fun z ↦ (w 0 z - v 0 z) * maDensity u z)
-    (fun i ↦ (((hw i).sub (hv i)).mul hu.continuous_maDensity).aestronglyMeasurable)
-    (integrable_mul ((hw 0).sub (hv 0)) hc hu.continuous_maDensity)
+    (fun i ↦ (((hw i).sub (hv i)).mul (continuous_maDensity hu.contDiff)).aestronglyMeasurable)
+    (integrable_mul ((hw 0).sub (hv 0)) hc (continuous_maDensity hu.contDiff))
     (fun i ↦ .of_forall fun z ↦ ?_) ?_
   · simpa only [integral_zero] using h
   · rw [Real.norm_of_nonneg (mul_nonneg (sub_nonneg.2 (hle i z)) (hu.maDensity_nonneg z))]
@@ -641,9 +635,9 @@ private theorem exists_tendsto_of_eqOn_compl {v w : ℕ → Cn n → ℝ} (hv : 
         ∫ z, (v i z - v j z) * maDensity (fun y ↦ v j y + q y) z := by
     rw [← integral_add
       (integrable_mul (χ := fun z ↦ w i z - v i z) ((hcw i).sub (hcv i)) (hwv i i)
-        (ha j).continuous_maDensity)
+        (continuous_maDensity (ha j).contDiff))
       (integrable_mul (χ := fun z ↦ v i z - v j z) ((hcv i).sub (hcv j)) (hvv i j)
-        (ha j).continuous_maDensity)]
+        (continuous_maDensity (ha j).contDiff))]
     refine integral_congr_ae (.of_forall fun z ↦ ?_)
     ring
   rw [hs]

@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import Pluripotential.Gram
 public import Pluripotential.Variety.ChartNull
 public import Pluripotential.Variety.CoverDim
 public import Pluripotential.Variety.Elimination
@@ -254,21 +255,12 @@ end Sheets
 /-- Growth of a polynomial. -/
 private lemma exists_norm_polyEval_le (p : MvPolynomial (Fin n) ℂ) : ∃ A : ℝ, 0 ≤ A ∧
     ∀ z, ‖polyEval p z‖ ≤ A * (1 + ‖z‖) ^ p.totalDegree := by
-  refine ⟨∑ e ∈ p.support, ‖p.coeff e‖, by positivity, fun z ↦ ?_⟩
-  rw [polyEval, MvPolynomial.eval_eq', Finset.sum_mul]
-  refine norm_sum_le_of_le _ fun e he ↦ ?_
-  rw [norm_mul, norm_prod]
+  obtain ⟨C, hC1, hC⟩ := exists_sq_norm_polyEval_le p
+  refine ⟨√C, Real.sqrt_nonneg _, fun z ↦ (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_⟩
+  rw [mul_pow, Real.sq_sqrt (by positivity), ← pow_mul, mul_comm p.totalDegree, pow_mul]
+  refine (hC z).trans ?_
   gcongr
-  calc ∏ i, ‖z i ^ e i‖ ≤ ∏ i, (1 + ‖z‖) ^ e i := by
-        gcongr with i _
-        rw [norm_pow]
-        gcongr
-        linarith [PiLp.norm_apply_le z i]
-    _ = (1 + ‖z‖) ^ ∑ i, e i := Finset.prod_pow_eq_pow_sum _ _ _
-    _ ≤ (1 + ‖z‖) ^ p.totalDegree := by
-        refine pow_le_pow_right₀ (by linarith [norm_nonneg z]) ?_
-        have := MvPolynomial.le_totalDegree he
-        rwa [Finsupp.sum_fintype _ _ fun _ ↦ rfl] at this
+  nlinarith [norm_nonneg z]
 
 /-- The Euclidean norm is at most the sum of the absolute values of the coordinates. -/
 private lemma norm_le_sum (y : Cn m) : ‖y‖ ≤ ∑ i, ‖y i‖ := by

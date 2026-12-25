@@ -248,7 +248,7 @@ private theorem mul_integral_le_logGram_sub {φ' h : Cn n → ℝ} {t M : ℝ} {
   linear_combination key
 
 /-- The error terms of the steps S2 and S3 tend to `0`. -/
-theorem tendsto_inv_mul_log_mul_pow {a : ℝ} (ha : 0 < a) (b : ℝ) (n : ℕ) :
+private theorem tendsto_inv_mul_log_mul_pow {a : ℝ} (ha : 0 < a) (b : ℝ) (n : ℕ) :
     Tendsto (fun k : ℕ ↦ (k : ℝ)⁻¹ * Real.log (a * (k : ℝ) ^ n) + (k : ℝ)⁻¹ * Real.log b)
       atTop (𝓝 0) := by
   have h1 : Tendsto (fun k : ℕ ↦ Real.log k / k) atTop (𝓝 0) := by
@@ -481,7 +481,8 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
     positivity
   have hw1 := hweak ψ (u i) hψ.isSmoothPsh hψg (hu i) ((hug i).mono (by linarith)) _ h0 hclose
   have hint : ∀ g : Cn n → ℝ, IsSmoothPsh g → Integrable fun z ↦ f z * maDensity g z :=
-    fun g hg ↦ (hf.continuous.mul hg.continuous_maDensity).integrable_of_hasCompactSupport
+    fun g hg ↦
+      (hf.continuous.mul (continuous_maDensity hg.contDiff)).integrable_of_hasCompactSupport
       hfc.mul_right
   simp only [mul_sub] at hw1
   rw [integral_sub (hint ψ hψ.isSmoothPsh) (hint _ (hu i)), abs_le] at hw1

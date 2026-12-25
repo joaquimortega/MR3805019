@@ -10,7 +10,6 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Geometry.Manifold.SmoothApprox
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.LeviForm.Basic
 
 /-!
 # Existence of the equilibrium measure on a variety
@@ -36,119 +35,19 @@ namespace Pluripotential
 variable {m n : ℕ} {X : Set (Cn m)} {π : Cn m →L[ℂ] Cn n} {D : MvPolynomial (Fin n) ℂ} {d : ℕ}
   {K : Set (Cn m)} {φ : Cn m → ℝ} {μ lam ν : Measure (Cn m)}
 
-/-! ### Plurisubharmonic functions above a test function -/
-
-/-- The coordinates of the imaginary part. -/
-private theorem imCn_apply (z : Cn n) (i : Fin n) : imCn z i = (z i).im := by
-  conv_rhs => rw [← toCn_reCn_add_I_smul z]
-  simp [toCn]
-
-/-- The function `g + Λ ‖Im z‖²` is plurisubharmonic if `Λ` bounds the second derivative of the test
-function `g`. -/
-private theorem exists_isSmoothPsh_add {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hgc : HasCompactSupport g) :
-    ∃ Λ : ℝ, 0 ≤ Λ ∧ IsSmoothPsh fun z ↦ g z + Λ * ‖imCn z‖ ^ 2 := by
-  have hg2 : ContDiff ℝ 2 g := hg.of_le (by norm_cast)
-  obtain ⟨Λ, hΛ⟩ := (hg2.continuous_iteratedFDeriv le_rfl).bounded_above_of_compact_support
-    (hgc.iteratedFDeriv 2)
-  have hΛ0 : 0 ≤ Λ := (norm_nonneg _).trans (hΛ 0)
-  have hq : ContDiff ℝ ∞ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2 :=
-    contDiff_const.mul ((contDiff_norm_sq ℝ).comp imCn.contDiff)
-  refine ⟨Λ, hΛ0, hg.add hq, fun z ↦ ?_⟩
-  refine (posSemidef_complexHessian_iff ((hg.add hq).of_le (by norm_cast)).contDiffAt).2 fun v ↦ ?_
-  have hD (a : Cn n) : -(Λ * ‖a‖ ^ 2) ≤ fderiv ℝ (fderiv ℝ g) z a a := by
-    have h := (iteratedFDeriv ℝ 2 g z).le_opNorm ![a, a]
-    rw [iteratedFDeriv_two_apply, Fin.prod_univ_two] at h
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, ← sq] at h
-    exact (neg_le_neg (h.trans (mul_le_mul_of_nonneg_right (hΛ z) (sq_nonneg _)))).trans
-      (neg_abs_le _)
-  have hD2 (a : Cn n) : fderiv ℝ (fderiv ℝ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2) z a a =
-      2 * Λ * ‖imCn a‖ ^ 2 := by
-    have hd : (fderiv ℝ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2) =
-        fun z ↦ (2 * Λ) • ((innerSL ℝ).bilinearComp imCn imCn z) := by
-      funext y
-      rw [((imCn (n := n)).hasFDerivAt (x := y)).norm_sq.const_mul Λ |>.fderiv]
-      ext b
-      change Λ * (2 • inner ℝ (imCn y) (imCn b)) = 2 * Λ * inner ℝ (imCn y) (imCn b)
-      rw [nsmul_eq_mul, Nat.cast_ofNat]
-      ring
-    have hd' : HasFDerivAt (fun z : Cn n ↦ (2 * Λ) • ((innerSL ℝ).bilinearComp imCn imCn z))
-        ((2 * Λ) • (innerSL ℝ).bilinearComp imCn imCn) z :=
-      (((innerSL ℝ).bilinearComp imCn imCn).hasFDerivAt).const_smul (2 * Λ)
-    rw [hd, hd'.fderiv]
-    simp
-  have hn : ‖imCn v‖ ^ 2 + ‖imCn (Complex.I • v)‖ ^ 2 = ‖v‖ ^ 2 := by
-    simp only [EuclideanSpace.norm_sq_eq, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [imCn_apply, Complex.sq_norm, Complex.normSq_apply]
-    ring
-  have hI : ‖Complex.I • v‖ = ‖v‖ := by rw [norm_smul, Complex.norm_I, one_mul]
-  have h1 := hD v
-  have h2 := hD (Complex.I • v)
-  rw [hI] at h2
-  have hadd : fderiv ℝ (fderiv ℝ fun z : Cn n ↦ g z + Λ * ‖imCn z‖ ^ 2) z =
-      fderiv ℝ (fderiv ℝ g) z + fderiv ℝ (fderiv ℝ fun z : Cn n ↦ Λ * ‖imCn z‖ ^ 2) z :=
-    TauCeti.fderiv_fderiv_add (𝕜 := ℝ) hg2.contDiffAt (hq.of_le (by norm_cast)).contDiffAt
-  rw [hadd]
-  simp only [add_apply, hD2]
-  nlinarith [hn]
-
-/-- For a test function `g` on `ℂᵐ` and a compact set `K` of real points there is a smooth
-plurisubharmonic function `h ≥ g` of logarithmic growth, equal to `g` on `K`. -/
-private theorem exists_isSmoothPsh_ge (hK : IsCompact K) (hKr : K ⊆ range toCn) {g : Cn m → ℝ}
-    (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) {M : ℝ} (hM : ∀ y, |g y| ≤ M) :
-    ∃ (h : Cn m → ℝ) (B : ℝ), IsSmoothPsh h ∧ 0 ≤ B ∧ HasLogGrowth B h ∧ (∀ y, -M ≤ h y) ∧
-      (∀ y ∈ K, h y = g y) ∧ ∀ y, g y ≤ h y := by
-  obtain ⟨Λ, hΛ0, hw⟩ := exists_isSmoothPsh_add hg hgc
-  obtain ⟨ρ, hρ, hKρ⟩ := hK.isBounded.subset_closedBall_lt 0 (0 : Cn m)
-  have hwg (y : Cn m) : g y ≤ g y + Λ * ‖imCn y‖ ^ 2 := le_add_of_nonneg_right (by positivity)
-  obtain ⟨M', hM'⟩ := (isCompact_closedBall (0 : Cn m) (ρ + 1)).exists_bound_of_continuousOn
-    hw.contDiff.continuous.continuousOn
-  -- a multiple of `logWeight` that is small on the ball of radius `ρ` and large at `ρ + 1`
-  set ℓ : ℝ → ℝ := fun t ↦ Real.log (1 + t ^ 2)
-  have hγ : 0 < ℓ (ρ + 1) - ℓ ρ :=
-    sub_pos.2 (Real.log_lt_log (by positivity) (by gcongr; linarith))
-  obtain ⟨B, hB0, hB⟩ : ∃ B : ℝ, 0 ≤ B ∧ 2 * |M| + |M'| + 3 ≤ B * (ℓ (ρ + 1) - ℓ ρ) :=
-    ⟨(2 * |M| + |M'| + 3) / (ℓ (ρ + 1) - ℓ ρ), by positivity, (div_mul_cancel₀ _ hγ.ne').ge⟩
-  set A : ℝ := B * ℓ ρ + |M| + 1
-  have hvs : IsSmoothPsh fun y : Cn m ↦ B * logWeight y - A := by
-    simpa [sub_eq_add_neg] using (isSmoothPsh_logWeight.combo (isSmoothPsh_logWeight (n := m)) hB0
-      le_rfl).add_const (-A)
-  have hvout (y : Cn m) (hy : ρ + 1 ≤ ‖y‖) : |M| + |M'| + 2 ≤ B * logWeight y - A := by
-    have h1 : ℓ (ρ + 1) ≤ logWeight y := Real.log_le_log (by positivity) (by gcongr)
-    linarith [mul_le_mul_of_nonneg_left h1 hB0]
-  obtain ⟨h, hhs, hin, hout, hmax⟩ := exists_glue hvs hw (lt_add_one ρ) (fun y hy ↦ by
-    have h1 : logWeight y ≤ ℓ ρ := Real.log_le_log (by positivity) (by
-      gcongr
-      simpa using hy)
-    linarith [mul_le_mul_of_nonneg_left h1 hB0, hwg y, (abs_le.1 (hM y)).1, le_abs_self M])
-    fun y hy ↦ by
-      have h1 := (Real.le_norm_self _).trans (hM' y (sphere_subset_closedBall hy))
-      linarith [hvout y (by simpa using (mem_sphere_iff_norm.1 hy).ge), le_abs_self M',
-        abs_nonneg M]
-  refine ⟨h, B, hhs, hB0, ?_, fun y ↦ ?_, fun y hy ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : Cn m) (ρ + 1)).exists_bound_of_continuousOn
-      hhs.contDiff.continuous.continuousOn
-    refine ⟨max C (-A), fun y ↦ ?_⟩
-    rcases le_total ‖y‖ (ρ + 1) with hy | hy
-    · have h3 := (Real.le_norm_self _).trans (hC y (by simpa using hy))
-      linarith [le_max_left C (-A), mul_nonneg hB0 (logWeight_nonneg y)]
-    · rw [hout y hy]
-      linarith [le_max_right C (-A)]
-  · rcases le_total ‖y‖ (ρ + 1) with hy | hy
-    · linarith [(le_max_right _ _).trans (hmax y (by simpa using hy)), hwg y,
-        (abs_le.1 (hM y)).1]
-    · rw [hout y hy]
-      linarith [hvout y hy, abs_nonneg M', abs_nonneg M, (abs_nonneg (g y)).trans (hM y)]
-  · obtain ⟨x, rfl⟩ := hKr hy
-    rw [hin _ (hKρ hy), imCn_toCn]
-    simp
-  · rcases le_total ‖y‖ (ρ + 1) with hy | hy
-    · exact (hwg y).trans ((le_max_right _ _).trans (hmax y (by simpa using hy)))
-    · rw [hout y hy]
-      linarith [hvout y hy, abs_nonneg M', le_abs_self M, (abs_le.1 (hM y)).2]
-
 /-! ### The Monge–Ampère measures in a chart -/
+
+/-- Over a ball with sections, the integral of a function that vanishes on the other sheets is at
+most the integral on one sheet. -/
+private theorem lintegral_preimage_ball_le_sheet (hl : IsLift X π D d lam) {z : Cn n} {r : ℝ}
+    {σ : Fin d → Cn n → Cn m} (hσ : IsSheets X π D z r σ) (i : Fin d) (f : Cn m → ℝ≥0∞)
+    (hf : ∀ k ≠ i, ∀ x ∈ ball z r, f (σ k x) = 0) :
+    ∫⁻ y, f y ∂(lam.restrict (π ⁻¹' ball z r)) ≤ ∫⁻ x in ball z r, f (σ i x) := by
+  rw [hl.restrict_preimage_ball hσ, lintegral_finsetSum_measure]
+  refine (Finset.sum_le_sum fun k _ ↦ lintegral_map_le f
+    (hσ.aemeasurable k Subset.rfl)).trans_eq ?_
+  refine Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun k _ hk ↦ ?_
+  rw [setLIntegral_congr_fun measurableSet_ball (hf k hk), lintegral_zero]
 
 /-- The part of a chart `F` in a sheet `σ i`: there the Monge–Ampère mass on `X` is at most the mass
 in the chart. -/
@@ -177,18 +76,13 @@ private theorem setLIntegral_liftDensity_le (hl : IsLift X π D d lam) {z : Cn n
   calc ∫⁻ y in F '' V, ENNReal.ofReal (liftDensity X π u y) ∂lam
       = ∫⁻ y, f y ∂(lam.restrict (π ⁻¹' ball z r)) := by
         rw [lintegral_indicator hm, Measure.restrict_restrict hm, inter_eq_left.2 hsub]
-    _ ≤ ∑ k, ∫⁻ x in ball z r, f (σ k x) := by
-        rw [hl.restrict_preimage_ball hσ, lintegral_finsetSum_measure]
-        exact Finset.sum_le_sum fun k _ ↦ lintegral_map_le f (hσ.aemeasurable k Subset.rfl)
-    _ = ∫⁻ x in ball z r, f (σ i x) := by
-        refine Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun k _ hk ↦ ?_
-        have h0 : ∀ x ∈ ball z r, f (σ k x) = 0 := fun x hx ↦ by
-          refine indicator_of_notMem ?_ _
-          rintro ⟨w, hw, he⟩
-          have h2 := (hVσ w hw).2
-          rw [he, hσ.proj k x hx] at h2
-          exact hk (hσ.injective x hx h2).symm
-        rw [setLIntegral_congr_fun measurableSet_ball h0, lintegral_zero]
+    _ ≤ ∫⁻ x in ball z r, f (σ i x) := by
+        refine lintegral_preimage_ball_le_sheet hl hσ i f fun k hk x hx ↦ ?_
+        refine indicator_of_notMem ?_ _
+        rintro ⟨w, hw, he⟩
+        have h2 := (hVσ w hw).2
+        rw [he, hσ.proj k x hx] at h2
+        exact hk (hσ.injective x hx h2).symm
     _ ≤ ∫⁻ x in S '' V, ENNReal.ofReal (maDensity (fun x ↦ u (σ i x)) x) := by
         refine le_trans ?_ (lintegral_indicator_le _ _)
         refine le_trans (le_of_eq (setLIntegral_congr_fun measurableSet_ball fun x hx ↦ ?_))
@@ -289,13 +183,13 @@ private theorem map_withDensity_maDensity (hX : IsCover X π D d) (hl : IsLift X
       he ▸ hX.isClosed.measurableSet.inter hU.measurableSet
     have h3 := setLIntegral_liftDensity_le hl hσ i hF hu.contDiff hVo inter_subset_left
       (fun w hw ↦ by
-        obtain ⟨x, hx, hxw⟩ := he₁.superset ⟨mem_of_chart hF hw.1, hw.2⟩
+        obtain ⟨x, hx, hxw⟩ := he₁.superset ⟨hF.mem hw.1, hw.2⟩
         rw [← hxw, hσ.proj i x hx]
         exact ⟨hx, rfl⟩) hm
     rw [← withDensity_apply _ hm] at h3
     refine (measure_mono ?_).trans (h3.trans ?_)
     · rintro _ ⟨hyU, w, hw, rfl⟩
-      exact he.superset ⟨mem_of_chart hF hw, hyU⟩
+      exact he.superset ⟨hF.mem hw, hyU⟩
     · rw [h1 U hU.measurableSet]
       refine le_trans (le_of_eq (setLIntegral_congr_fun hVo.measurableSet fun w hw ↦ ?_))
         (lintegral_mono_set inter_subset_left)
@@ -381,7 +275,7 @@ private theorem exists_extension_chart {W : Set (Cn n)} {F : Cn n → Cn m} {h :
     · rw [hg₁' y hy, h0 y hyT, mul_zero]
   refine ⟨fun y ↦ χ y * g₁ y, hχ.continuous.mul g₁.continuous, hχc.mul_right, fun w hw ↦ ?_,
     fun y hy hyW ↦ (hmul y hy).trans (indicator_of_notMem hyW _)⟩
-  exact (hmul _ (mem_of_chart hF hw)).trans ((indicator_of_mem (mem_image_of_mem F hw) _).trans
+  exact (hmul _ (hF.mem hw)).trans ((indicator_of_mem (mem_image_of_mem F hw) _).trans
     (congrArg f (hF.leftInvOn w hw)))
 
 /-! ### From smooth to continuous test functions -/
@@ -518,8 +412,8 @@ private theorem integral_liftDensity_eq (hX : IsCover X π D d) (hl : IsLift X �
   refine le_of_tendsto ht ?_
   filter_upwards [eventually_ge_atTop 1] with A hA
   obtain ⟨χ, hχ, -, -, hχ01, hχA⟩ := hC' A hA
-  refine (hχA 0).trans (integral_mono_ae (integrable_mul_liftDensity hX hl hv.1 zero_le_one
-    hv.2.1 hχ.continuous (B := 1) fun y ↦ by
+  refine (hχA 0).trans (integral_mono_ae (hX.integrable_mul_liftDensity hl hv.1 hv.2.1
+    hχ.continuous.aestronglyMeasurable (B := 1) fun y _ ↦ by
       rw [abs_of_nonneg (hχ01 y).1]; exact (hχ01 y).2) hi ?_)
   filter_upwards [hl.ae_mem_goodPart] with y hy
   exact mul_le_of_le_one_left (hX.liftDensity_nonneg hv.1 hy) (hχ01 y).2
@@ -553,8 +447,8 @@ private theorem eventually_abs_sub_le (hX : IsCover X π D d) (hl : IsLift X π 
     have h1 : ∫ y, (g y + R) * liftDensity X π (v j) y ∂lam =
         ∫ y, g y * liftDensity X π (v j) y ∂lam + R * d := by
       simp only [add_mul]
-      rw [integral_add (integrable_mul_liftDensity hX hl (hv j).1 zero_le_one (hv j).2.1
-        hg.continuous hR) (hi.const_mul R), integral_const_mul,
+      rw [integral_add (hX.integrable_mul_liftDensity hl (hv j).1 (hv j).2.1
+        hg.continuous.aestronglyMeasurable fun y _ ↦ hR y) (hi.const_mul R), integral_const_mul,
         integral_liftDensity_eq hX hl hμ hφ hb (hv j)]
     rw [h1, mul_add, mul_comm R, inv_mul_cancel_left₀ hd.ne', add_sub_cancel_right] at hj
     filter_upwards [hj] with k hk
@@ -579,7 +473,7 @@ private theorem exists_weak_limit (hμ : IsNondegenerateOn X K μ) (hφ : Contin
           (𝓝 (∫ y, f y ∂β)) := by
   set b : ℕ → Cn m → ℝ := fun k y ↦ (polyDim X k : ℝ)⁻¹ * bergmanOn φ k (e k) y with hbdef
   have hb0 (k : ℕ) (y : Cn m) : 0 ≤ b k y :=
-    mul_nonneg (by positivity) (bergmanOn_nonneg' φ (e k) y)
+    mul_nonneg (by positivity) (bergmanOn_nonneg φ k (e k) y)
   have hbi (k : ℕ) : Integrable (b k) μ ∧ ∫ y, b k y ∂μ = 1 := by
     obtain ⟨h1, h2⟩ := (he k).integral_bergmanOn (hμ.isAdmissibleOn hφ k)
     refine ⟨h1.const_mul _, ?_⟩
@@ -638,7 +532,8 @@ private theorem exists_tendsto_integral_liftDensity (hX : IsCover X π D d)
     (fun j ↦ hl.ae_mem_goodPart.mono fun y hy _ ↦ hX.liftDensity_nonneg (hv j).1 hy)
     (fun g hg hgc _ ↦ ?_) hf hfc (subset_univ _)
   · obtain ⟨C, hC⟩ := hf.bounded_above_of_compact_support hfc
-    exact integrable_mul_liftDensity hX hl (hv j).1 zero_le_one (hv j).2.1 hf hC
+    exact hX.integrable_mul_liftDensity hl (hv j).1 (hv j).2.1 hf.aestronglyMeasurable
+      fun y _ ↦ hC y
   rw [hint, Metric.tendsto_nhds]
   intro ε hε
   filter_upwards [eventually_abs_sub_le hX hl hμ hKr hφ hb hBM (fun k _ ↦ he k) hXn hv hvm hlim

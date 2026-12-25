@@ -219,6 +219,7 @@ lemma map_funLeft_polySpaceOn {X Y : Set (Cn m)} (h : Y ⊆ X) (k : ℕ) :
   rw [polySpaceOn, ← Submodule.map_comp]
   rfl
 
+/-- The space of the polynomials of degree at most `k` on `X` has finite dimension. -/
 instance (X : Set (Cn m)) (k : ℕ) : FiniteDimensional ℂ (polySpaceOn X k) :=
   Module.Finite.map _ _
 

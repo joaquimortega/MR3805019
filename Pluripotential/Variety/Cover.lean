@@ -138,6 +138,7 @@ private theorem IsCover.exists_iUnion_disjoint (hX : IsCover X π D d) :
     MeasurableSet.disjointed fun l ↦ measurableSet_ball, disjointed_subset _,
     disjoint_disjointed _, by rw [iUnion_disjointed, hU]⟩
 
+/-- The good part of a covering is a Borel set. -/
 theorem IsCover.measurableSet_goodPart (hX : IsCover X π D d) :
     MeasurableSet (goodPart X π D) :=
   hX.isClosed.measurableSet.inter
@@ -242,30 +243,6 @@ theorem IsLift.lintegral_comp_proj {lam : Measure (Cn m)} (hl : IsLift X π D d 
   rw [ENNReal.tsum_mul_left, ← lintegral_iUnion hA hAd, hAU,
     Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 h2)]
 
-/-- A property that holds almost everywhere in all the sheets holds almost everywhere. -/
-theorem IsLift.ae_of_ae_sheets {lam : Measure (Cn m)} (hl : IsLift X π D d lam)
-    (hX : IsCover X π D d) {P : Cn m → Prop}
-    (h : ∀ (z : Cn n) (r : ℝ) (σ : Fin d → Cn n → Cn m), IsSheets X π D z r σ →
-      ∀ i, ∀ᵐ w ∂volume.restrict (ball z r), P (σ i w)) : ∀ᵐ y ∂lam, P y := by
-  obtain ⟨z, r, σ, hσ, hU⟩ := hX.exists_iUnion_ball
-  have hN : volume (⋃ l, ⋃ i, {w | ¬ (w ∈ ball (z l) (r l) → P (σ l i w))}) = 0 := by
-    refine measure_iUnion_null fun l ↦ measure_iUnion_null fun i ↦ ?_
-    exact ae_iff.1 ((ae_restrict_iff' measurableSet_ball).1 (h _ _ _ (hσ l) i))
-  obtain ⟨N, hNs, hNm, hN0⟩ := exists_measurable_superset_of_null hN
-  have h1 : lam (π ⁻¹' N) = 0 := by
-    have := hl.lintegral_comp_proj hX (measurable_one.indicator hNm)
-    rw [lintegral_indicator_one hNm, hN0, mul_zero] at this
-    rw [← lintegral_indicator_one (π.continuous.measurable hNm), ← this]
-    rfl
-  refine measure_mono_null (fun y hy ↦ ?_) (measure_union_null hl.compl_eq_zero h1)
-  by_contra hc
-  rw [mem_union, not_or, notMem_compl_iff] at hc
-  obtain ⟨l, hyl⟩ := mem_iUnion.1 (hU.superset hc.1.2)
-  obtain ⟨i, hi⟩ := (hσ l).surjective y hc.1.1 hyl
-  refine hc.2 (hNs (mem_iUnion₂.2 ⟨l, i, fun hP ↦ hy ?_⟩))
-  have := hP hyl
-  rwa [hi] at this
-
 /-- The section in the definition of `liftDensity` is that of the sheet. -/
 private theorem IsSheets.localSection_eventuallyEq {z : Cn n} {r : ℝ} {σ : Fin d → Cn n → Cn m}
     (h : IsSheets X π D z r σ) (i : Fin d) {w : Cn n} (hw : w ∈ ball z r) :
@@ -308,6 +285,7 @@ theorem IsSheets.isSmoothPshOn {z : Cn n} {r : ℝ} {σ : Fin d → Cn n → Cn 
     IsSmoothPshOn (fun w ↦ u (σ i w)) (ball z r) :=
   (hu.isSmoothPshOn univ).comp isOpen_univ isOpen_ball (h.differentiableOn i) (mapsTo_univ _ _)
 
+/-- The density of a smooth plurisubharmonic function is nonnegative on the good part. -/
 theorem IsCover.liftDensity_nonneg (hX : IsCover X π D d) {u : Cn m → ℝ} (hu : IsSmoothPsh u)
     {y : Cn m} (hy : y ∈ goodPart X π D) : 0 ≤ liftDensity X π u y := by
   obtain ⟨r, σ, i, h, hb, hi⟩ := hX.exists_sheet hy
@@ -331,6 +309,7 @@ theorem continuousOn_maDensity {v : Cn n → ℝ} {W : Set (Cn n)} (hW : IsOpen 
   exact continuousOn_const.mul (Complex.continuous_re.comp_continuousOn
     ((continuous_id.matrix_det).comp_continuousOn h3))
 
+/-- The density of a smooth function is continuous on the good part. -/
 theorem IsCover.continuousOn_liftDensity (hX : IsCover X π D d) {u : Cn m → ℝ}
     (hu : ContDiff ℝ ∞ u) : ContinuousOn (liftDensity X π u) (goodPart X π D) := by
   intro y hy
@@ -363,29 +342,12 @@ theorem IsCover.liftDensity_le_add (hX : IsCover X π D d) {u v : Cn m → ℝ} 
 private theorem exists_sq_norm_polyEval_le_exp (D : MvPolynomial (Fin n) ℂ) :
     ∃ C : ℝ, ∀ z : Cn n,
       ‖polyEval D z‖ ^ 2 ≤ Real.exp (D.totalDegree * logWeight z + C) := by
-  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : Cn n) 1).exists_bound_of_continuousOn
-    (continuous_polyEval D).continuousOn
-  have hM0 : 0 < max M 1 := by positivity
-  refine ⟨Real.log (max M 1 ^ 2), fun z ↦ ?_⟩
-  have he : ∀ w, ‖polyEval (((max M 1 : ℝ) : ℂ)⁻¹ • D) w‖ = (max M 1)⁻¹ * ‖polyEval D w‖ :=
-    fun w ↦ by simp [polyEval, abs_of_pos hM0]
-  have h1 := sq_norm_polyEval_le (p := ((max M 1 : ℝ) : ℂ)⁻¹ • D) (m := D.totalDegree) (a := 0)
-    (B := 0) (MvPolynomial.totalDegree_smul_le _ _) one_pos (fun w hw ↦ by
-      rw [he, mul_zero, Real.exp_zero]
-      refine pow_le_one₀ (by positivity) ?_
-      rw [inv_mul_le_one₀ hM0]
-      exact (hM w hw).trans (le_max_left _ _)) z
-  rw [he, mul_pow, inv_pow, inv_mul_le_iff₀ (by positivity)] at h1
-  rw [Real.exp_add, Real.exp_log (by positivity), mul_comm]
-  refine h1.trans ?_
-  gcongr
-  rw [zero_add, sub_zero, div_one, logWeight,
-    show 2 * Real.log (max 1 ‖z‖) = Real.log (max 1 ‖z‖ ^ 2) by rw [Real.log_pow]; norm_cast]
-  refine Real.log_le_log (by positivity) ?_
-  rcases le_total ‖z‖ 1 with h | h
-  · rw [max_eq_left h]; nlinarith [sq_nonneg ‖z‖]
-  · rw [max_eq_right h]; linarith
+  obtain ⟨C, hC1, hC⟩ := exists_sq_norm_polyEval_le D
+  refine ⟨Real.log C, fun z ↦ (hC z).trans_eq ?_⟩
+  rw [Real.exp_add, Real.exp_natCast_mul, logWeight, Real.exp_log (by positivity),
+    Real.exp_log (by positivity), mul_comm]
 
+/-- On the good part the exhaustion is at least `logWeight` minus a constant. -/
 theorem exists_le_exhaustion (X : Set (Cn m)) (π : Cn m →L[ℂ] Cn n)
     (D : MvPolynomial (Fin n) ℂ) :
     ∃ C : ℝ, ∀ y ∈ goodPart X π D, logWeight y - C ≤ exhaustion π D y := by
@@ -402,6 +364,7 @@ theorem exists_le_exhaustion (X : Set (Cn m)) (π : Cn m →L[ℂ] Cn n)
   rw [exhaustion]
   linarith
 
+/-- The sublevel sets of the exhaustion in the good part are compact. -/
 theorem IsCover.isCompact_exhaustion_le (hX : IsCover X π D d) (A : ℝ) :
     IsCompact {y | y ∈ goodPart X π D ∧ exhaustion π D y ≤ A} := by
   obtain ⟨C, hC⟩ := exists_le_exhaustion X π D
@@ -431,12 +394,6 @@ theorem IsCover.isCompact_exhaustion_le (hX : IsCover X π D d) (A : ℝ) :
     have h1 : logWeight y ≤ A + C := by linarith [hC y hy.1, hy.2]
     have h2 := (Real.log_le_iff_le_exp (by positivity)).1 h1
     linarith
-
-/-- The values of a chart are in `X`. -/
-private theorem IsHolChart.mem {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
-    (hF : IsHolChart X W F h) {w : Cn n} (hw : w ∈ W) : F w ∈ X := by
-  obtain ⟨U, -, hU⟩ := hF.exists_isOpen
-  exact (hU.subset (mem_image_of_mem F hw)).1
 
 /-- The part of a sheet over a Borel set is a Borel set. -/
 private theorem IsSheets.measurableSet_sheet {z : Cn n} {r : ℝ} {σ : Fin d → Cn n → Cn m}

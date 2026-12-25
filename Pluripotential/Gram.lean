@@ -87,6 +87,34 @@ variable {ν : Measure (Cn n)} {φ : Cn n → ℝ} {k : ℕ}
 theorem continuous_polyEval (p : MvPolynomial (Fin n) ℂ) : Continuous (polyEval p) :=
   (MvPolynomial.continuous_eval p).comp (PiLp.continuous_ofLp 2 _)
 
+/-- A polynomial of degree `d` is at most a constant times `(1 + ‖z‖²)^{d/2}` in modulus. -/
+theorem exists_sq_norm_polyEval_le (p : MvPolynomial (Fin n) ℂ) :
+    ∃ C : ℝ, 1 ≤ C ∧ ∀ z, ‖polyEval p z‖ ^ 2 ≤ C * (1 + ‖z‖ ^ 2) ^ p.totalDegree := by
+  set S : ℝ := ∑ s ∈ p.support, ‖p.coeff s‖ with hS
+  refine ⟨S ^ 2 + 1, by nlinarith [sq_nonneg S], fun z ↦ ?_⟩
+  set t : ℝ := √(1 + ‖z‖ ^ 2)
+  have ht2 : t ^ 2 = 1 + ‖z‖ ^ 2 := Real.sq_sqrt (by positivity)
+  have ht1 : 1 ≤ t := Real.one_le_sqrt.2 (by nlinarith [sq_nonneg ‖z‖])
+  have hzt : ‖z‖ ≤ t := Real.le_sqrt_of_sq_le (by linarith)
+  have h1 : ‖polyEval p z‖ ≤ S * t ^ p.totalDegree := by
+    rw [polyEval, MvPolynomial.eval_eq', hS, Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun s hs ↦ ?_)
+    rw [norm_mul, norm_prod]
+    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    calc ∏ i, ‖z i ^ s i‖ ≤ ∏ i, t ^ s i := by
+          gcongr with i
+          rw [norm_pow]
+          exact pow_le_pow_left₀ (norm_nonneg _) ((PiLp.norm_apply_le z i).trans hzt) _
+      _ = t ^ ∑ i, s i := Finset.prod_pow_eq_pow_sum ..
+      _ ≤ t ^ p.totalDegree := by
+          refine pow_le_pow_right₀ ht1 ?_
+          have := MvPolynomial.le_totalDegree hs
+          rwa [Finsupp.sum_fintype _ _ fun _ ↦ rfl] at this
+  calc ‖polyEval p z‖ ^ 2 ≤ (S * t ^ p.totalDegree) ^ 2 :=
+        pow_le_pow_left₀ (norm_nonneg _) h1 2
+    _ = S ^ 2 * (1 + ‖z‖ ^ 2) ^ p.totalDegree := by rw [← ht2]; ring
+    _ ≤ _ := by gcongr; linarith
+
 /-! ### Coefficient vectors -/
 
 /-- The exponent of the monomial `monom s`. -/

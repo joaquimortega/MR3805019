@@ -9,7 +9,6 @@ public import Pluripotential.Variety.Cover
 import Pluripotential.Envelope
 import Pluripotential.Gram
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.QuadraticLeviForm
 
 /-!
 # The inequality of Bernstein and Walsh on a branched covering
@@ -75,35 +74,6 @@ private lemma re_leviForm_logWeight_smul_pos {w : Cn n} (hw : w ≠ 0) :
   refine ⟨h2.comp 1 (h1.restrict_scalars ℝ), ?_⟩
   rw [TauCeti.leviForm_comp_apply (g := fun ζ : ℂ ↦ ζ • w) h2 h1, hd]
   exact re_leviForm_logWeight_pos _ hw
-
-/-- The growth of a polynomial at infinity. -/
-private lemma exists_sq_norm_polyEval_le (p : MvPolynomial (Fin n) ℂ) :
-    ∃ C : ℝ, 1 ≤ C ∧ ∀ z, ‖polyEval p z‖ ^ 2 ≤ C * (1 + ‖z‖ ^ 2) ^ p.totalDegree := by
-  set S : ℝ := ∑ s ∈ p.support, ‖p.coeff s‖ with hS
-  refine ⟨S ^ 2 + 1, by nlinarith [sq_nonneg S], fun z ↦ ?_⟩
-  set t : ℝ := √(1 + ‖z‖ ^ 2)
-  have ht2 : t ^ 2 = 1 + ‖z‖ ^ 2 := Real.sq_sqrt (by positivity)
-  have ht1 : 1 ≤ t := Real.one_le_sqrt.2 (by nlinarith [sq_nonneg ‖z‖])
-  have hzt : ‖z‖ ≤ t := Real.le_sqrt_of_sq_le (by linarith)
-  have h1 : ‖polyEval p z‖ ≤ S * t ^ p.totalDegree := by
-    rw [polyEval, MvPolynomial.eval_eq', hS, Finset.sum_mul]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun s hs ↦ ?_)
-    rw [norm_mul, norm_prod]
-    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-    calc ∏ i, ‖z i ^ s i‖ ≤ ∏ i, t ^ s i := by
-          gcongr with i
-          rw [norm_pow]
-          exact pow_le_pow_left₀ (norm_nonneg _) ((PiLp.norm_apply_le z i).trans hzt) _
-      _ = t ^ ∑ i, s i := Finset.prod_pow_eq_pow_sum ..
-      _ ≤ t ^ p.totalDegree := by
-          refine pow_le_pow_right₀ ht1 ?_
-          have := MvPolynomial.le_totalDegree hs
-          rwa [Finsupp.sum_fintype _ _ fun _ ↦ rfl] at this
-  calc ‖polyEval p z‖ ^ 2 ≤ (S * t ^ p.totalDegree) ^ 2 :=
-        pow_le_pow_left₀ (norm_nonneg _) h1 2
-    _ = S ^ 2 * (1 + ‖z‖ ^ 2) ^ p.totalDegree := by rw [← ht2]; ring
-    _ ≤ _ := by gcongr; linarith
-
 
 /-- The function of the maximum argument has no local maximum along the lift of a complex line. -/
 private lemma not_isLocalMax_lift {v : Cn m → ℝ} (hv : IsSmoothPsh v) {a z : Cn n} {ρ r κ η : ℝ}
@@ -393,8 +363,9 @@ theorem IsCover.exists_mem_goodPart (hX : IsCover X π D d) (a : Cn n) {r : ℝ}
   rw [hp]
   exact ball_subset_closedBall hz
 
-/-- The logarithm of a polynomial, regularized, has logarithmic growth. -/
-private lemma hasLogGrowth_log_sq_norm_add {p : MvPolynomial (Fin n) ℂ} {k : ℕ} (hk : 1 ≤ k)
+/-- The regularized logarithm of a polynomial of degree at most `k`, divided by `k`, has
+logarithmic growth. -/
+theorem hasLogGrowth_log_sq_norm_add {p : MvPolynomial (Fin n) ℂ} {k : ℕ} (hk : 1 ≤ k)
     (hp : p.totalDegree ≤ k) {τ : ℝ} (hτ : 0 < τ) :
     HasLogGrowth 1 fun z ↦ (k : ℝ)⁻¹ * Real.log (‖polyEval p z‖ ^ 2 + τ) := by
   obtain ⟨C, hC1, hC⟩ := exists_sq_norm_polyEval_le p

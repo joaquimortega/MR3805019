@@ -12,6 +12,7 @@ public import RealSampling.Equilibrium
 public import RealSampling.Extremal.LeviForm
 public import RealSampling.Extremal.Proposition7
 public import RealSampling.Hilbert.OffDiagonal
+public import RealSampling.Variety.RealParts
 
 /-!
 # The theorem of Berman, Boucksom and Witt Nyström on real algebraic varieties
@@ -30,42 +31,6 @@ public section
 namespace RealSampling
 
 variable {m n : ℕ} {M : Set (Rn m)}
-
-/-- The real polynomial with the real parts of the coefficients. -/
-private noncomputable abbrev reCoeff (p : MvPolynomial (Fin m) ℂ) : MvPolynomial (Fin m) ℝ :=
-  coeffPart Complex.reCLM.toLinearMap.toAddMonoidHom p
-
-/-- The real polynomial with the imaginary parts of the coefficients. -/
-private noncomputable abbrev imCoeff (p : MvPolynomial (Fin m) ℂ) : MvPolynomial (Fin m) ℝ :=
-  coeffPart Complex.imCLM.toLinearMap.toAddMonoidHom p
-
-/-- A complex polynomial is `re + i im`, with the real and imaginary parts of the coefficients. -/
-private lemma polyEval_eq_re_add_im (p : MvPolynomial (Fin m) ℂ) (z : Cn m) :
-    Pluripotential.polyEval p z =
-      Pluripotential.polyEval (MvPolynomial.map (algebraMap ℝ ℂ) (reCoeff p)) z +
-        Complex.I * Pluripotential.polyEval (MvPolynomial.map (algebraMap ℝ ℂ) (imCoeff p)) z := by
-  have h : p = MvPolynomial.map (algebraMap ℝ ℂ) (reCoeff p) +
-      MvPolynomial.C Complex.I * MvPolynomial.map (algebraMap ℝ ℂ) (imCoeff p) := by
-    ext d
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
-      MvPolynomial.coeff_C_mul, MvPolynomial.coeff_map, reCoeff, imCoeff, coeff_coeffPart,
-      Complex.coe_algebraMap]
-    rw [mul_comm]
-    exact (Complex.re_add_im _).symm
-  conv_lhs => rw [h]
-  simp only [Pluripotential.polyEval, map_add, map_mul, MvPolynomial.eval_C]
-
-/-- The value of a real polynomial at a real point. -/
-private lemma polyEval_map_toCn (q : MvPolynomial (Fin m) ℝ) (x : Rn m) :
-    Pluripotential.polyEval (MvPolynomial.map (algebraMap ℝ ℂ) q) (toCn x) =
-      (MvPolynomial.eval (fun i ↦ x i) q : ℂ) :=
-  (MvPolynomial.map_eval (algebraMap ℝ ℂ) (fun i ↦ x i) q).symm
-
-/-- The value of a complex polynomial at a real point. -/
-private lemma polyEval_toCn (p : MvPolynomial (Fin m) ℂ) (x : Rn m) :
-    Pluripotential.polyEval p (toCn x) = (MvPolynomial.eval (fun i ↦ x i) (reCoeff p) : ℂ) +
-      Complex.I * (MvPolynomial.eval (fun i ↦ x i) (imCoeff p) : ℂ) := by
-  rw [polyEval_eq_re_add_im, polyEval_map_toCn, polyEval_map_toCn]
 
 /-- A complex polynomial that vanishes on the real points of `M` vanishes on the
 complexification. -/
@@ -191,11 +156,6 @@ theorem mem_lelongBelow_of_mem_smoothClass {K : Set M} {φ : M → ℝ} {Φ : Cn
   · simpa [Pluripotential.logWeight] using hu z
   · exact (hvK _ (mem_image_of_mem _ hx)).le.trans_eq (hΦφ x hx)
 
-/-- The inclusion of `M` in `ℂᵐ` is continuous. -/
-theorem continuous_toCn_val :
-    Continuous fun x : M ↦ toCn (x : Rn m) :=
-  Pluripotential.continuous_toCn.comp continuous_subtypeVal
-
 /-- `log (1 + (a + τ)²)` is at most `log (1 + a²)` plus a constant. -/
 private lemma log_add_sq_le (a τ : ℝ) :
     Real.log (1 + (a + τ) ^ 2) ≤ Real.log (1 + a ^ 2) + Real.log (2 + 2 * τ ^ 2) := by
@@ -298,14 +258,6 @@ theorem isRegularChart_of_isHolChart {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n
   ⟨H.isOpen, H.differentiableOn, H.injective_fderiv, H.exists_isOpen, H.continuousOn,
     H.leftInvOn⟩
 
-/-- The image of a chart of a closed set is a Borel set. -/
-theorem measurableSet_image_chart {X : Set (Cn m)} (hX : IsClosed X) {W : Set (Cn n)}
-    {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : Pluripotential.IsHolChart X W F h) :
-    MeasurableSet (F '' W) := by
-  obtain ⟨U, hU, hUF⟩ := hF.exists_isOpen
-  rw [hUF]
-  exact hX.measurableSet.inter hU.measurableSet
-
 /-- The points of a closed set that are in no chart form a Borel set. -/
 theorem measurableSet_not_chart {X : Set (Cn m)} (hX : IsClosed X) :
     MeasurableSet {y : Cn m | ¬ ∃ (W : Set (Cn n)) (F : Cn n → Cn m) (h : Cn m → Cn n),
@@ -356,7 +308,7 @@ theorem setIntegral_map_chart {ν : Measure M} {W : Set (Cn n)} {F : Cn n → Cn
     ∫ y in F '' W, f (h y) ∂(ν.map fun x : M ↦ toCn (x : Rn m)) =
       ∫ x in {x : M | toCn x ∈ F '' W}, f (h (toCn x)) ∂ν := by
   have hto : Measurable fun x : M ↦ toCn (x : Rn m) := continuous_toCn_val.measurable
-  have hS := measurableSet_image_chart (isClosed_complexification M) hF
+  have hS := Pluripotential.measurableSet_image_chart hF (isClosed_complexification M)
   have hg : AEStronglyMeasurable (fun y ↦ f (h y))
       ((ν.map fun x : M ↦ toCn (x : Rn m)).restrict (F '' W)) :=
     (hf.comp_continuousOn hF.continuousOn).aestronglyMeasurable hS
@@ -421,63 +373,6 @@ theorem isNondegenerateOn_map {μ : Measure M} {φ : M → ℝ} (hμ : IsWeighte
     refine polyEval_eq_zero_of_real (fun x hx ↦ ?_) hz
     rw [polyEval_toCn, hre x hx, him x hx]
     simp
-
-/-- The integral for the weighted measure. -/
-private lemma integral_weightedMeasure_eq {μ : Measure M} {φ : M → ℝ} (hφ : Continuous φ) (k : ℕ)
-    (f : M → ℝ) :
-    ∫ x, f x ∂weightedMeasure μ φ k = ∫ x, f x * Real.exp (-(k * φ x)) ∂μ := by
-  rw [weightedMeasure, integral_withDensity_eq_integral_toReal_smul
-    (by fun_prop) (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-  beta_reduce
-  rw [ENNReal.toReal_ofReal (Real.exp_nonneg _), smul_eq_mul, mul_comm]
-
-/-- The integral of `|p|² e^{-kΦ}` for the image of the measure in `ℂᵐ`. -/
-private lemma integral_sq_norm_map {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
-    {Φ : Cn m → ℝ} (hΦ : Continuous Φ) (hΦφ : ∀ x ∈ μ.support, Φ (toCn x) = φ x) {k : ℕ}
-    {p : MvPolynomial (Fin m) ℂ} (hp : p.totalDegree ≤ k) :
-    ∫ z, ‖Pluripotential.polyEval p z‖ ^ 2 * Real.exp (-(k * Φ z))
-        ∂(μ.map fun x : M ↦ toCn (x : Rn m)) =
-      (∫ x, polyFun M (reCoeff p) x ^ 2 ∂weightedMeasure μ φ k) +
-        ∫ x, polyFun M (imCoeff p) x ^ 2 ∂weightedMeasure μ φ k := by
-  have hL := hμ.isL2Space k k
-  have hmem (q : MvPolynomial (Fin m) ℝ) (hq : q.totalDegree ≤ p.totalDegree) :
-      polyFun M q ∈ polySpace M k := mem_polySpace_iff.2 ⟨q, hq.trans hp, rfl⟩
-  have hre := hmem _ (totalDegree_coeffPart_le Complex.reCLM.toLinearMap.toAddMonoidHom p)
-  have him := hmem _ (totalDegree_coeffPart_le Complex.imCLM.toLinearMap.toAddMonoidHom p)
-  have hc : Continuous fun z : Cn m ↦
-      ‖Pluripotential.polyEval p z‖ ^ 2 * Real.exp (-(k * Φ z)) :=
-    ((Pluripotential.continuous_polyEval p).norm.pow 2).mul (by fun_prop)
-  rw [integral_map continuous_toCn_val.measurable.aemeasurable hc.aestronglyMeasurable,
-    ← integral_add (hL.memLp _ hre).integrable_sq (hL.memLp _ him).integrable_sq,
-    integral_weightedMeasure_eq hμ.continuous]
-  refine integral_congr_ae ?_
-  filter_upwards [show ∀ᵐ x ∂μ, x ∈ μ.support from Measure.support_mem_ae] with x hx
-  rw [hΦφ x hx, Complex.sq_norm, polyEval_toCn, mul_comm Complex.I, Complex.normSq_add_mul_I,
-    polyFun_apply, polyFun_apply]
-
-/-- The Bernstein–Markov property for the image of the measure in `ℂᵐ`. -/
-theorem hasBernsteinMarkov_map {μ : Measure M} {φ : M → ℝ} {K : ℕ → M → M → ℝ}
-    (hBM : BernsteinMarkov μ φ K) (hμ : IsWeightedMeasure M μ φ) (hK : IsPolyKernel M μ φ K)
-    {Φ : Cn m → ℝ} (hΦ : Continuous Φ) (hΦφ : ∀ x ∈ μ.support, Φ (toCn x) = φ x) :
-    Pluripotential.HasBernsteinMarkov (μ.map fun x : M ↦ toCn (x : Rn m))
-      ((fun x : M ↦ toCn (x : Rn m)) '' μ.support) Φ := by
-  intro ε hε
-  obtain ⟨C, hC⟩ := hBM ε hε
-  refine ⟨C, fun k _ p hp ↦ ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  have hL := hμ.isL2Space k k
-  have key (q : MvPolynomial (Fin m) ℝ) (hq : q.totalDegree ≤ p.totalDegree) :
-      polyFun M q x ^ 2 * Real.exp (-(k * φ x)) ≤
-        C * Real.exp (ε * k) * ∫ y, polyFun M q y ^ 2 ∂weightedMeasure μ φ k := by
-    have h := (hK k).sq_le hL (mem_polySpace_iff.2 ⟨q, hq.trans hp, rfl⟩) x
-    refine (mul_le_mul_of_nonneg_right h (Real.exp_nonneg _)).trans ?_
-    rw [mul_right_comm]
-    exact mul_le_mul_of_nonneg_right (hC k x hx) (integral_nonneg fun _ ↦ sq_nonneg _)
-  rw [integral_sq_norm_map hμ hΦ hΦφ hp, mul_add, hΦφ x hx, Complex.sq_norm, polyEval_toCn,
-    mul_comm Complex.I, Complex.normSq_add_mul_I, add_mul]
-  exact add_le_add (key _ (totalDegree_coeffPart_le Complex.reCLM.toLinearMap.toAddMonoidHom p))
-    (key _ (totalDegree_coeffPart_le Complex.imCLM.toLinearMap.toAddMonoidHom p))
 
 /-- The reproducing kernel on the diagonal is the sum of the squares of the elements of an
 orthonormal basis for the image of the measure in `ℂᵐ`. -/
@@ -557,18 +452,6 @@ theorem exists_extension_toCn {S : Set M} (hS : IsCompact S) (hne : S.Nonempty) 
     have h3 : g (x : Rn m) = f x := DFunLike.congr_fun hg ⟨x, hxT⟩
     simp [h1, h2, h3]
 
-/-- The set of real points of `ℂᵐ` is measurable. -/
-theorem measurableSet_range_toCn :
-    MeasurableSet (range (Pluripotential.toCn : Rn m → Cn m)) := by
-  have h : range (Pluripotential.toCn : Rn m → Cn m) =
-      {z | Pluripotential.toCn (Pluripotential.reCn z) = z} := by
-    refine Subset.antisymm ?_ fun z hz ↦ ⟨_, hz⟩
-    rintro _ ⟨x, rfl⟩
-    exact congrArg Pluripotential.toCn (Pluripotential.reCn_toCn x)
-  rw [h]
-  exact (isClosed_eq (Pluripotential.continuous_toCn.comp Pluripotential.reCn.continuous)
-    continuous_id).measurableSet
-
 /-- The complexification of a variety with a chart of dimension `n` is a branched covering. -/
 theorem exists_isCover_of_chart (hdim : HasAlgebraicDimLE n M) (hM : M.Nonempty) {W : Set (Cn n)}
     {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : IsRegularChart (complexification M) W F h)
@@ -621,12 +504,6 @@ theorem IsWeightedMeasure.isCompact_support {μ : Measure M} {φ : M → ℝ}
   obtain ⟨T, hT, hT0⟩ := hμ.exists_isCompact
   exact hT.of_isClosed_subset Measure.isClosed_support
     (Measure.support_subset_of_isClosed hT.isClosed (mem_ae_iff.2 hT0))
-
-/-- The image in `ℂᵐ` of a measure on `M` is carried by the real points. -/
-theorem map_toCn_compl_range (ν : Measure M) :
-    (ν.map fun x : M ↦ toCn (x : Rn m)) (range (Pluripotential.toCn : Rn m → Cn m))ᶜ = 0 := by
-  rw [Measure.map_apply continuous_toCn_val.measurable measurableSet_range_toCn.compl]
-  exact measure_mono_null (t := ∅) (fun x hx ↦ hx (mem_range_self _)) measure_empty
 
 /-- **Theorem of Berman, Boucksom and Witt Nyström** on real algebraic varieties, which may be
 singular and reducible, for every weighted measure with the Bernstein–Markov property. -/
