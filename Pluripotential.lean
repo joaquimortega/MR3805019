@@ -9,6 +9,7 @@ public import Pluripotential.Equilibrium
 public import Pluripotential.Gram
 public import Pluripotential.Hessian
 public import Pluripotential.Local
+public import Pluripotential.LocalBergman
 public import Pluripotential.LocalConvergence
 public import Pluripotential.Mass
 public import Pluripotential.Piola

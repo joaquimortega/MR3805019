@@ -11,14 +11,14 @@ public import RealSampling.Hilbert.Sampling
 public import RealSampling.Hilbert.Interpolation
 public import RealSampling.Convex.Domain
 public import RealSampling.Convex.Equilibrium
+public import RealSampling.Variety.Convergence
 
 /-!
 # Main theorems
 
-Theorems 1–5 of the paper. The theorem of Berman, Boucksom and Witt Nyström is a hypothesis
-(`BermanBoucksomWittNystrom`) of the parts that mention the equilibrium measure of a variety; there
-is a version of each of them for every weak limit of the Bergman measures without this hypothesis.
-For the convex domains of Theorem 4 the hypothesis is proved
+Theorems 1–5 of the paper. The parts that mention the equilibrium measure use the theorem of Berman,
+Boucksom and Witt Nyström, which is proved for all real algebraic varieties
+(`bermanBoucksomWittNystrom`) and, in a simpler way, for the convex domains of Theorem 4
 (`IsSmoothConvexDomain.bermanBoucksomWittNystrom`).
 -/
 
@@ -80,13 +80,14 @@ moderate growth (2.2) is not needed. -/
 theorem theorem1 {M : Set (Rn m)} (hM : IsAlgebraicSet M) (ha : HasAlgebraicDimLE n M)
     {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
     {K : ℕ → M → M → ℝ} (hK : IsPolyKernel M μ φ K)
-    (hBM : BernsteinMarkov μ φ K) (hBBW : BermanBoucksomWittNystrom n M μ φ K)
+    (hBM : BernsteinMarkov μ φ K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν) {Λ : ℕ → Finset M}
     (hΛ : IsSampling M μ φ K Λ) :
     LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) := by
   have := hν.isFiniteMeasure
   have : NeZero ν := ⟨hν.ne_zero⟩
-  exact hΛ.liminfGE (isClosed_of_isAlgebraicSet hM) hμ hK (hBBW ha hμ hK hBM ν hν)
+  exact hΛ.liminfGE (isClosed_of_isAlgebraicSet hM) hμ hK
+    (bermanBoucksomWittNystrom n M μ φ K ha hμ hK hBM ν hν)
 
 /-- **Theorem 2.** Let `M` be compact, smooth of dimension `n` and algebraic, and `μ` a volume
 form. Then `kⁿ / C ≤ K_k(x, x) ≤ C kⁿ`, the measure is non-degenerate, it has the Bernstein–Markov
@@ -105,20 +106,19 @@ its volume. -/
 theorem exists_equilibrium_bounds {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
     (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n M μ (fun _ ↦ 0) K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν) :
     ∃ D : ℝ≥0, 0 < D ∧ (ν univ)⁻¹ • ν ≤ D • vol n M ∧ vol n M ≤ D • ((ν univ)⁻¹ • ν) := by
   have := hν.isFiniteMeasure
   have : NeZero ν := ⟨hν.ne_zero⟩
   rw [← hμ.support_eq hM hs] at hν
   exact hμ.exists_limit_bounds hM hs ha hK
-    (hBBW ha (hμ.isWeightedMeasure hM hs) hK (hμ.bernsteinMarkov hM hs ha hK) ν hν)
+    (bermanBoucksomWittNystrom n M μ _ K ha (hμ.isWeightedMeasure hM hs) hK
+      (hμ.bernsteinMarkov hM hs ha hK) ν hν)
 
 /-- **Theorem 2**, the pluripotential Nyquist bound (1.3). -/
 theorem theorem2_density {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
     (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n M μ (fun _ ↦ 0) K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν) {Λ : ℕ → Finset M}
     (hΛ : IsSampling M μ (fun _ ↦ 0) K Λ) :
     LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
@@ -126,11 +126,12 @@ theorem theorem2_density {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubma
         ν Ω / ν univ ≤ liminf (fun k ↦ (((Λ k : Set M) ∩ Ω).ncard : ℝ≥0∞) / dimPoly M k) atTop := by
   have := hν.isFiniteMeasure
   have : NeZero ν := ⟨hν.ne_zero⟩
-  obtain ⟨D, -, hle, -⟩ := exists_equilibrium_bounds hM hs ha hμ hK hBBW hν
+  obtain ⟨D, -, hle, -⟩ := exists_equilibrium_bounds hM hs ha hμ hK hν
   rw [← hμ.support_eq hM hs] at hν
   have h : LiminfGE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) :=
     hΛ.liminfGE hM.isClosed (hμ.isWeightedMeasure hM hs) hK
-      (hBBW ha (hμ.isWeightedMeasure hM hs) hK (hμ.bernsteinMarkov hM hs ha hK) ν hν)
+      (bermanBoucksomWittNystrom n M μ _ K ha (hμ.isWeightedMeasure hM hs) hK
+        (hμ.bernsteinMarkov hM hs ha hK) ν hν)
   refine ⟨h, fun Ω hΩ ↦ ?_⟩
   have h' := h.measure_le_of_frontier (measure_eq_zero_of_le_smul hle hΩ)
   simpa only [countingMeasure_apply, smul_apply, smul_eq_mul,
@@ -219,7 +220,6 @@ form. If `Λ` is interpolating, then `lim sup N_k⁻¹ ∑_{λ ∈ Λ_k} δ_λ �
 theorem theorem5 {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n M)
     (ha : HasAlgebraicDimLE n M) {μ : Measure M} (hμ : IsVolumeForm n M μ) {K : ℕ → M → M → ℝ}
     (hK : IsPolyKernel M μ (fun _ ↦ 0) K)
-    (hBBW : BermanBoucksomWittNystrom n M μ (fun _ ↦ 0) K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M univ (fun _ ↦ 0) ν) {Λ : ℕ → Finset M}
     (hΛ : IsInterpolating M μ (fun _ ↦ 0) K Λ) :
     LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) ∧
@@ -227,7 +227,7 @@ theorem theorem5 {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n
         limsup (fun k ↦ (((Λ k : Set M) ∩ Ω).ncard : ℝ≥0∞) / dimPoly M k) atTop ≤ ν Ω / ν univ := by
   have := hν.isFiniteMeasure
   have : NeZero ν := ⟨hν.ne_zero⟩
-  obtain ⟨D, -, hle, -⟩ := exists_equilibrium_bounds hM hs ha hμ hK hBBW hν
+  obtain ⟨D, -, hle, -⟩ := exists_equilibrium_bounds hM hs ha hμ hK hν
   rw [← hμ.support_eq hM hs] at hν
   have hw := hμ.isWeightedMeasure hM hs
   -- the Plancherel–Pólya inequality in degree `k + 1` comes from Proposition 15 and Corollary 13
@@ -246,7 +246,7 @@ theorem theorem5 {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n
     · exact le_add_of_nonneg_right B.property
   have h : LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) :=
     limsupLE_of_abs_le hM.isClosed hw hK h2
-      (hBBW ha hw hK (hμ.bernsteinMarkov hM hs ha hK) ν hν)
+      (bermanBoucksomWittNystrom n M μ _ K ha hw hK (hμ.bernsteinMarkov hM hs ha hK) ν hν)
   refine ⟨h, fun Ω hΩ ↦ ?_⟩
   have h' := h.measure_le_of_frontier (measure_eq_zero_of_le_smul hle hΩ)
   simpa only [countingMeasure_apply, smul_apply, smul_eq_mul,
@@ -256,13 +256,14 @@ theorem theorem5 {M : Set (Rn m)} (hM : IsCompact M) (hs : IsSmoothSubmanifold n
 theorem theorem5_general {M : Set (Rn m)} (hM : IsAlgebraicSet M) (ha : HasAlgebraicDimLE n M)
     {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
     {K : ℕ → M → M → ℝ} (hK : IsPolyKernel M μ φ K)
-    (hBM : BernsteinMarkov μ φ K) (hBBW : BermanBoucksomWittNystrom n M μ φ K)
+    (hBM : BernsteinMarkov μ φ K)
     {ν : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν) {Λ : ℕ → Finset M}
     (hΛ : IsInterpolating M μ φ K Λ) :
     LimsupLE (fun k ↦ countingMeasure (dimPoly M k) (Λ k)) ((ν univ)⁻¹ • ν) := by
   have := hν.isFiniteMeasure
   have : NeZero ν := ⟨hν.ne_zero⟩
   obtain ⟨C, hC⟩ := hΛ.exists_abs_le hμ hK
-  exact limsupLE_of_abs_le (isClosed_of_isAlgebraicSet hM) hμ hK hC (hBBW ha hμ hK hBM ν hν)
+  exact limsupLE_of_abs_le (isClosed_of_isAlgebraicSet hM) hμ hK hC
+    (bermanBoucksomWittNystrom n M μ φ K ha hμ hK hBM ν hν)
 
 end RealSampling
