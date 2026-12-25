@@ -26,6 +26,7 @@ public import Pluripotential.Variety.CoverDim
 public import Pluripotential.Variety.Defs
 public import Pluripotential.Variety.Elimination
 public import Pluripotential.Variety.Envelope
+public import Pluripotential.Variety.Existence
 public import Pluripotential.Variety.Gram
 public import Pluripotential.Variety.Mass
 public import Pluripotential.Variety.Noether

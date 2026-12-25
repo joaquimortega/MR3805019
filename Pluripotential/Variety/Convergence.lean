@@ -35,7 +35,7 @@ variable {K : Set (Cn m)} {φ : Cn m → ℝ} {μ lam ν : Measure (Cn m)}
 /-! ### Tools -/
 
 /-- A smooth cut-off between a compact set and an open set. -/
-private theorem exists_contDiff_cutoff {S O : Set (Cn m)} (hS : IsCompact S) (hO : IsOpen O)
+theorem exists_contDiff_cutoff {S O : Set (Cn m)} (hS : IsCompact S) (hO : IsOpen O)
     (hSO : S ⊆ O) : ∃ χ : Cn m → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧ tsupport χ ⊆ O ∧
       (∀ y, χ y ∈ Icc (0 : ℝ) 1) ∧ ∀ y ∈ S, χ y = 1 := by
   obtain ⟨L, hL, hSL, hLO⟩ := exists_compact_between hS hO hSO
@@ -48,13 +48,13 @@ private theorem exists_contDiff_cutoff {S O : Set (Cn m)} (hS : IsCompact S) (hO
     h01, fun y hy ↦ h1.self_of_nhdsSet y hy⟩
 
 /-- The values of a chart are in `X`. -/
-private theorem mem_of_chart {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
+theorem mem_of_chart {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
     (hF : IsHolChart X W F h) {w : Cn n} (hw : w ∈ W) : F w ∈ X := by
   obtain ⟨U, -, hU⟩ := hF.exists_isOpen
   exact (hU.subset (mem_image_of_mem F hw)).1
 
 /-- The image of an open subset of a chart is open in `X`. -/
-private theorem exists_isOpen_image {W O : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
+theorem exists_isOpen_image {W O : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
     (hF : IsHolChart X W F h) (hO : IsOpen O) (hOW : O ⊆ W) :
     ∃ U : Set (Cn m), IsOpen U ∧ F '' O = X ∩ U := by
   obtain ⟨U, hU, he⟩ := hF.exists_isOpen
@@ -108,11 +108,49 @@ private theorem exists_contDiff_comp_chart {W O : Set (Cn n)} {F : Cn n → Cn m
     filter_upwards [hT.isClosed.isOpen_compl.mem_nhds fun h ↦ hw (hOW (hTO h))] with x hx
     exact h0 x hx
 
-private theorem lam_compl_eq_zero (hl : IsLift X π D d lam) : lam Xᶜ = 0 :=
+/-- The lift is carried by `X`. -/
+theorem lam_compl_eq_zero (hl : IsLift X π D d lam) : lam Xᶜ = 0 :=
   measure_mono_null (compl_subset_compl.2 (show goodPart X π D ⊆ X from fun _ hy ↦ hy.1))
     hl.compl_eq_zero
 
 /-! ### The limit in the charts -/
+
+/-- In a small ball of a chart, the Monge–Ampère measures of an increasing sequence in the class
+with limit the envelope, and those of a decreasing sequence with limit the regularized envelope,
+have the same limit. -/
+theorem IsLift.exists_tendsto_chart_of_antitone (hl : IsLift X π D d lam) (hX : IsCover X π D d)
+    (hK : IsCompact K) (hφ : Continuous φ) (hb : IsLocallyBoundedOn X K φ) {v : ℕ → Cn m → ℝ}
+    (hv : ∀ j, v j ∈ smoothClass K φ) (hvm : ∀ y, Monotone fun j ↦ v j y)
+    (hlim : ∀ᵐ y ∂lam, Tendsto (fun j ↦ v j y) atTop (𝓝 (envelope K φ y))) {W : Set (Cn n)}
+    {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : IsHolChart X W F h) {w₀ : Cn n} {r : ℝ}
+    (hrW : ball w₀ r ⊆ W) {w : ℕ → Cn n → ℝ} (hw : ∀ j, IsSmoothPshOn (w j) (ball w₀ r))
+    (hwm : ∀ z ∈ ball w₀ r, Antitone fun j ↦ w j z) {B : ℝ}
+    (hwB : ∀ j, ∀ z ∈ ball w₀ r, w j z ≤ B)
+    (hwl : ∀ z ∈ ball w₀ r, Tendsto (fun j ↦ w j z) atTop (𝓝 (envelopeReg X K φ (F z))))
+    {f : Cn n → ℝ} (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
+    (hfs : tsupport f ⊆ ball w₀ r) :
+    ∃ I : ℝ, Tendsto (fun j ↦ ∫ z, f z * maDensity (fun x ↦ v j (F x)) z) atTop (𝓝 I) ∧
+      Tendsto (fun j ↦ ∫ z, f z * maDensity (w j) z) atTop (𝓝 I) := by
+  obtain ⟨C, hC⟩ := (hv 0).2.2.1
+  have hvV (j : ℕ) (z : Cn n) (hz : z ∈ ball w₀ r) : v j (F z) ≤ envelopeReg X K φ (F z) :=
+    (hb.le_envelope (hv j) (mem_of_chart hF (hrW hz))).trans
+      (hb.envelope_le_envelopeReg hK hφ (mem_of_chart hF (hrW hz)))
+  have hae : ∀ᵐ z ∂volume.restrict (ball w₀ r),
+      Tendsto (fun j ↦ w j z - v j (F z)) atTop (𝓝 0) := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset hrW (hl.ae_comp_chart hX hF hlim),
+      ae_restrict_of_ae_restrict_of_subset hrW (hF.ae_envelopeReg_eq hK hφ hb),
+      ae_restrict_mem measurableSet_ball] with z h1 h2 hz
+    have h3 := hwl z hz
+    rw [h2] at h3
+    simpa using h3.sub h1
+  exact exists_tendsto_integral_maDensity (v := fun j z ↦ v j (F z)) (w := w) (B := max B C)
+    (fun j ↦ ((hv j).1.isSmoothPshOn univ).comp isOpen_univ isOpen_ball
+      (hF.differentiableOn.mono hrW) (mapsTo_univ _ _)) hw (fun z _ i j hij ↦ hvm (F z) hij) hwm
+    (fun i j z hz ↦ (hvV j z hz).trans ((hwm z hz).le_of_tendsto (hwl z hz) i))
+    (fun j z _ ↦ by
+      have h1 : v 0 (F z) ≤ v j (F z) := hvm (F z) (Nat.zero_le j)
+      linarith [hC (F z), logWeight_nonneg (F z), le_max_right B C])
+    (fun j z hz ↦ (hwB j z hz).trans (le_max_left _ _)) hae hf hfc hfs
 
 /-- **Identification of the limit in the charts.** -/
 theorem IsEquilibriumOn.exists_tendsto_chart (hν : IsEquilibriumOn n X K φ ν)
@@ -127,27 +165,8 @@ theorem IsEquilibriumOn.exists_tendsto_chart (hν : IsEquilibriumOn n X K φ ν)
           (𝓝 (∫ y in F '' W, f (h y) ∂ν)) := by
   obtain ⟨r, w, B, hr, hrW, hw, hwm, hwB, hwl⟩ := hF.exists_antitone_tendsto hK hφ hb hw₀
   refine ⟨r, hr, hrW, fun f hf hfc hfs ↦ ?_⟩
-  obtain ⟨C, hC⟩ := (hv 0).2.2.1
-  have hvV (j : ℕ) (z : Cn n) (hz : z ∈ ball w₀ r) : v j (F z) ≤ envelopeReg X K φ (F z) :=
-    (hb.le_envelope (hv j) (mem_of_chart hF (hrW hz))).trans
-      (hb.envelope_le_envelopeReg hK hφ (mem_of_chart hF (hrW hz)))
-  have hae : ∀ᵐ z ∂volume.restrict (ball w₀ r),
-      Tendsto (fun j ↦ w j z - v j (F z)) atTop (𝓝 0) := by
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset hrW (hl.ae_comp_chart hX hF hlim),
-      ae_restrict_of_ae_restrict_of_subset hrW (hF.ae_envelopeReg_eq hK hφ hb),
-      ae_restrict_mem measurableSet_ball] with z h1 h2 hz
-    have h3 := hwl z hz
-    rw [h2] at h3
-    simpa using h3.sub h1
-  obtain ⟨I, hI1, hI2⟩ := exists_tendsto_integral_maDensity (v := fun j z ↦ v j (F z)) (w := w)
-    (B := max B C)
-    (fun j ↦ ((hv j).1.isSmoothPshOn univ).comp isOpen_univ isOpen_ball
-      (hF.differentiableOn.mono hrW) (mapsTo_univ _ _)) hw (fun z _ i j hij ↦ hvm (F z) hij) hwm
-    (fun i j z hz ↦ (hvV j z hz).trans ((hwm z hz).le_of_tendsto (hwl z hz) i))
-    (fun j z _ ↦ by
-      have h1 : v 0 (F z) ≤ v j (F z) := hvm (F z) (Nat.zero_le j)
-      linarith [hC (F z), logWeight_nonneg (F z), le_max_right B C])
-    (fun j z hz ↦ (hwB j z hz).trans (le_max_left _ _)) hae hf hfc hfs
+  obtain ⟨I, hI1, hI2⟩ := hl.exists_tendsto_chart_of_antitone hX hK hφ hb hv hvm hlim hF hrW hw
+    hwm hwB hwl hf hfc hfs
   have h1 := hν.isMongeAmpere W F h hF (ball w₀ r) w isOpen_ball hrW hw hwm hwl f hf.continuous
     hfc hfs
   rwa [tendsto_nhds_unique hI2 h1] at hI1
@@ -155,7 +174,7 @@ theorem IsEquilibriumOn.exists_tendsto_chart (hν : IsEquilibriumOn n X K φ ν)
 /-! ### The limit on the good part -/
 
 /-- Test functions are integrable for the Monge–Ampère measures on the good part. -/
-private theorem integrable_mul_liftDensity (hX : IsCover X π D d) (hl : IsLift X π D d lam)
+theorem integrable_mul_liftDensity (hX : IsCover X π D d) (hl : IsLift X π D d lam)
     {u : Cn m → ℝ} (hu : IsSmoothPsh u) {L : ℝ} (hL : 0 ≤ L) (hug : HasLogGrowth L u)
     {f : Cn m → ℝ} (hf : Continuous f) {B : ℝ} (hB : ∀ y, |f y| ≤ B) :
     Integrable (fun y ↦ f y * liftDensity X π u y) lam :=
@@ -204,7 +223,7 @@ private theorem integral_mul_liftDensity_sheet (hX : IsCover X π D d) (hl : IsL
   · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
 
 /-- The images of the charts are Borel sets. -/
-private theorem measurableSet_image_chart {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
+theorem measurableSet_image_chart {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
     (hF : IsHolChart X W F h) (hXc : IsClosed X) : MeasurableSet (F '' W) := by
   obtain ⟨V, hV, hVe⟩ := hF.exists_isOpen
   rw [hVe]
@@ -294,7 +313,7 @@ theorem IsEquilibriumOn.tendsto_integral_liftDensity (hν : IsEquilibriumOn n X 
 
 /-- Cut-offs of the good part that carry almost all the mass of the Monge–Ampère measures of an
 increasing sequence, uniformly. -/
-private theorem exists_cutoff_tail (hX : IsCover X π D d) (hl : IsLift X π D d lam)
+theorem exists_cutoff_tail (hX : IsCover X π D d) (hl : IsLift X π D d lam)
     (hμ : IsNondegenerateOn X K μ) (hφ : Continuous φ) (hb : IsLocallyBoundedOn X K φ)
     {v : ℕ → Cn m → ℝ} (hv : ∀ j, v j ∈ smoothClass K φ) (hvm : ∀ y, Monotone fun j ↦ v j y) :
     ∃ C' : ℝ, ∀ A : ℝ, 1 ≤ A → ∃ χ : Cn m → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
@@ -522,7 +541,8 @@ private theorem integrable_mul_bergmanOn_add {ρ : Measure (Cn m)} {ψ h : Cn m 
         congr 1
         ring
 
-private theorem bergmanOn_nonneg' {k N : ℕ} (ψ : Cn m → ℝ) (e : Fin N → MvPolynomial (Fin m) ℂ)
+/-- The Bergman function is nonnegative. -/
+theorem bergmanOn_nonneg' {k N : ℕ} (ψ : Cn m → ℝ) (e : Fin N → MvPolynomial (Fin m) ℂ)
     (y : Cn m) : 0 ≤ bergmanOn ψ k e y :=
   mul_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Real.exp_pos _).le
 
@@ -641,8 +661,42 @@ private theorem eventually_le_integral_of_fixed (hX : IsCover X π D d) (hl : Is
   have h8 := mul_le_mul_of_nonneg_left hle hd
   linarith
 
-/-- The lower bound for a cut-off `f ≤ h + R` of the good part: the limits `ε → 0`, `j → ∞` and
-`t → 0`. -/
+/-- **Comparison with the Monge–Ampère measures** of an increasing sequence in the class with limit
+the envelope, for `f ≤ h + R`: the limits `ε → 0`, `j → ∞` and `t → 0`. -/
+theorem IsCover.eventually_eventually_le_integral (hX : IsCover X π D d)
+    (hl : IsLift X π D d lam) (hμ : IsNondegenerateOn X K μ) (hφ : Continuous φ)
+    (hb : IsLocallyBoundedOn X K φ) (hBM : HasBernsteinMarkov μ K φ)
+    {e : (k : ℕ) → Fin (polyDim X k) → MvPolynomial (Fin m) ℂ}
+    (he : ∀ k, 1 ≤ k → IsONBOn X μ φ k (e k)) (hXn : X.Nonempty) {v : ℕ → Cn m → ℝ}
+    (hv : ∀ j, v j ∈ smoothClass K φ) (hvm : ∀ y, Monotone fun j ↦ v j y)
+    (hlim : ∀ᵐ y ∂lam, Tendsto (fun j ↦ v j y) atTop (𝓝 (envelope K φ y))) {h : Cn m → ℝ}
+    (hh : IsSmoothPsh h) {B R : ℝ} (hB : 0 ≤ B) (hhB : HasLogGrowth B h) (hR : ∀ y, -R ≤ h y)
+    {f : Cn m → ℝ} (hf : Continuous f) (hf0 : ∀ y, 0 ≤ f y) (hfh : ∀ y, f y ≤ h y + R) {F : ℝ}
+    (hfF : ∀ y, f y ≤ F) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ j : ℕ in atTop, ∀ᶠ k : ℕ in atTop,
+      (d : ℝ)⁻¹ * ∫ y, f y * liftDensity X π (v j) y ∂lam - R - δ ≤
+        (polyDim X k : ℝ)⁻¹ * ∫ y, h y * bergmanOn φ k (e k) y ∂μ := by
+  -- the choice of `t`
+  obtain ⟨t, ht, htF⟩ : ∃ t > 0, F * ((1 + t * B) ^ n - 1) < δ / 4 := by
+    have h1 : Tendsto (fun t : ℝ ↦ F * ((1 + t * B) ^ n - 1)) (𝓝[>] 0) (𝓝 0) := by
+      have h2 : Continuous fun t : ℝ ↦ F * ((1 + t * B) ^ n - 1) := by fun_prop
+      simpa using (h2.tendsto 0).mono_left nhdsWithin_le_nhds
+    exact ((h1.eventually_lt_const (by positivity : 0 < δ / 4)).and
+      self_mem_nhdsWithin).exists.imp fun t ht ↦ ⟨ht.2, ht.1⟩
+  -- the choice of `j`
+  have h2 := ((hX.tendsto_integral_envelope_sub hl hμ hφ hb hv hvm hlim).const_mul
+    (d : ℝ)⁻¹).const_mul t⁻¹
+  rw [mul_zero, mul_zero] at h2
+  filter_upwards [h2.eventually_lt_const (by positivity : 0 < δ / 4)] with j hj
+  filter_upwards [eventually_le_integral_of_fixed hX hl hμ hφ hb hBM he hXn (hv j) hh hB hhB hR
+    hf hf0 hfh hfF ht (ε := t * δ / 8) (η := δ / 4) (by positivity) (by positivity)] with k hk
+  have h3 : 2 * (t * δ / 8) / t = δ / 4 := by
+    field_simp
+    norm_num
+  rw [h3] at hk
+  linarith
+
+/-- The lower bound for a cut-off `f ≤ h + R` of the good part. -/
 private theorem eventually_le_integral_of_cutoff (hν : IsEquilibriumOn n X K φ ν)
     (hX : IsCover X π D d) (hμ : IsNondegenerateOn X K μ) (hφ : Continuous φ)
     (hb : IsLocallyBoundedOn X K φ) (hBM : HasBernsteinMarkov μ K φ)
@@ -659,29 +713,12 @@ private theorem eventually_le_integral_of_cutoff (hν : IsEquilibriumOn n X K φ
   have hlim : ∀ᵐ y ∂lam, Tendsto (fun j ↦ v j y) atTop (𝓝 (envelope K φ y)) :=
     hl.ae_mem_goodPart.mono fun y hy ↦ hlim' y hy.1
   obtain ⟨F, hF⟩ := hf.continuous.bounded_above_of_compact_support hfc
-  have hfF : ∀ y, f y ≤ F := fun y ↦ (Real.le_norm_self _).trans (hF y)
-  -- the choice of `t`
-  obtain ⟨t, ht, htF⟩ : ∃ t > 0, F * ((1 + t * B) ^ n - 1) < δ / 5 := by
-    have h1 : Tendsto (fun t : ℝ ↦ F * ((1 + t * B) ^ n - 1)) (𝓝[>] 0) (𝓝 0) := by
-      have h2 : Continuous fun t : ℝ ↦ F * ((1 + t * B) ^ n - 1) := by fun_prop
-      simpa using (h2.tendsto 0).mono_left nhdsWithin_le_nhds
-    exact ((h1.eventually_lt_const (by positivity : 0 < δ / 5)).and
-      self_mem_nhdsWithin).exists.imp fun t ht ↦ ⟨ht.2, ht.1⟩
-  -- the choice of `j`
   have h1 := (hν.tendsto_integral_liftDensity hX hl hμ.isCompact hφ hb hv hvm hlim hf hfc
     hfs).const_mul (d : ℝ)⁻¹
-  have h2 := ((hX.tendsto_integral_envelope_sub hl hμ hφ hb hv hvm hlim).const_mul
-    (d : ℝ)⁻¹).const_mul t⁻¹
-  rw [mul_zero, mul_zero] at h2
-  obtain ⟨j, hj1, hj2⟩ := ((h1.eventually_const_lt (sub_lt_self _ (by positivity : 0 < δ / 5))).and
-    (h2.eventually_lt_const (by positivity : 0 < δ / 5))).exists
-  filter_upwards [eventually_le_integral_of_fixed hX hl hμ hφ hb hBM he hXn (hv j) hh hB hhB hR
-    hf.continuous hf0 hfh hfF ht (ε := t * δ / 10) (η := δ / 5) (by positivity) (by positivity)]
-    with k hk
-  have h3 : 2 * (t * δ / 10) / t = δ / 5 := by
-    field_simp
-    norm_num
-  rw [h3] at hk
+  obtain ⟨j, hj1, hj2⟩ := ((h1.eventually_const_lt (sub_lt_self _ (half_pos hδ))).and
+    (hX.eventually_eventually_le_integral hl hμ hφ hb hBM he hXn hv hvm hlim hh hB hhB hR
+      hf.continuous hf0 hfh (fun y ↦ (Real.le_norm_self _).trans (hF y)) (half_pos hδ))).exists
+  filter_upwards [hj2] with k hk
   linarith
 
 /-- Cut-offs of the good part recover the integral. -/
@@ -769,7 +806,7 @@ private theorem eventually_le_integral_reCn (hν : IsEquilibriumOn n X K φ ν)
 /-! ### The theorem -/
 
 /-- The equilibrium measure has mass `d`. -/
-private theorem measureReal_univ_eq (hν : IsEquilibriumOn n X K φ ν)
+theorem measureReal_univ_eq (hν : IsEquilibriumOn n X K φ ν)
     (hX : IsCover X π D d) (hμ : IsNondegenerateOn X K μ) (hKr : K ⊆ range toCn)
     (hφ : Continuous φ) (hb : IsLocallyBoundedOn X K φ) (hBM : HasBernsteinMarkov μ K φ)
     {e : (k : ℕ) → Fin (polyDim X k) → MvPolynomial (Fin m) ℂ}

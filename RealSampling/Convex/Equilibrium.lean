@@ -15,10 +15,11 @@ public import RealSampling.Extremal.Proposition7
 /-!
 # The theorem of Berman, Boucksom and Witt Nyström on convex domains
 
-For a smoothly bounded convex domain `Ω` of `ℝⁿ` the hypothesis `BermanBoucksomWittNystrom` of the
-main theorems is a theorem (`IsSmoothConvexDomain.bermanBoucksomWittNystrom`). More generally it
-holds for the weight `0` and a measure on `ℝⁿ` whose support is a compact set with interior points
-and with a continuous extremal function (`bermanBoucksomWittNystrom_univ`).
+The statement `BermanBoucksomWittNystrom` for a smoothly bounded convex domain `Ω` of `ℝⁿ`
+(`IsSmoothConvexDomain.bermanBoucksomWittNystrom`), and more generally for the weight `0` and a
+measure on `ℝⁿ` whose support is a compact set with interior points and with a continuous extremal
+function (`bermanBoucksomWittNystrom_univ`). The general theorem, for all real algebraic varieties,
+is in `RealSampling/Variety/Convergence.lean`; the proof here is simpler and does not use it.
 
 The convergence of the Bergman measures is `Pluripotential.tendsto_bergman`, which is stated with
 the envelope of the polynomials on `ℂⁿ`. If it is continuous, it belongs to the Lelong class, and by

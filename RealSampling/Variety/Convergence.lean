@@ -16,8 +16,8 @@ public import RealSampling.Hilbert.OffDiagonal
 /-!
 # The theorem of Berman, Boucksom and Witt Nyström on real algebraic varieties
 
-The hypothesis `BermanBoucksomWittNystrom` of the main theorems is a theorem, for every subset `M`
-of `ℝᵐ`, every measure and every weight (`bermanBoucksomWittNystrom`). The convergence is
+The statement `BermanBoucksomWittNystrom`, which the main theorems use, is proved for every subset
+`M` of `ℝᵐ`, every measure and every weight (`bermanBoucksomWittNystrom`). The convergence is
 `Pluripotential.tendsto_bergmanOn` on the complexification `X` of `M`; here the objects of the paper
 are compared with those of that theorem. See `blueprint/M18_Varieties.md`.
 -/
@@ -95,12 +95,12 @@ theorem complexification_eq_zariskiHull (M : Set (Rn m)) :
     rwa [Pluripotential.polyEval, MvPolynomial.eval_map, ← MvPolynomial.aeval_def] at h
 
 /-- The points of `M` belong to the complexification. -/
-private lemma toCn_mem_complexification {x : Rn m} (hx : x ∈ M) : toCn x ∈ complexification M := by
+theorem toCn_mem_complexification {x : Rn m} (hx : x ∈ M) : toCn x ∈ complexification M := by
   rw [complexification_eq_zariskiHull]
   exact fun p hp ↦ hp _ (mem_image_of_mem _ hx)
 
 /-- The complexification is closed. -/
-private lemma isClosed_complexification (M : Set (Rn m)) : IsClosed (complexification M) := by
+theorem isClosed_complexification (M : Set (Rn m)) : IsClosed (complexification M) := by
   rw [complexification_eq_zariskiHull]
   simp only [Pluripotential.zariskiHull, ofPred_forall]
   exact isClosed_iInter fun p ↦ isClosed_iInter fun _ ↦
@@ -192,7 +192,7 @@ theorem mem_lelongBelow_of_mem_smoothClass {K : Set M} {φ : M → ℝ} {Φ : Cn
   · exact (hvK _ (mem_image_of_mem _ hx)).le.trans_eq (hΦφ x hx)
 
 /-- The inclusion of `M` in `ℂᵐ` is continuous. -/
-private lemma continuous_toCn_val :
+theorem continuous_toCn_val :
     Continuous fun x : M ↦ toCn (x : Rn m) :=
   Pluripotential.continuous_toCn.comp continuous_subtypeVal
 
@@ -287,19 +287,19 @@ theorem extremal_eq_envelope {K : Set M} (hK : IsCompact K) {φ : M → ℝ}
     exact le_csSup hbdd (mem_image_of_mem _ (hsub u hu))
 
 /-- A regular chart of the paper is a holomorphic chart. -/
-private lemma IsRegularChart.isHolChart {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
+theorem IsRegularChart.isHolChart {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
     {h : Cn m → Cn n} (H : IsRegularChart X W F h) : Pluripotential.IsHolChart X W F h :=
   ⟨H.isOpen, H.differentiableOn, H.injective_fderiv, H.exists_isOpen, H.continuousOn,
     H.leftInvOn⟩
 
 /-- A holomorphic chart is a regular chart of the paper. -/
-private lemma isRegularChart_of_isHolChart {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
+theorem isRegularChart_of_isHolChart {X : Set (Cn m)} {W : Set (Cn n)} {F : Cn n → Cn m}
     {h : Cn m → Cn n} (H : Pluripotential.IsHolChart X W F h) : IsRegularChart X W F h :=
   ⟨H.isOpen, H.differentiableOn, H.injective_fderiv, H.exists_isOpen, H.continuousOn,
     H.leftInvOn⟩
 
 /-- The image of a chart of a closed set is a Borel set. -/
-private lemma measurableSet_image_chart {X : Set (Cn m)} (hX : IsClosed X) {W : Set (Cn n)}
+theorem measurableSet_image_chart {X : Set (Cn m)} (hX : IsClosed X) {W : Set (Cn n)}
     {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : Pluripotential.IsHolChart X W F h) :
     MeasurableSet (F '' W) := by
   obtain ⟨U, hU, hUF⟩ := hF.exists_isOpen
@@ -307,7 +307,7 @@ private lemma measurableSet_image_chart {X : Set (Cn m)} (hX : IsClosed X) {W : 
   exact hX.measurableSet.inter hU.measurableSet
 
 /-- The points of a closed set that are in no chart form a Borel set. -/
-private lemma measurableSet_not_chart {X : Set (Cn m)} (hX : IsClosed X) :
+theorem measurableSet_not_chart {X : Set (Cn m)} (hX : IsClosed X) :
     MeasurableSet {y : Cn m | ¬ ∃ (W : Set (Cn n)) (F : Cn n → Cn m) (h : Cn m → Cn n),
       Pluripotential.IsHolChart X W F h ∧ y ∈ F '' W} := by
   set O : Set (Cn m) := ⋃₀ {U | IsOpen U ∧ ∃ (W : Set (Cn n)) (F : Cn n → Cn m)
@@ -327,24 +327,41 @@ private lemma measurableSet_not_chart {X : Set (Cn m)} (hX : IsClosed X) :
   exact (hX.measurableSet.inter hO.measurableSet).compl
 
 /-- The envelope of the class is locally bounded if the functions of the Lelong class are. -/
-private lemma IsEquilibriumMeasure.isLocallyBoundedOn {K : Set M} {φ : M → ℝ} {Φ : Cn m → ℝ}
-    (hΦφ : ∀ x ∈ K, Φ (toCn x) = φ x) {ν : Measure M} (hν : IsEquilibriumMeasure n M K φ ν) :
+theorem isLocallyBoundedOn_of_lelongBelow {K : Set M} {φ : M → ℝ} {Φ : Cn m → ℝ}
+    (hΦφ : ∀ x ∈ K, Φ (toCn x) = φ x)
+    (hb : ∀ z ∈ complexification M, ∃ U ∈ 𝓝 z, ∃ B : ℝ, ∀ w ∈ U ∩ complexification M,
+      ∀ u ∈ lelongBelow K φ, u w ≤ B) :
     Pluripotential.IsLocallyBoundedOn (complexification M)
       ((fun x : M ↦ toCn (x : Rn m)) '' K) Φ := by
   intro y hy
-  obtain ⟨U, hU, B, hB⟩ := hν.locallyBounded y hy
+  obtain ⟨U, hU, B, hB⟩ := hb y hy
   exact ⟨U, hU, B, fun x hx v hv ↦ hB x hx v (mem_lelongBelow_of_mem_smoothClass hΦφ hv)⟩
 
 /-- On the complexification the two regularized functions are equal. -/
-private lemma IsEquilibriumMeasure.extremalReg_eq {K : Set M} (hK : IsCompact K) {φ : M → ℝ}
-    {Φ : Cn m → ℝ} (hΦ : Continuous Φ) (hΦφ : ∀ x ∈ K, Φ (toCn x) = φ x) {ν : Measure M}
-    (hν : IsEquilibriumMeasure n M K φ ν) {y : Cn m} (hy : y ∈ complexification M) :
+theorem extremalReg_eq_envelopeReg {K : Set M} (hK : IsCompact K) {φ : M → ℝ}
+    {Φ : Cn m → ℝ} (hΦ : Continuous Φ) (hΦφ : ∀ x ∈ K, Φ (toCn x) = φ x)
+    (hb : ∀ z ∈ complexification M, ∃ U ∈ 𝓝 z, ∃ B : ℝ, ∀ w ∈ U ∩ complexification M,
+      ∀ u ∈ lelongBelow K φ, u w ≤ B) {y : Cn m} (hy : y ∈ complexification M) :
     extremalReg K φ y = Pluripotential.envelopeReg (complexification M)
       ((fun x : M ↦ toCn (x : Rn m)) '' K) Φ y := by
-  obtain ⟨U, hU, B, hB⟩ := hν.locallyBounded y hy
+  obtain ⟨U, hU, B, hB⟩ := hb y hy
   refine limsup_congr ?_
   filter_upwards [inter_mem_nhdsWithin (complexification M) (interior_mem_nhds.2 hU)] with w hw
   exact extremal_eq_envelope hK hΦ hΦφ ⟨B, fun u hu ↦ hB w ⟨interior_subset hw.2, hw.1⟩ u hu⟩
+
+/-- The integral in a chart, for the image of a measure on `M`. -/
+theorem setIntegral_map_chart {ν : Measure M} {W : Set (Cn n)} {F : Cn n → Cn m} {h : Cn m → Cn n}
+    (hF : Pluripotential.IsHolChart (complexification M) W F h) {f : Cn n → ℝ}
+    (hf : Continuous f) :
+    ∫ y in F '' W, f (h y) ∂(ν.map fun x : M ↦ toCn (x : Rn m)) =
+      ∫ x in {x : M | toCn x ∈ F '' W}, f (h (toCn x)) ∂ν := by
+  have hto : Measurable fun x : M ↦ toCn (x : Rn m) := continuous_toCn_val.measurable
+  have hS := measurableSet_image_chart (isClosed_complexification M) hF
+  have hg : AEStronglyMeasurable (fun y ↦ f (h y))
+      ((ν.map fun x : M ↦ toCn (x : Rn m)).restrict (F '' W)) :=
+    (hf.comp_continuousOn hF.continuousOn).aestronglyMeasurable hS
+  rw [Measure.restrict_map hto hS] at hg ⊢
+  exact integral_map hto.aemeasurable hg
 
 /-- The image in `ℂᵐ` of the equilibrium measure of the paper. -/
 theorem IsEquilibriumMeasure.isEquilibriumOn_map {K : Set M} (hK : IsCompact K) {φ : M → ℝ}
@@ -356,23 +373,18 @@ theorem IsEquilibriumMeasure.isEquilibriumOn_map {K : Set M} (hK : IsCompact K) 
   have hto : Measurable fun x : M ↦ toCn (x : Rn m) := continuous_toCn_val.measurable
   have hX := isClosed_complexification M
   have := hν.isFiniteMeasure
-  refine ⟨hν.isLocallyBoundedOn hΦφ, ⟨inferInstance, fun W F h hF ↦ ?_, ?_⟩⟩
+  refine ⟨isLocallyBoundedOn_of_lelongBelow hΦφ hν.locallyBounded,
+    ⟨inferInstance, fun W F h hF ↦ ?_, ?_⟩⟩
   · intro Ω' w hΩ' hsub hw hanti hlim f hf hfc hfs
-    have hS := measurableSet_image_chart hX hF
     have h1 := hν.isMongeAmpere W F h (isRegularChart_of_isHolChart hF) Ω' w hΩ' hsub
       (fun j ↦ ⟨(hw j).contDiffOn, (hw j).posSemidef⟩) hanti (fun z hz ↦ by
         have hzX : F z ∈ complexification M := by
           obtain ⟨U, -, hUF⟩ := hF.exists_isOpen
           exact (hUF ▸ mem_image_of_mem F (hsub hz) : F z ∈ complexification M ∩ U).1
-        rw [Function.comp_apply, hν.extremalReg_eq hK hΦ hΦφ hzX]
+        rw [Function.comp_apply, extremalReg_eq_envelopeReg hK hΦ hΦφ hν.locallyBounded hzX]
         exact hlim z hz) f hf hfc hfs
-    have hg : AEStronglyMeasurable (fun y ↦ f (h y))
-        ((ν.map fun x : M ↦ toCn (x : Rn m)).restrict (F '' W)) :=
-      (hf.comp_continuousOn hF.continuousOn).aestronglyMeasurable hS
-    rw [Measure.restrict_map hto hS] at hg
     beta_reduce
-    rw [Measure.restrict_map hto hS, integral_map hto.aemeasurable hg]
-    exact h1
+    rwa [setIntegral_map_chart hF hf]
   · rw [Measure.map_apply hto (measurableSet_not_chart hX)]
     refine measure_mono_null ?_ hν.singular
     intro x hx h'
@@ -381,7 +393,7 @@ theorem IsEquilibriumMeasure.isEquilibriumOn_map {K : Set M} (hK : IsCompact K) 
     exact ⟨W, F, h, hF.isHolChart, hxF⟩
 
 /-- The image of the measure in `ℂᵐ` is nondegenerate on the complexification. -/
-private lemma isNondegenerateOn_map {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
+theorem isNondegenerateOn_map {μ : Measure M} {φ : M → ℝ} (hμ : IsWeightedMeasure M μ φ)
     (hS : IsCompact μ.support) :
     Pluripotential.IsNondegenerateOn (complexification M)
       ((fun x : M ↦ toCn (x : Rn m)) '' μ.support) (μ.map fun x : M ↦ toCn (x : Rn m)) := by
@@ -445,7 +457,7 @@ private lemma integral_sq_norm_map {μ : Measure M} {φ : M → ℝ} (hμ : IsWe
     polyFun_apply, polyFun_apply]
 
 /-- The Bernstein–Markov property for the image of the measure in `ℂᵐ`. -/
-private lemma hasBernsteinMarkov_map {μ : Measure M} {φ : M → ℝ} {K : ℕ → M → M → ℝ}
+theorem hasBernsteinMarkov_map {μ : Measure M} {φ : M → ℝ} {K : ℕ → M → M → ℝ}
     (hBM : BernsteinMarkov μ φ K) (hμ : IsWeightedMeasure M μ φ) (hK : IsPolyKernel M μ φ K)
     {Φ : Cn m → ℝ} (hΦ : Continuous Φ) (hΦφ : ∀ x ∈ μ.support, Φ (toCn x) = φ x) :
     Pluripotential.HasBernsteinMarkov (μ.map fun x : M ↦ toCn (x : Rn m))
@@ -518,7 +530,7 @@ private lemma diag_eq_sum_sq {μ : Measure M} {φ : M → ℝ} {K : ℕ → M �
       (key _ (totalDegree_coeffPart_le Complex.imCLM.toLinearMap.toAddMonoidHom p))
 
 /-- A continuous function on a compact subset of `M` extends from `ℂᵐ`, with compact support. -/
-private lemma exists_extension_toCn {S : Set M} (hS : IsCompact S) (hne : S.Nonempty) {f : M → ℝ}
+theorem exists_extension_toCn {S : Set M} (hS : IsCompact S) (hne : S.Nonempty) {f : M → ℝ}
     (hf : Continuous f) :
     ∃ F : Cn m → ℝ, Continuous F ∧ HasCompactSupport F ∧ ∀ x ∈ S, F (toCn x) = f x := by
   set T : Set (Rn m) := Subtype.val '' S
@@ -546,7 +558,7 @@ private lemma exists_extension_toCn {S : Set M} (hS : IsCompact S) (hne : S.None
     simp [h1, h2, h3]
 
 /-- The set of real points of `ℂᵐ` is measurable. -/
-private lemma measurableSet_range_toCn :
+theorem measurableSet_range_toCn :
     MeasurableSet (range (Pluripotential.toCn : Rn m → Cn m)) := by
   have h : range (Pluripotential.toCn : Rn m → Cn m) =
       {z | Pluripotential.toCn (Pluripotential.reCn z) = z} := by
@@ -557,8 +569,20 @@ private lemma measurableSet_range_toCn :
   exact (isClosed_eq (Pluripotential.continuous_toCn.comp Pluripotential.reCn.continuous)
     continuous_id).measurableSet
 
+/-- The complexification of a variety with a chart of dimension `n` is a branched covering. -/
+theorem exists_isCover_of_chart (hdim : HasAlgebraicDimLE n M) (hM : M.Nonempty) {W : Set (Cn n)}
+    {F : Cn n → Cn m} {h : Cn m → Cn n} (hF : IsRegularChart (complexification M) W F h)
+    (hW : W.Nonempty) :
+    ∃ (π : Cn m →L[ℂ] Cn n) (D : MvPolynomial (Fin n) ℂ) (d : ℕ),
+      Pluripotential.IsCover (complexification M) π D d := by
+  obtain ⟨C, hC⟩ := hasAlgebraicDimLE_iff.1 hdim
+  have hF' := hF.isHolChart
+  rw [complexification_eq_zariskiHull] at hF' ⊢
+  exact Pluripotential.exists_isCover (hM.image _)
+    ⟨C, fun k hk ↦ by rw [polyDim_image_toCn]; exact hC k hk⟩ hF' hW
+
 /-- The complexification of a variety with an equilibrium measure is a branched covering. -/
-private lemma exists_isCover_complexification (hdim : HasAlgebraicDimLE n M) {K : Set M}
+theorem exists_isCover_complexification (hdim : HasAlgebraicDimLE n M) {K : Set M}
     {φ : M → ℝ} {ν : Measure M} (hν : IsEquilibriumMeasure n M K φ ν) :
     ∃ (π : Cn m →L[ℂ] Cn n) (D : MvPolynomial (Fin n) ℂ) (d : ℕ),
       Pluripotential.IsCover (complexification M) π D d := by
@@ -568,15 +592,10 @@ private lemma exists_isCover_complexification (hdim : HasAlgebraicDimLE n M) {K 
     refine hν.ne_zero (Measure.measure_univ_eq_zero.1 (measure_mono_null (fun x _ ↦ ?_)
       hν.singular))
     exact fun ⟨W, F, h, hF⟩ ↦ h0 ⟨x, W, F, h, hF⟩
-  obtain ⟨C, hC⟩ := hasAlgebraicDimLE_iff.1 hdim
-  have hF' := hF.isHolChart
-  rw [complexification_eq_zariskiHull] at hF' ⊢
-  obtain ⟨w, hw, -⟩ := hx
-  exact Pluripotential.exists_isCover ⟨_, mem_image_of_mem _ x.property⟩
-    ⟨C, fun k hk ↦ by rw [polyDim_image_toCn]; exact hC k hk⟩ hF' ⟨w, hw⟩
+  exact exists_isCover_of_chart hdim ⟨x, x.property⟩ hF (image_nonempty.1 ⟨_, hx⟩)
 
 /-- The support of a weighted measure with an equilibrium measure is not empty. -/
-private lemma support_nonempty {μ ν : Measure M} {φ : M → ℝ}
+theorem support_nonempty {μ ν : Measure M} {φ : M → ℝ}
     (hν : IsEquilibriumMeasure n M μ.support φ ν) : μ.support.Nonempty := by
   obtain ⟨x, -⟩ : (univ : Set M).Nonempty := by
     refine ne_empty_iff_nonempty.1 fun h ↦ hν.ne_zero (Measure.measure_univ_eq_zero.1 ?_)
@@ -596,6 +615,19 @@ private lemma support_nonempty {μ ν : Measure M} {φ : M → ℝ}
   have h1 := hB _ ⟨mem_of_mem_nhds hU, toCn_mem_complexification x.property⟩ _ hconst
   linarith [le_max_left B 0]
 
+/-- The support of a weighted measure is compact. -/
+theorem IsWeightedMeasure.isCompact_support {μ : Measure M} {φ : M → ℝ}
+    (hμ : IsWeightedMeasure M μ φ) : IsCompact μ.support := by
+  obtain ⟨T, hT, hT0⟩ := hμ.exists_isCompact
+  exact hT.of_isClosed_subset Measure.isClosed_support
+    (Measure.support_subset_of_isClosed hT.isClosed (mem_ae_iff.2 hT0))
+
+/-- The image in `ℂᵐ` of a measure on `M` is carried by the real points. -/
+theorem map_toCn_compl_range (ν : Measure M) :
+    (ν.map fun x : M ↦ toCn (x : Rn m)) (range (Pluripotential.toCn : Rn m → Cn m))ᶜ = 0 := by
+  rw [Measure.map_apply continuous_toCn_val.measurable measurableSet_range_toCn.compl]
+  exact measure_mono_null (t := ∅) (fun x hx ↦ hx (mem_range_self _)) measure_empty
+
 /-- **Theorem of Berman, Boucksom and Witt Nyström** on real algebraic varieties, which may be
 singular and reducible, for every weighted measure with the Bernstein–Markov property. -/
 theorem bermanBoucksomWittNystrom (n : ℕ) (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ)
@@ -603,10 +635,7 @@ theorem bermanBoucksomWittNystrom (n : ℕ) (M : Set (Rn m)) (μ : Measure M) (�
   intro hdim hμ hK hBM ν hν f hf _
   have := hμ.isFiniteMeasure
   have := hν.isFiniteMeasure
-  have hS : IsCompact μ.support := by
-    obtain ⟨T, hT, hT0⟩ := hμ.exists_isCompact
-    exact hT.of_isClosed_subset Measure.isClosed_support
-      (Measure.support_subset_of_isClosed hT.isClosed (mem_ae_iff.2 hT0))
+  have hS := hμ.isCompact_support
   have hne := support_nonempty hν
   have hto : Measurable fun x : M ↦ toCn (x : Rn m) := continuous_toCn_val.measurable
   obtain ⟨Φ, hΦ, -, hΦφ⟩ := exists_extension_toCn hS hne hμ.continuous
@@ -615,13 +644,9 @@ theorem bermanBoucksomWittNystrom (n : ℕ) (M : Set (Rn m)) (μ : Measure M) (�
   have hnd := isNondegenerateOn_map hμ hS
   choose e he using fun k ↦ (hnd.isAdmissibleOn hΦ k).exists_isONBOn
   obtain ⟨hb, heq⟩ := hν.isEquilibriumOn_map hS hΦ hΦφ
-  have hr : (ν.map fun x : M ↦ toCn (x : Rn m))
-      (range (Pluripotential.toCn : Rn m → Cn m))ᶜ = 0 := by
-    rw [Measure.map_apply hto measurableSet_range_toCn.compl]
-    exact measure_mono_null (t := ∅) (fun x hx ↦ hx (mem_range_self _)) measure_empty
   obtain ⟨hcar, hlim⟩ := Pluripotential.tendsto_bergmanOn hX hnd
     (image_subset_iff.2 fun x _ ↦ mem_range_self _) hΦ hb
-    (hasBernsteinMarkov_map hBM hμ hK hΦ hΦφ) (fun k _ ↦ he k) heq hr
+    (hasBernsteinMarkov_map hBM hμ hK hΦ hΦφ) (fun k _ ↦ he k) heq (map_toCn_compl_range ν)
   have h := hlim F hF hFc
   have hνS : ∀ᵐ x ∂ν, x ∈ μ.support := by
     rw [Measure.map_apply hto (hS.image continuous_toCn_val).measurableSet.compl] at hcar

@@ -12,9 +12,8 @@ public import RealSampling.Defs
 
 Statement-level definitions of Section 2.2 of the paper: the complexification `X` of `M`, the Lelong
 class, the extremal function, the Monge–Ampère measure and the equilibrium measure; and the
-statement (1.8) of the theorem of Berman, Boucksom and Witt Nyström, the only result of the
-literature that is used as a hypothesis; for the convex domains of `ℝⁿ` it is proved
-(`RealSampling/Convex/Equilibrium.lean`).
+statement (1.8) of the theorem of Berman, Boucksom and Witt Nyström, which is proved in
+`RealSampling/Variety/Convergence.lean`.
 
 ## Conventions
 
@@ -106,7 +105,9 @@ of the envelope are locally uniformly bounded on `X`.
 
 These conditions determine `ν`: near each point a plurisubharmonic function is the decreasing limit
 of its convolutions, so `isMongeAmpere` fixes `ν` on the regular part, and `singular` fixes the
-rest. The existence of `ν` is the theorem of Bedford and Taylor, which is not proved here. -/
+rest. The existence of `ν` is the theorem of Bedford and Taylor; it is proved, with the uniqueness,
+if there is a weighted measure with the Bernstein–Markov property (`exists_isEquilibriumMeasure`,
+`IsEquilibriumMeasure.eq_of_bernsteinMarkov`). -/
 structure IsEquilibriumMeasure (n : ℕ) (M : Set (Rn m)) (K : Set M) (φ : M → ℝ) (ν : Measure M) :
     Prop where
   isFiniteMeasure : IsFiniteMeasure ν
@@ -131,11 +132,9 @@ def BergmanConvergence (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ) (K : �
 /-- **Theorem of Berman, Boucksom and Witt Nyström** (Acta Math. 207 (2011), 1–27), for the
 weighted measure `(μ, φ)` on the `n`-dimensional variety `M`: under the Bernstein–Markov property,
 the normalized Bergman measures `N_k⁻¹ B_k μ` converge to the normalized equilibrium measure. This
-is the only result of the literature that is used as a hypothesis here, in the main theorems on
-varieties. For Lebesgue measure on a smoothly bounded convex domain it is proved
-(`IsSmoothConvexDomain.bermanBoucksomWittNystrom`). In the reference the ambient space is a compact
-complex manifold; the paper uses the theorem, as here, on the projective closure of `X`, which may
-be singular or reducible. -/
+is only the statement; it is proved for all `M`, `μ` and `φ` in `bermanBoucksomWittNystrom`. In the
+reference the ambient space is a compact complex manifold; the paper uses the theorem, as here, on
+the projective closure of `X`, which may be singular or reducible. -/
 def BermanBoucksomWittNystrom (n : ℕ) (M : Set (Rn m)) (μ : Measure M) (φ : M → ℝ)
     (K : ℕ → M → M → ℝ) : Prop :=
   HasAlgebraicDimLE n M → IsWeightedMeasure M μ φ → IsPolyKernel M μ φ K → BernsteinMarkov μ φ K →

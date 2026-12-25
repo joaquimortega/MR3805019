@@ -14,9 +14,11 @@ public import Pluripotential.Variety.Tightness
 # Bergman measures of smooth weights on a variety
 
 The Bergman measures of a smooth plurisubharmonic weight `ψ` on `ℂᵐ`, for the measure
-`refMeasure π lam μ (c k)` with `c k` exponentially small, converge to the Monge–Ampère measure of
-`ψ` on the good part, divided by the number of sheets. See `blueprint/M18_Varieties.md`, section
-6.
+`refMeasure π lam μ (c k)` with `c k` exponentially small, are asymptotically at most the
+Monge–Ampère measure of `ψ` on the good part divided by the number of sheets
+(`IsCover.eventually_integral_bergmanOn_le`), and at least this measure up to an error `B (Lⁿ - 1)`
+if `ψ` has the growth `L log (1 + ‖z‖²)` (`IsCover.eventually_le_integral_bergmanOn`). So they
+converge to it if `L = 1`. See `blueprint/M18_Varieties.md`, section 6.
 -/
 
 open MeasureTheory Metric Set Filter Topology

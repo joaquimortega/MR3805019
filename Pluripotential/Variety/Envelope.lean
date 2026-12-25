@@ -13,7 +13,7 @@ import Mathlib.Topology.Semicontinuity.Lindelof
 # The envelope on a variety
 
 The envelope of a continuous function `φ` on a compact subset `K` of `X`: growth, increasing
-sequences that converge to it almost everywhere, the regularized envelope in the charts. The
+sequences that converge to it at all the points of `X`, the regularized envelope in the charts. The
 envelope need not be continuous. See `blueprint/M18_Varieties.md`, section 4.
 -/
 

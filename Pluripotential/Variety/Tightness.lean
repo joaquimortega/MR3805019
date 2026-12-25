@@ -15,7 +15,7 @@ The mass of the Bergman measures where the exhaustion function is greater than `
 with a constant that depends only on a few bounds of the measure and of the weight. By the
 inequality of Bernstein and Walsh the multiples of a power of the polynomial `D` are exponentially
 small, pointwise, where the exhaustion function is large; these multiples are almost all the space.
-See `blueprint/M18_Varieties.md`, section 5 (there the first step is done with Jensen's inequality).
+See `blueprint/M18_Varieties.md`, section 5.
 -/
 
 open MeasureTheory Metric Set Filter Topology
