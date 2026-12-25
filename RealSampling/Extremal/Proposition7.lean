@@ -99,10 +99,11 @@ theorem exists_subharmonic_le_mul_im :
 /-! ### Proposition 7 -/
 
 /-- The real polynomial whose coefficients are the images by `f` of those of `p`. -/
-private def coeffPart (f : ℂ →+ ℝ) (p : MvPolynomial (Fin m) ℂ) : MvPolynomial (Fin m) ℝ :=
+def coeffPart (f : ℂ →+ ℝ) (p : MvPolynomial (Fin m) ℂ) : MvPolynomial (Fin m) ℝ :=
   ∑ d ∈ p.support, MvPolynomial.monomial d (f (p.coeff d))
 
-private theorem coeff_coeffPart (f : ℂ →+ ℝ) (p : MvPolynomial (Fin m) ℂ) (d : Fin m →₀ ℕ) :
+/-- The coefficients of `coeffPart f p` are the images of those of `p`. -/
+theorem coeff_coeffPart (f : ℂ →+ ℝ) (p : MvPolynomial (Fin m) ℂ) (d : Fin m →₀ ℕ) :
     (coeffPart f p).coeff d = f (p.coeff d) := by
   classical
   rw [coeffPart, MvPolynomial.coeff_sum]
@@ -111,7 +112,8 @@ private theorem coeff_coeffPart (f : ℂ →+ ℝ) (p : MvPolynomial (Fin m) ℂ
   · rfl
   · rw [not_not.1 h, map_zero]
 
-private theorem totalDegree_coeffPart_le (f : ℂ →+ ℝ) (p : MvPolynomial (Fin m) ℂ) :
+/-- Applying `f` to the coefficients does not increase the degree. -/
+theorem totalDegree_coeffPart_le (f : ℂ →+ ℝ) (p : MvPolynomial (Fin m) ℂ) :
     (coeffPart f p).totalDegree ≤ p.totalDegree := by
   refine MvPolynomial.totalDegree_finsetSum_le fun d hd ↦ ?_
   exact (MvPolynomial.totalDegree_monomial_le _ _).trans (MvPolynomial.le_totalDegree hd)
@@ -131,7 +133,8 @@ private theorem eval_eq_cEval_add (p : MvPolynomial (Fin m) ℂ) (z : Cn m) :
   simp only [map_add, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_map, cEval,
     MvPolynomial.aeval_def]
 
-private theorem eval_coeffPart (f : ℂ →L[ℝ] ℝ) (p : MvPolynomial (Fin m) ℂ) (x : Rn m) :
+/-- At a real point the value of `coeffPart f p` is the image by `f` of that of `p`. -/
+theorem eval_coeffPart (f : ℂ →L[ℝ] ℝ) (p : MvPolynomial (Fin m) ℂ) (x : Rn m) :
     MvPolynomial.eval (fun i ↦ x i) (coeffPart f.toLinearMap.toAddMonoidHom p) =
       f (MvPolynomial.eval (fun i ↦ (x i : ℂ)) p) := by
   have h : ∀ (c : ℂ) (r : ℝ), f (c * r) = f c * r := by
