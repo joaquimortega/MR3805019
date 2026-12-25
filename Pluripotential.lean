@@ -16,6 +16,7 @@ public import Pluripotential.Smoothing
 public import Pluripotential.Variety.Algebra
 public import Pluripotential.Variety.Bergman
 public import Pluripotential.Variety.BernsteinWalsh
+public import Pluripotential.Variety.Comparison
 public import Pluripotential.Variety.Convergence
 public import Pluripotential.Variety.Cover
 public import Pluripotential.Variety.Defs

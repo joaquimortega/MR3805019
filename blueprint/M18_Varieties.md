@@ -17,7 +17,8 @@ The proof was checked line by line by an independent referee (`reviews/bbwnB_pla
 | 5 | `Pluripotential/Variety/Tightness` | `IsCover.exists_tightness` |
 | 6.2 | `Pluripotential/Variety/Mass` | `IsCover.integral_liftDensity_le` |
 | 6.1, 6.3 | `Pluripotential/Variety/Bergman` | `IsCover.eventually_integral_bergmanOn_le`, `IsCover.eventually_le_integral_bergmanOn` |
-| 7, 8.2-8.4, 9 | `Pluripotential/Variety/Convergence` | `tendsto_bergmanOn` |
+| 7, 9 (S1)-(S4) | `Pluripotential/Variety/Comparison` | `IsCover.tendsto_integral_envelope_sub`, `IsCover.eventually_integral_sub_le` |
+| 8.2-8.4, 9 | `Pluripotential/Variety/Convergence` | `tendsto_bergmanOn` |
 | link with the paper | `RealSampling/Variety/Convergence` | `bermanBoucksomWittNystrom` |
 
 In Lean: ν_k is `refMeasure π lam μ c`, dV on the sheets is `lam` (`IsLift`), MA(u) has the density `liftDensity X π u` with respect to `lam`, 𝒞 is `smoothClass K φ`, V is `envelope K φ`.
