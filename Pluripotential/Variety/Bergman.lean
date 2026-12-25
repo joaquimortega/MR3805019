@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import Pluripotential.Bergman
 public import Pluripotential.Variety.Mass
 public import Pluripotential.Variety.Tightness
 
@@ -35,6 +36,11 @@ theorem IsCover.exists_refMeasure_le (hX : IsCover X π D d) (hl : IsLift X π D
     (hμ : IsNondegenerateOn X K μ) :
     ∃ C : ℝ, ∀ c : ℝ, 0 ≤ c → c ≤ 1 →
       IsFiniteMeasure (refMeasure π lam μ c) ∧ (refMeasure π lam μ c).real univ ≤ C := by
+  sorry
+
+/-- Admissibility for a nondegenerate measure on a compact set. -/
+theorem IsNondegenerateOn.isAdmissibleOn (hμ : IsNondegenerateOn X K μ)
+    {ψ : Cn m → ℝ} (hψ : Continuous ψ) (k : ℕ) : IsAdmissibleOn X μ ψ k := by
   sorry
 
 /-- Admissibility for the auxiliary measure. The weight need not be continuous. -/

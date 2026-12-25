@@ -418,7 +418,7 @@ private lemma eventually_integral_reCn_le {μ : Measure (Cn n)} [IsFiniteMeasure
 /-- Weak convergence of the measures `N_k⁻¹ B_k μ` of mass one, supported in `ℝⁿ`, to a probability
 measure on `ℝⁿ` follows from the convergence on the smooth functions with compact support of
 `ℝⁿ`. -/
-private lemma tendsto_of_tendsto_comp_reCn {μ ν : Measure (Cn n)} [IsProbabilityMeasure ν]
+lemma tendsto_of_tendsto_comp_reCn {μ ν : Measure (Cn n)} [IsProbabilityMeasure ν]
     (hμ : ∀ᵐ z ∂μ, z ∈ range (toCn : Rn n → Cn n))
     (hν : ∀ᵐ z ∂ν, z ∈ range (toCn : Rn n → Cn n)) {B : ℕ → Cn n → ℝ} {N : ℕ → ℝ}
     (hN : ∀ k, 0 < N k) (hB0 : ∀ k z, 0 ≤ B k z)

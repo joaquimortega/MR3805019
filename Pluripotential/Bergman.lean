@@ -42,7 +42,7 @@ variable {n : ℕ}
 variable {φ : Cn n → ℝ} {ε L : ℝ}
 
 /-- The real dimension of `ℂⁿ` is `2n`. -/
-private lemma finrank_real_Cn : Module.finrank ℝ (Cn n) = 2 * n := by
+lemma finrank_real_Cn : Module.finrank ℝ (Cn n) = 2 * n := by
   rw [finrank_real_of_complex, finrank_euclideanSpace_fin]
 
 /-- The function `exp (a - b log (1 + |z|²))` is integrable on `ℂⁿ` if `b > n`. -/
@@ -140,7 +140,7 @@ private lemma differentiable_polyEval_line (p : MvPolynomial (Fin n) ℂ) (z w :
 
 /-- The sub-mean value property of `‖F‖²`, integrated against a weight which is invariant under the
 rotations `w ↦ e^{iθ} w`. -/
-private lemma sq_norm_mul_le_integral {F : Cn n → ℂ} (hF : Continuous F)
+lemma sq_norm_mul_le_integral {F : Cn n → ℂ} (hF : Continuous F)
     (hd : ∀ w, Differentiable ℂ fun ζ : ℂ ↦ F (ζ • w)) {g : Cn n → ℝ} (hg : Continuous g)
     (hg0 : ∀ w, 0 ≤ g w) (hinv : ∀ ζ : ℂ, ‖ζ‖ = 1 → ∀ w, g (ζ • w) = g w) (ρ : ℝ) :
     ‖F 0‖ ^ 2 * ∫ w in ball 0 ρ, g w ≤ ∫ w in ball 0 ρ, ‖F w‖ ^ 2 * g w := by
@@ -203,7 +203,7 @@ private lemma sq_norm_mul_le_integral {F : Cn n → ℂ} (hF : Continuous F)
 
 /-- A smooth function lies below its linear part plus `M |w|²`, uniformly on the compact sets and
 for `|w| ≤ 1`. -/
-private lemma exists_le_add_fderiv_add_sq {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) {S : Set (Cn n)}
+lemma exists_le_add_fderiv_add_sq {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) {S : Set (Cn n)}
     (hS : IsCompact S) : ∃ M : ℝ, 0 ≤ M ∧ ∀ z ∈ S, ∀ w : Cn n, ‖w‖ ≤ 1 →
       u (z + w) ≤ u z + fderiv ℝ u z w + M * ‖w‖ ^ 2 := by
   have hD : ContDiff ℝ 1 (fderiv ℝ u) := hu.fderiv_right (WithTop.coe_le_coe.2 le_top)
@@ -462,7 +462,7 @@ theorem integral_exp_neg_hermitian {H : Matrix (Fin n) (Fin n) ℂ} (hH : H.PosD
     fun x ↦ Real.exp (-(∑ i, ∑ j, x i * starRingEnd ℂ (x j) * H i j).re)
 
 /-- The second order Taylor bound at a point. -/
-private lemma exists_taylor_two {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) {η : ℝ}
+lemma exists_taylor_two {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) {η : ℝ}
     (hη : 0 < η) : ∃ ρ > (0 : ℝ), ∀ w : Cn n, ‖w‖ < ρ →
       u (z + w) ≤ u z + fderiv ℝ u z w + fderiv ℝ (fderiv ℝ u) z w w / 2 + η * ‖w‖ ^ 2 := by
   set L := fderiv ℝ u z
@@ -532,11 +532,11 @@ private lemma quadratic_smul (B : Cn n →L[ℝ] Cn n →L[ℝ] ℝ) (hB : ∀ v
     ring
 
 /-- The real part of the Hermitian form `∑ H i j w i conj (w j)` of a matrix `H`. -/
-private noncomputable def hermForm (H : Matrix (Fin n) (Fin n) ℂ) (w : Cn n) : ℝ :=
+@[expose] noncomputable def hermForm (H : Matrix (Fin n) (Fin n) ℂ) (w : Cn n) : ℝ :=
   (∑ i, ∑ j, w i * starRingEnd ℂ (w j) * H i j).re
 
 /-- A Hermitian form is continuous. -/
-private lemma continuous_hermForm (H : Matrix (Fin n) (Fin n) ℂ) : Continuous (hermForm H) := by
+lemma continuous_hermForm (H : Matrix (Fin n) (Fin n) ℂ) : Continuous (hermForm H) := by
   refine Complex.continuous_re.comp (continuous_finsetSum _ fun i _ ↦
     continuous_finsetSum _ fun j _ ↦ ?_)
   have h (i : Fin n) : Continuous fun w : Cn n ↦ w i :=
@@ -544,7 +544,7 @@ private lemma continuous_hermForm (H : Matrix (Fin n) (Fin n) ℂ) : Continuous 
   exact ((h i).mul (Complex.continuous_conj.comp (h j))).mul continuous_const
 
 /-- A Hermitian form is homogeneous of degree two in the modulus. -/
-private lemma hermForm_smul (H : Matrix (Fin n) (Fin n) ℂ) (a : ℂ) (w : Cn n) :
+lemma hermForm_smul (H : Matrix (Fin n) (Fin n) ℂ) (a : ℂ) (w : Cn n) :
     hermForm H (a • w) = ‖a‖ ^ 2 * hermForm H w := by
   have h : ∑ i, ∑ j, (a • w) i * starRingEnd ℂ ((a • w) j) * H i j =
       ((‖a‖ ^ 2 : ℝ) : ℂ) * ∑ i, ∑ j, w i * starRingEnd ℂ (w j) * H i j := by
@@ -558,7 +558,7 @@ private lemma hermForm_smul (H : Matrix (Fin n) (Fin n) ℂ) (a : ℂ) (w : Cn n
   rw [hermForm, h, Complex.re_ofReal_mul, hermForm]
 
 /-- Adding `η` times the identity to the matrix adds `η |w|²` to the form. -/
-private lemma hermForm_add_smul_one (H : Matrix (Fin n) (Fin n) ℂ) (η : ℝ) (w : Cn n) :
+lemma hermForm_add_smul_one (H : Matrix (Fin n) (Fin n) ℂ) (η : ℝ) (w : Cn n) :
     hermForm (H + (η : ℂ) • 1) w = hermForm H w + η * ‖w‖ ^ 2 := by
   have h2 : ∑ i, ∑ j, w i * starRingEnd ℂ (w j) * ((η : ℂ) • (1 : Matrix _ _ ℂ)) i j =
       ((η * ‖w‖ ^ 2 : ℝ) : ℂ) := by
@@ -576,7 +576,7 @@ private lemma hermForm_add_smul_one (H : Matrix (Fin n) (Fin n) ℂ) (η : ℝ) 
 /-- The second order Taylor expansion of a smooth function, split into the real part of a
 holomorphic polynomial of degree at most two and the Hermitian form of the complex Hessian, plus an
 error `η |w|²`. -/
-private lemma exists_taylor_hermForm {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) {η : ℝ}
+lemma exists_taylor_hermForm {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) {η : ℝ}
     (hη : 0 < η) : ∃ ρ > (0 : ℝ), ∃ (ℓ : Cn n →L[ℂ] ℂ) (Q : Cn n → ℂ), Continuous Q ∧
       (∀ (a : ℂ) w, Q (a • w) = a ^ 2 * Q w) ∧ ∀ w : Cn n, ‖w‖ < ρ →
         u (z + w) ≤ u z + ((ℓ w + Q w).re + hermForm (complexHessian u z + (η : ℂ) • 1) w) := by
@@ -603,7 +603,7 @@ private lemma exists_taylor_hermForm {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u
   linarith
 
 /-- The Gaussian integral of a continuous function on a ball of positive radius is positive. -/
-private lemma setIntegral_exp_neg_pos {Φ : Cn n → ℝ} (hΦ : Continuous Φ) {ρ : ℝ} (hρ : 0 < ρ)
+lemma setIntegral_exp_neg_pos {Φ : Cn n → ℝ} (hΦ : Continuous Φ) {ρ : ℝ} (hρ : 0 < ρ)
     (k : ℕ) : 0 < ∫ w in ball (0 : Cn n) ρ, Real.exp (-(k * Φ w)) := by
   have hcont : Continuous fun w ↦ Real.exp (-(k * Φ w)) := by fun_prop
   refine (integral_pos_iff_support_of_nonneg (fun w ↦ (Real.exp_pos _).le)
@@ -677,7 +677,7 @@ private lemma sq_norm_polyEval_mul_exp_le {Φ : Cn n → ℝ} (hΦc : Continuous
 
 /-- Scaling of a Gaussian integral: `kⁿ ∫_{|w| < ρ} e^{-kΦ} → ∫ e^{-Φ}` if `Φ` is homogeneous of
 degree two. -/
-private lemma tendsto_pow_mul_setIntegral_exp_neg {Φ : Cn n → ℝ}
+lemma tendsto_pow_mul_setIntegral_exp_neg {Φ : Cn n → ℝ}
     (hΦsmul : ∀ (a : ℂ) w, Φ (a • w) = ‖a‖ ^ 2 * Φ w)
     (hgi : Integrable fun w : Cn n ↦ Real.exp (-Φ w)) {ρ : ℝ} (hρ : 0 < ρ) :
     Tendsto (fun k : ℕ ↦ (k : ℝ) ^ n * ∫ w in ball (0 : Cn n) ρ, Real.exp (-(k * Φ w))) atTop
@@ -763,7 +763,7 @@ theorem IsGoodWeight.eventually_bergmanFun_le (hφ : IsGoodWeight φ ε L) (hε 
 
 /-- The measure theory in `IsGoodWeight.eventually_le_integral_bergman`: functions `g k ≥ 0` of
 integral one, dominated by an integrable function and asymptotically at most `h` at every point. -/
-private lemma eventually_le_integral_mul {α : Type*} [MeasurableSpace α] {ν : Measure α}
+lemma eventually_le_integral_mul {α : Type*} [MeasurableSpace α] {ν : Measure α}
     {g : ℕ → α → ℝ} {G h f : α → ℝ} {F I δ : ℝ} (hgi : ∀ᶠ k in atTop, Integrable (g k) ν)
     (h1 : ∀ᶠ k in atTop, ∫ z, g k z ∂ν = 1) (hG : Integrable G ν)
     (hdom : ∀ᶠ k in atTop, ∀ z, g k z ≤ G z) (hG0 : ∀ z, 0 ≤ G z) (hh : Integrable h ν)

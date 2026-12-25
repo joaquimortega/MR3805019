@@ -215,7 +215,7 @@ private lemma integrableOn_maDensity {u : Cn n → ℝ} (hu : IsSmoothPsh u) (R 
     (isCompact_closedBall (0 : Cn n) R)).mono_set ball_subset_closedBall
 
 /-- The Monge–Ampère density at a point depends only on the germ of the function. -/
-private lemma maDensity_congr {u v : Cn n → ℝ} {z : Cn n} (h : u =ᶠ[𝓝 z] v) :
+lemma maDensity_congr {u v : Cn n → ℝ} {z : Cn n} (h : u =ᶠ[𝓝 z] v) :
     maDensity u z = maDensity v z := by
   rw [maDensity, maDensity, complexHessian_congr h]
 
@@ -228,13 +228,13 @@ private lemma setIntegral_maDensity_congr {u v : Cn n → ℝ} {R : ℝ}
   exact h y (ball_subset_closedBall hy)
 
 /-- `a log (1 + ‖z‖²) + b` is smooth and plurisubharmonic for `a ≥ 0`. -/
-private lemma isSmoothPsh_const_mul_logWeight_add {a : ℝ} (ha : 0 ≤ a) (b : ℝ) :
+lemma isSmoothPsh_const_mul_logWeight_add {a : ℝ} (ha : 0 ≤ a) (b : ℝ) :
     IsSmoothPsh fun z : Cn n ↦ a * logWeight z + b := by
   have h := (isSmoothPsh_logWeight (n := n)).combo isSmoothPsh_logWeight ha le_rfl
   simpa only [zero_mul, add_zero] using h.add_const b
 
 /-- The Monge–Ampère density of `a log (1 + ‖z‖²) + b` is `aⁿ` times that of the weight. -/
-private lemma maDensity_const_mul_logWeight_add (a b : ℝ) (z : Cn n) :
+lemma maDensity_const_mul_logWeight_add (a b : ℝ) (z : Cn n) :
     maDensity (fun w : Cn n ↦ a * logWeight w + b) z = a ^ n * maDensity logWeight z := by
   rw [maDensity, maDensity, complexHessian_add_const (fun w ↦ a * logWeight w),
     complexHessian_const_mul a, Matrix.det_smul, Fintype.card_fin, ← Complex.ofReal_pow,
@@ -420,7 +420,7 @@ theorem trace_adjugate_mul_le_det_add {A B : Matrix (Fin n) (Fin n) ℂ} (hA : A
 
 open scoped MatrixOrder in
 /-- The adjugate of a positive semidefinite matrix is positive semidefinite. -/
-private lemma posSemidef_adjugate {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSemidef) :
+lemma posSemidef_adjugate {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSemidef) :
     A.adjugate.PosSemidef := by
   have h (t : ℝ) (ht : 0 < t) : (A + (t : ℂ) • 1).adjugate.PosSemidef := by
     have hp : (A + (t : ℂ) • 1).PosDef := Matrix.PosDef.posSemidef_add hA
@@ -439,7 +439,7 @@ private lemma posSemidef_adjugate {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSe
   exact hcl.mem_of_tendsto hl (eventually_nhdsWithin_of_forall fun t ht ↦ h t ht)
 
 /-- `tr (adj A · X) ≥ 0` for positive semidefinite `A` and `X`. -/
-private lemma re_trace_adjugate_mul_nonneg {A X : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSemidef)
+lemma re_trace_adjugate_mul_nonneg {A X : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSemidef)
     (hX : X.PosSemidef) : 0 ≤ (A.adjugate * X).trace.re := by
   obtain ⟨C, rfl⟩ := Matrix.posSemidef_iff_eq_conjTranspose_mul_self.1 hX
   have h := ((posSemidef_adjugate hA).mul_mul_conjTranspose_same C).trace_nonneg

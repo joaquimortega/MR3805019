@@ -30,12 +30,51 @@ theorem IsCover.exists_isLift (hX : IsCover X π D d) : ∃ lam, IsLift X π D d
   sorry
 
 /-- The sheets are regular charts. -/
-theorem IsSheets.isHolChart (hX : IsClosed X) {z : Cn n} {r : ℝ} {σ : Fin d → Cn n → Cn m}
-    (h : IsSheets X π D z r σ) (i : Fin d) : IsHolChart X (ball z r) (σ i) π := by
-  sorry
+theorem IsSheets.isHolChart {z : Cn n} {r : ℝ} {σ : Fin d → Cn n → Cn m}
+    (h : IsSheets X π D z r σ) (i : Fin d) : IsHolChart X (ball z r) (σ i) π where
+  isOpen := isOpen_ball
+  differentiableOn := h.differentiableOn i
+  injective_fderiv w hw := by
+    have hd := (h.differentiableOn i).differentiableAt (isOpen_ball.mem_nhds hw)
+    have e : (fun x ↦ π (σ i x)) =ᶠ[𝓝 w] id := by
+      filter_upwards [isOpen_ball.mem_nhds hw] with x hx using h.proj i x hx
+    have h2 : (π.comp (fderiv ℂ (σ i) w)) = ContinuousLinearMap.id ℂ (Cn n) := by
+      have := (π.hasFDerivAt.comp w hd.hasFDerivAt).fderiv
+      rw [← this, ← fderiv_id (𝕜 := ℂ) (x := w)]
+      exact e.fderiv_eq
+    intro a b hab
+    have := congrArg π hab
+    simpa using (congrFun (congrArg DFunLike.coe h2) a).symm.trans
+      (this.trans (congrFun (congrArg DFunLike.coe h2) b))
+  exists_isOpen := by
+    have ho : IsOpen (π ⁻¹' ball z r) := isOpen_ball.preimage π.continuous
+    have hc : ∀ j, ContinuousOn (fun y ↦ σ j (π y)) (π ⁻¹' ball z r) := fun j ↦
+      (h.differentiableOn j).continuousOn.comp π.continuous.continuousOn fun y hy ↦ hy
+    refine ⟨⋂ j, π ⁻¹' ball z r ∩ {y | j ≠ i → σ j (π y) ≠ y},
+      isOpen_iInter_of_finite fun j ↦ ?_, ?_⟩
+    · by_cases hj : j = i
+      · simpa [hj] using ho
+      · have := (hc j).prodMk continuousOn_id |>.isOpen_inter_preimage ho
+          (isClosed_diagonal (X := Cn m)).isOpen_compl
+        convert this using 1
+        ext y; simp [hj]
+    · ext y
+      simp only [mem_image, mem_inter_iff, mem_iInter]
+      constructor
+      · rintro ⟨w, hw, rfl⟩
+        refine ⟨h.mem i w hw, fun j ↦ ⟨by simpa [h.proj i w hw] using hw, fun hj he ↦ hj ?_⟩⟩
+        rw [h.proj i w hw] at he
+        exact h.injective w hw he
+      · rintro ⟨hyX, hy⟩
+        obtain ⟨j, hj⟩ := h.surjective y hyX (hy i).1
+        by_cases hji : j = i
+        · exact ⟨π y, (hy i).1, hji ▸ hj⟩
+        · exact ((hy j).2 hji hj).elim
+  continuousOn := π.continuous.continuousOn
+  leftInvOn := h.proj i
 
 /-- The density in a sheet. -/
-theorem IsSheets.liftDensity_eq (hX : IsClosed X) {z : Cn n} {r : ℝ} {σ : Fin d → Cn n → Cn m}
+theorem IsSheets.liftDensity_eq {z : Cn n} {r : ℝ} {σ : Fin d → Cn n → Cn m}
     (h : IsSheets X π D z r σ) (u : Cn m → ℝ) (i : Fin d) {w : Cn n} (hw : w ∈ ball z r) :
     liftDensity X π u (σ i w) = maDensity (fun x ↦ u (σ i x)) w := by
   sorry
@@ -58,6 +97,36 @@ theorem IsCover.exists_le_exhaustion (hX : IsCover X π D d) :
 
 theorem IsCover.isCompact_exhaustion_le (hX : IsCover X π D d) (A : ℝ) :
     IsCompact {y | y ∈ goodPart X π D ∧ exhaustion π D y ≤ A} := by
+  sorry
+
+/-- Over a ball with sections the lift is the sum of the images of Lebesgue measure. -/
+theorem IsLift.restrict_preimage_ball {lam : Measure (Cn m)} (hl : IsLift X π D d lam) {z : Cn n}
+    {r : ℝ} {σ : Fin d → Cn n → Cn m} (h : IsSheets X π D z r σ) :
+    lam.restrict (π ⁻¹' ball z r) = ∑ i, (volume.restrict (ball z r)).map (σ i) := by
+  have hm : ∀ i, AEMeasurable (σ i) (volume.restrict (ball z r)) := fun i ↦
+    (h.differentiableOn i).continuousOn.aemeasurable measurableSet_ball
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  rw [hl.setLIntegral_eq z r σ h f hf, lintegral_finsetSum_measure]
+  simp_rw [fun i ↦ lintegral_map' (μ := volume.restrict (ball z r)) hf.aemeasurable (hm i)]
+  exact lintegral_finsetSum' _ fun i _ ↦ hf.comp_aemeasurable (hm i)
+
+/-- A property that holds almost everywhere in all the sheets holds almost everywhere. -/
+theorem IsLift.ae_of_ae_sheets {lam : Measure (Cn m)} (hl : IsLift X π D d lam)
+    (hX : IsCover X π D d) {P : Cn m → Prop}
+    (h : ∀ (z : Cn n) (r : ℝ) (σ : Fin d → Cn n → Cn m), IsSheets X π D z r σ →
+      ∀ i, ∀ᵐ w ∂volume.restrict (ball z r), P (σ i w)) : ∀ᵐ y ∂lam, P y := by
+  sorry
+
+/-- The integral of a function of `π y`. -/
+theorem IsLift.lintegral_comp_proj {lam : Measure (Cn m)} (hl : IsLift X π D d lam)
+    (hX : IsCover X π D d) {f : Cn n → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ y, f (π y) ∂lam = d * ∫⁻ w, f w := by
+  sorry
+
+/-- The density increases if a plurisubharmonic function is added. -/
+theorem IsCover.liftDensity_le_add (hX : IsCover X π D d) {u v : Cn m → ℝ} (hu : IsSmoothPsh u)
+    (hv : IsSmoothPsh v) {y : Cn m} (hy : y ∈ goodPart X π D) :
+    liftDensity X π u y ≤ liftDensity X π (fun x ↦ u x + v x) y := by
   sorry
 
 /-- A null set of the lift is a null set in every regular chart. -/

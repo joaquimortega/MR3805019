@@ -11,10 +11,9 @@ public import Pluripotential.Variety.Defs
 /-!
 # Plurisubharmonic functions on open sets
 
-Composition with holomorphic maps, gluing with a function on `ℂⁿ`, and the local convergence
-theorem: an increasing and a decreasing sequence of smooth plurisubharmonic functions with the same limit
-almost everywhere have Monge–Ampère measures with the same limit
-(`exists_tendsto_integral_maDensity`). See `blueprint/M18_Varieties.md`, sections 2 and 8.1.
+Smooth plurisubharmonic functions on open subsets of `ℂⁿ`: composition with holomorphic maps, the
+Monge–Ampère density under a holomorphic change of variables, the sub-mean value property, extension
+from a ball to `ℂⁿ`. See `blueprint/M18_Varieties.md`, section 2.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -60,20 +59,16 @@ theorem maDensity_le_maDensity_add {u v : Cn n → ℝ} {Ω : Set (Cn n)} (hΩ :
     maDensity u z ≤ maDensity (fun w ↦ u w + v w) z := by
   sorry
 
-/-- **Local convergence of Monge–Ampère measures.** On a ball let `v j` be an increasing and `w i` a
-decreasing sequence of smooth plurisubharmonic functions, `v j ≤ w i`, uniformly bounded, with
-`w j - v j → 0` almost everywhere. Then their Monge–Ampère measures converge to the same limit. -/
-theorem exists_tendsto_integral_maDensity {z₀ : Cn n} {r : ℝ} {v w : ℕ → Cn n → ℝ}
-    (hv : ∀ j, IsSmoothPshOn (v j) (ball z₀ r)) (hw : ∀ j, IsSmoothPshOn (w j) (ball z₀ r))
-    (hvm : ∀ z ∈ ball z₀ r, Monotone fun j ↦ v j z)
-    (hwm : ∀ z ∈ ball z₀ r, Antitone fun j ↦ w j z)
-    (hle : ∀ i j, ∀ z ∈ ball z₀ r, v j z ≤ w i z) {B : ℝ} (hvB : ∀ j, ∀ z ∈ ball z₀ r, -B ≤ v j z)
-    (hwB : ∀ j, ∀ z ∈ ball z₀ r, w j z ≤ B)
-    (hlim : ∀ᵐ z ∂volume.restrict (ball z₀ r), Tendsto (fun j ↦ w j z - v j z) atTop (𝓝 0))
-    {f : Cn n → ℝ} (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f)
-    (hfs : tsupport f ⊆ ball z₀ r) :
-    ∃ I : ℝ, Tendsto (fun j ↦ ∫ z, f z * maDensity (v j) z) atTop (𝓝 I) ∧
-      Tendsto (fun j ↦ ∫ z, f z * maDensity (w j) z) atTop (𝓝 I) := by
+/-- The sub-mean value property on the circles of the complex lines. -/
+theorem IsSmoothPshOn.le_circle_integral {u : Cn n → ℝ} {Ω : Set (Cn n)} (hΩ : IsOpen Ω)
+    (hu : IsSmoothPshOn u Ω) {z w : Cn n} (h : ∀ t : ℂ, ‖t‖ ≤ 1 → z + t • w ∈ Ω) :
+    u z ≤ (2 * Real.pi)⁻¹ *
+      ∫ θ in (0 : ℝ)..2 * Real.pi, u (z + Complex.exp (θ * Complex.I) • w) := by
+  sorry
+
+/-- A smooth plurisubharmonic function on a ball is equal, on a smaller ball, to one on `ℂⁿ`. -/
+theorem IsSmoothPshOn.exists_isSmoothPsh_eqOn {u : Cn n → ℝ} {z₀ : Cn n} {r r' : ℝ} (hr : r' < r)
+    (hu : IsSmoothPshOn u (ball z₀ r)) : ∃ v : Cn n → ℝ, IsSmoothPsh v ∧ EqOn v u (ball z₀ r') := by
   sorry
 
 end Pluripotential

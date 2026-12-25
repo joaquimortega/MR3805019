@@ -331,7 +331,7 @@ theorem IsSmoothPsh.regularizedMax {v w : Cn n → ℝ} (hv : IsSmoothPsh v) (hw
     mul_nonneg (add_nonneg (mul_self_nonneg a) (mul_self_nonneg b)) (h2 s)]
 
 /-- The weight `log (1 + ‖z‖²)` is smooth. -/
-private theorem contDiff_logWeight : ContDiff ℝ ∞ (logWeight : Cn n → ℝ) :=
+theorem contDiff_logWeight : ContDiff ℝ ∞ (logWeight : Cn n → ℝ) :=
   (contDiff_const.add (contDiff_norm_sq ℂ)).log fun z ↦
     (by positivity : (0 : ℝ) < 1 + ‖z‖ ^ 2).ne'
 

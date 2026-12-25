@@ -248,7 +248,7 @@ private theorem mul_integral_le_logGram_sub {φ' h : Cn n → ℝ} {t M : ℝ} {
   linear_combination key
 
 /-- The error terms of the steps S2 and S3 tend to `0`. -/
-private theorem tendsto_inv_mul_log_mul_pow {a : ℝ} (ha : 0 < a) (b : ℝ) (n : ℕ) :
+theorem tendsto_inv_mul_log_mul_pow {a : ℝ} (ha : 0 < a) (b : ℝ) (n : ℕ) :
     Tendsto (fun k : ℕ ↦ (k : ℝ)⁻¹ * Real.log (a * (k : ℝ) ^ n) + (k : ℝ)⁻¹ * Real.log b)
       atTop (𝓝 0) := by
   have h1 : Tendsto (fun k : ℕ ↦ Real.log k / k) atTop (𝓝 0) := by

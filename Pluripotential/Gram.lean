@@ -463,7 +463,7 @@ theorem logGram_le_add {ν' : Measure (Cn n)} {φ' : Cn n → ℝ} (hk : 1 ≤ k
   linarith
 
 /-- Jensen's inequality for `exp` with a density. -/
-private lemma exp_integral_mul_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {w g : α → ℝ}
+lemma exp_integral_mul_le {α : Type*} [MeasurableSpace α] {μ : Measure α} {w g : α → ℝ}
     (hw0 : ∀ x, 0 ≤ w x) (hw : Integrable w μ) (hw1 : ∫ x, w x ∂μ = 1)
     (hg : Integrable (fun x ↦ g x * w x) μ) (he : Integrable (fun x ↦ Real.exp (g x) * w x) μ) :
     Real.exp (∫ x, g x * w x ∂μ) ≤ ∫ x, Real.exp (g x) * w x ∂μ := by

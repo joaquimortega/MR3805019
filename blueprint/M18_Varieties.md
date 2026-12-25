@@ -5,10 +5,12 @@ The proof was checked line by line by an independent referee (`reviews/bbwnB_pla
 
 | Section | Lean file | Main statements |
 |---|---|---|
-| 1.1 | `Pluripotential/Variety/Algebra` | `exists_linear_normalization_degree` |
-| 1.2-1.4, 1.6 | `Pluripotential/Variety/Algebra` | `exists_isCover` (structure `IsCover` in `Defs`) |
+| 1.1, 10 | `Pluripotential/Variety/Noether` | `exists_linear_normalization_degree` |
+| 1.2, 1.3 | `Pluripotential/Variety/Elimination` | `exists_elimination` |
+| 1.3, 1.4, 1.6 | `Pluripotential/Variety/Algebra` | `exists_isCover` (structure `IsCover` in `Defs`) |
 | 1.5, 2 | `Pluripotential/Variety/Cover` | `IsCover.exists_isLift`, `IsSheets.liftDensity_eq`, `IsCover.isCompact_exhaustion_le`, `IsLift.ae_comp_chart`, `IsLift.setLIntegral_maDensity_comp_le` |
-| 2, 8.1 | `Pluripotential/Local` | `IsSmoothPshOn.comp`, `maDensity_comp`, `exists_tendsto_integral_maDensity` |
+| 2 | `Pluripotential/Local` | `IsSmoothPshOn.comp`, `maDensity_comp`, `IsSmoothPshOn.exists_isSmoothPsh_eqOn` |
+| 8.1 | `Pluripotential/LocalConvergence` | `exists_tendsto_integral_maDensity` |
 | 3 | `Pluripotential/Variety/BernsteinWalsh` | `IsCover.le_add_log`, `IsCover.exists_sq_norm_polyEval_le` |
 | 4 | `Pluripotential/Variety/Envelope` | `IsCover.exists_monotone_tendsto`, `IsHolChart.exists_antitone_tendsto` |
 | 0 (G1), (G2) | `Pluripotential/Variety/Gram` | `logGramOn_le_add`, `logGramOn_sub_le`, `IsONBOn.setIntegral_bergmanOn_le` |

@@ -41,10 +41,26 @@ theorem polyDim_complexification (M : Set (Rn m)) (k : ℕ) :
 
 /-- On the complexification the extremal function is the supremum of the smooth class. The function
 `Φ` is any continuous extension of the weight. -/
-theorem extremal_eq_envelope {K : Set M} (hK : IsCompact K) (hKn : K.Nonempty) {φ : M → ℝ}
+theorem extremal_eq_envelope {K : Set M} (hK : IsCompact K) {φ : M → ℝ}
     {Φ : Cn m → ℝ} (hΦ : Continuous Φ) (hΦφ : ∀ x ∈ K, Φ (toCn x) = φ x) {z : Cn m}
     (hz : ∃ B : ℝ, ∀ u ∈ lelongBelow K φ, u z ≤ B) :
     extremal K φ z = Pluripotential.envelope ((fun x : M ↦ toCn (x : Rn m)) '' K) Φ z := by
+  sorry
+
+/-- The functions of the smooth class are in the Lelong class of the paper. -/
+theorem mem_lelongBelow_of_mem_smoothClass {K : Set M} {φ : M → ℝ} {Φ : Cn m → ℝ}
+    (hΦφ : ∀ x ∈ K, Φ (toCn x) = φ x) {v : Cn m → ℝ}
+    (hv : v ∈ Pluripotential.smoothClass ((fun x : M ↦ toCn (x : Rn m)) '' K) Φ) :
+    v ∈ lelongBelow K φ := by
+  sorry
+
+/-- The image in `ℂᵐ` of the equilibrium measure of the paper. -/
+theorem IsEquilibriumMeasure.isEquilibriumOn_map {K : Set M} (hK : IsCompact K) {φ : M → ℝ}
+    {Φ : Cn m → ℝ} (hΦ : Continuous Φ) (hΦφ : ∀ x ∈ K, Φ (toCn x) = φ x) {ν : Measure M}
+    (hν : IsEquilibriumMeasure n M K φ ν) :
+    Pluripotential.IsLocallyBoundedOn (complexification M) ((fun x : M ↦ toCn (x : Rn m)) '' K) Φ ∧
+      Pluripotential.IsEquilibriumOn n (complexification M)
+        ((fun x : M ↦ toCn (x : Rn m)) '' K) Φ (ν.map fun x : M ↦ toCn (x : Rn m)) := by
   sorry
 
 /-- **Theorem of Berman, Boucksom and Witt Nyström** on real algebraic varieties, which may be

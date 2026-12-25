@@ -28,7 +28,7 @@ variable {n : ℕ}
 
 /-- Lebesgue measure is invariant under the multiplication by a complex number of modulus one.
 Copied from MR3805019, `RealSampling/Extremal/Hormander/Levi.lean`. -/
-private theorem integral_comp_smul_of_norm_eq_one {c : ℂ} (hc : ‖c‖ = 1) (g : Cn n → ℝ) :
+theorem integral_comp_smul_of_norm_eq_one {c : ℂ} (hc : ‖c‖ = 1) (g : Cn n → ℝ) :
     ∫ ζ, g (c • ζ) = ∫ ζ, g ζ := by
   have hc0 : c ≠ 0 := by
     rintro rfl
@@ -58,7 +58,7 @@ private theorem integrable_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k 
 
 /-- The convolution of a continuous function with a smooth, compactly supported kernel invariant
 under the sign change is smooth. -/
-private theorem contDiff_integral_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k : Cn n → ℝ}
+theorem contDiff_integral_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k : Cn n → ℝ}
     (hk : ContDiff ℝ ∞ k) (hks : HasCompactSupport k) (hneg : ∀ ζ, k (-ζ) = k ζ) :
     ContDiff ℝ ∞ fun z ↦ ∫ ζ, k ζ * P (z + ζ) := by
   have h : (fun z ↦ ∫ ζ, k ζ * P (z + ζ)) =
@@ -72,7 +72,7 @@ private theorem contDiff_integral_kernel_mul {P : Cn n → ℝ} (hP : Continuous
   exact hks.contDiff_convolution_left _ hk hP.locallyIntegrable
 
 /-- The convolution with a nonnegative kernel keeps the sub-mean value property. -/
-private theorem isSubmean_integral_kernel_mul {P : Cn n → ℝ} (hP : IsSubmean P)
+theorem isSubmean_integral_kernel_mul {P : Cn n → ℝ} (hP : IsSubmean P)
     (hPc : Continuous P) {k : Cn n → ℝ} (hkc : Continuous k) (hks : HasCompactSupport k)
     (hk0 : ∀ ζ, 0 ≤ k ζ) : IsSubmean fun z ↦ ∫ ζ, k ζ * P (z + ζ) := by
   intro z v
@@ -96,7 +96,7 @@ private theorem isSubmean_integral_kernel_mul {P : Cn n → ℝ} (hP : IsSubmean
 
 /-- The convolution of a function with the sub-mean value property with a nonnegative kernel
 invariant under `z ↦ cz`, `‖c‖ = 1`, is at least the function times the mass of the kernel. -/
-private theorem integral_kernel_mul_le {P : Cn n → ℝ} (hP : IsSubmean P) (hPc : Continuous P)
+theorem integral_kernel_mul_le {P : Cn n → ℝ} (hP : IsSubmean P) (hPc : Continuous P)
     {k : Cn n → ℝ} (hkc : Continuous k) (hks : HasCompactSupport k) (hk0 : ∀ ζ, 0 ≤ k ζ)
     (hcirc : ∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ) (z : Cn n) :
     (∫ ζ, k ζ) * P z ≤ ∫ ζ, k ζ * P (z + ζ) := by

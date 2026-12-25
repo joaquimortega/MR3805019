@@ -27,7 +27,8 @@ namespace Pluripotential
 variable {m n : ℕ}
 
 /-- The measure `ρ` is carried by `X`, all the polynomials of degree at most `k` are square
-integrable for the weight `e^{-kψ}`, and the norm is not zero for those that do not vanish on `X`. -/
+integrable for the weight `e^{-kψ}`, and the norm is not zero for those that do not vanish on
+`X`. -/
 structure IsAdmissibleOn (X : Set (Cn m)) (ρ : Measure (Cn m)) (ψ : Cn m → ℝ) (k : ℕ) : Prop where
   compl_eq_zero : ρ Xᶜ = 0
   integrable : ∀ p : MvPolynomial (Fin m) ℂ, p.totalDegree ≤ k →
@@ -97,7 +98,7 @@ theorem logGramOn_sub_le {ψ' : Cn m → ℝ} (hk : 1 ≤ k) (hX : X.Nonempty)
 /-- If the functions of the subspace `V` have at most the part `τ` of their norm on the set `E`,
 then the integral of the Bergman function over `E` is at most `codim V + τ dim V`. -/
 theorem IsONBOn.setIntegral_bergmanOn_le (h : IsAdmissibleOn X ρ ψ k) (he : IsONBOn X ρ ψ k e)
-    {V : Submodule ℂ (X → ℂ)} (hV : V ≤ polySpaceOn X k) {E : Set (Cn m)} (hE : MeasurableSet E)
+    {V : Submodule ℂ (X → ℂ)} (hV : V ≤ polySpaceOn X k) {E : Set (Cn m)}
     {τ : ℝ} (hτ : ∀ p : MvPolynomial (Fin m) ℂ, p.totalDegree ≤ k → evalOn X p ∈ V →
       ∫ y in E, ‖polyEval p y‖ ^ 2 * Real.exp (-(k * ψ y)) ∂ρ ≤
         τ * ∫ y, ‖polyEval p y‖ ^ 2 * Real.exp (-(k * ψ y)) ∂ρ) :
