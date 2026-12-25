@@ -20,6 +20,14 @@ weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
 
+# The convergence of Bergman measures in `ℂⁿ`; independent of the paper (see Pluripotential/SOURCE.md).
+[[lean_lib]]
+name = "Pluripotential"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
 # Self-contained statements file and its solution, checked by `lake comparator` (see comparator/).
 [[lean_lib]]
 name = "RealSamplingChallenge"
