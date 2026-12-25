@@ -6,13 +6,14 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Pluripotential.Variety.Existence
+public import Pluripotential.Variety.Uniqueness
 public import RealSampling.Convex.Equilibrium
 public import RealSampling.Variety.Convergence
 
 /-!
 # Existence and uniqueness of the equilibrium measure
 
-The equilibrium measure of the paper exists and is unique if there is a weighted measure with the
+The equilibrium measure of the paper is unique. It exists if there is a weighted measure with the
 Bernstein–Markov property, the functions of the envelope are locally bounded on the
 complexification `X`, and `X` has a regular chart of dimension `n`; in particular for the convex
 domains of Theorem 4.
@@ -114,21 +115,19 @@ theorem exists_isEquilibriumMeasure (ha : HasAlgebraicDimLE n M) (hμ : IsWeight
   rw [h0, Measure.map_zero, measureReal_zero_apply] at hνd
   exact (Nat.cast_pos.2 hX.one_le).ne hνd
 
-/-- **Uniqueness of the equilibrium measure**, in the presence of a weighted measure with the
-Bernstein–Markov property. -/
-theorem IsEquilibriumMeasure.eq_of_bernsteinMarkov (ha : HasAlgebraicDimLE n M)
-    (hμ : IsWeightedMeasure M μ φ) (hK : IsPolyKernel M μ φ K) (hBM : BernsteinMarkov μ φ K)
-    {ν ν' : Measure M} (hν : IsEquilibriumMeasure n M μ.support φ ν)
-    (hν' : IsEquilibriumMeasure n M μ.support φ ν') : ν = ν' := by
+/-- **Uniqueness of the equilibrium measure**: its definition determines it. -/
+theorem IsEquilibriumMeasure.unique {S : Set M} (hS : IsCompact S) (hφ : Continuous φ)
+    {ν ν' : Measure M} (hν : IsEquilibriumMeasure n M S φ ν)
+    (hν' : IsEquilibriumMeasure n M S φ ν') : ν = ν' := by
   have hto : Measurable fun x : M ↦ toCn (x : Rn m) := continuous_toCn_val.measurable
-  have hS := hμ.isCompact_support
-  obtain ⟨Φ, hΦ, -, hΦφ⟩ := exists_extension_toCn hS (support_nonempty hν) hμ.continuous
-  obtain ⟨π, D, d, hX⟩ := exists_isCover_complexification ha hν
+  obtain ⟨Φ, hΦ, hΦφ⟩ : ∃ Φ : Cn m → ℝ, Continuous Φ ∧ ∀ x ∈ S, Φ (toCn x) = φ x := by
+    rcases S.eq_empty_or_nonempty with rfl | hne
+    · exact ⟨0, continuous_const, fun x hx ↦ hx.elim⟩
+    · obtain ⟨Φ, hΦ, -, h⟩ := exists_extension_toCn hS hne hφ
+      exact ⟨Φ, hΦ, h⟩
   obtain ⟨hb, h1⟩ := hν.isEquilibriumOn_map hS hΦ hΦφ
-  have h2 := h1.eq_of_hasBernsteinMarkov hX (isNondegenerateOn_map hμ hS)
-    (image_subset_iff.2 fun x _ ↦ mem_range_self _) hΦ hb
-    (hasBernsteinMarkov_map hBM hμ hK hΦ hΦφ) (map_toCn_compl_range ν)
-    (hν'.isEquilibriumOn_map hS hΦ hΦφ).2 (map_toCn_compl_range ν')
+  have h2 := h1.unique (isClosed_complexification M) (hS.image continuous_toCn_val) hΦ hb
+    (hν'.isEquilibriumOn_map hS hΦ hΦφ).2
   -- the Borel sets of `M` are the preimages of the Borel sets of `ℂᵐ`
   ext s hs
   obtain ⟨t, ht, rfl⟩ := hs

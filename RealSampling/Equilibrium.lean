@@ -103,11 +103,11 @@ structure IsRegularChart (X : Set (Cn m)) (W : Set (Cn n)) (F : Cn n → Cn m) (
 variety `X`, without mass on the singular part. The set `K` is not pluripolar in `X`: the functions
 of the envelope are locally uniformly bounded on `X`.
 
-These conditions determine `ν`: near each point a plurisubharmonic function is the decreasing limit
-of its convolutions, so `isMongeAmpere` fixes `ν` on the regular part, and `singular` fixes the
-rest. The existence of `ν` is the theorem of Bedford and Taylor; it is proved, with the uniqueness,
-if there is a weighted measure with the Bernstein–Markov property (`exists_isEquilibriumMeasure`,
-`IsEquilibriumMeasure.eq_of_bernsteinMarkov`). -/
+These conditions determine `ν` (`IsEquilibriumMeasure.unique`): near each point a plurisubharmonic
+function is the decreasing limit of its convolutions, so `isMongeAmpere` fixes `ν` on the regular
+part, and `singular` fixes the rest. The existence of `ν` is the theorem of Bedford and Taylor. It
+is proved in `exists_isEquilibriumMeasure` if `locallyBounded` holds, `X` has a regular chart of
+dimension `n`, and there is a weighted measure with the Bernstein–Markov property. -/
 structure IsEquilibriumMeasure (n : ℕ) (M : Set (Rn m)) (K : Set M) (φ : M → ℝ) (ν : Measure M) :
     Prop where
   isFiniteMeasure : IsFiniteMeasure ν

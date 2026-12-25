@@ -1,7 +1,7 @@
 # M18. The theorem of Berman, Boucksom and Witt Nyström on real algebraic varieties
 
 Goal: `RealSampling.bermanBoucksomWittNystrom` (`RealSampling/Variety/Convergence.lean`), the statement `BermanBoucksomWittNystrom` for all n, M, μ, φ, K. It removes the hypothesis from `theorem1`, `theorem2_density`, `theorem5`, `theorem5_general`, `exists_equilibrium_bounds`.
-The proof was checked line by line by an independent referee (`reviews/bbwnB_plan_check.md`: correct after repairs, which are in this text). Sections 1.1, 4.3-4.4, 5.1, 6.2 and 8.1 were rewritten afterwards, because the Lean proofs are shorter; they and section 11 were checked by a second referee (`reviews/bbwnB_final.md`). That report found a gap in 11(b); the text of section 11 is now the proof that is in the Lean files, and was not reviewed again.
+The proof was checked line by line by an independent referee (`reviews/bbwnB_plan_check.md`: correct after repairs, which are in this text). Sections 1.1, 4.3-4.4, 5.1, 6.2 and 8.1 were rewritten afterwards, because the Lean proofs are shorter; they and section 11 were checked by a second referee (`reviews/bbwnB_final.md`). That report found a gap in 11(b); the text of section 11 is now the proof that is in the Lean files, checked in part 2 of the same report.
 
 | Section | Lean file | Main statements |
 |---|---|---|
@@ -21,7 +21,7 @@ The proof was checked line by line by an independent referee (`reviews/bbwnB_pla
 | 7, 9 (S1)-(S4) | `Pluripotential/Variety/Comparison` | `IsCover.tendsto_integral_envelope_sub`, `IsCover.eventually_integral_sub_le` |
 | 8.2-8.4, 9 | `Pluripotential/Variety/Convergence` | `tendsto_bergmanOn` |
 | link with the paper | `RealSampling/Variety/Convergence` | `bermanBoucksomWittNystrom` |
-| 11 | `Pluripotential/Variety/Existence`, `RealSampling/Variety/Existence` | `exists_isEquilibriumOn`, `exists_isEquilibriumMeasure`, `IsEquilibriumMeasure.eq_of_bernsteinMarkov` |
+| 11 | `Pluripotential/Variety/{Existence,Uniqueness}`, `RealSampling/Variety/Existence` | `exists_isEquilibriumOn`, `exists_isEquilibriumMeasure`, `IsEquilibriumMeasure.unique` |
 
 In Lean: ν_k is `refMeasure π lam μ c`, dV on the sheets is `lam` (`IsLift`), MA(u) has the density `liftDensity X π u` with respect to `lam`, 𝒞 is `smoothClass K φ`, V is `envelope K φ`.
 
@@ -109,7 +109,7 @@ g = 0, h = 0, R = 1: 1 ≥ ν(X°)/d, so with 8.3 ν(X°) = d. Then liminf∫g d
 (a) *Limits in the charts.* Let F : W → X be a chart, Ω' ⊂ W open, w_i smooth psh on Ω' decreasing to V*∘F. For f ∈ C_c^∞ on a small ball in Ω', by 8.1, lim_i∫f ma(w_i) = lim_j∫f ma(v_j∘F). By a partition of unity the same holds for f ∈ C_c^∞(Ω'). For f continuous: uniform approximation by smooth functions with supports in a fixed compact set, on which the masses are bounded.
 (b) *Comparison on ℂᵐ.* Let g ∈ C_c^∞(ℂᵐ), of any sign. There is h smooth psh of logarithmic growth, bounded below, with **h ≥ g on ℂᵐ and h = g on K**: w = g + Λ|Im z|², psh for Λ large, glued to Bℓ - A outside a large ball. (The h of section 9 is ≥ g only on ℝᵐ, which is not enough here, because it is not known yet that the limit measure lives there.) Section 9 with this h and with f = g + R, which is bounded, so that no cut-off is needed, gives liminf_k∫g dβ_k ≥ d⁻¹∫g MA(v_j) - o(1) as j → ∞; with g and -g: for each δ > 0, for j large and then k large, |d⁻¹∫g MA(v_j) - ∫g dβ_k^{μ,φ}| ≤ δ.
 (c) The probability measures β_k^{μ,φ} are carried by the compact K; let β be a cluster point and **ν = dβ**. By (b), ∫g MA(v_j) → ∫g dν for g ∈ C_c^∞(ℂᵐ), hence for g ∈ C_c(ℂᵐ): MA(v_j) → ν weakly on ℂᵐ.
-(d) *In a chart* F, for f ∈ C_c(W): ∫f ma(v_j∘F) = ∫(f∘F⁻¹)MA(v_j) by the change of variables (F⁻¹ of the bad points is a null set, 1.6), and this tends to ∫(f∘F⁻¹)dν (f∘F⁻¹ extends from F(W) to C_c(ℂᵐ)). With (a) this is `isMongeAmpere`.
+(d) *In a chart* F, for f ∈ C_c(W): ∫f ma(v_j∘F) = ∫(f∘F⁻¹)MA(v_j) by the change of variables (F⁻¹ of the bad points is a null set, 1.6), and this tends to ∫(f∘F⁻¹)dν (f∘F⁻¹, extended by 0 to X∖F(W), is continuous with compact support on X, so it extends to C_c(ℂᵐ)). With (a) this is `isMongeAmpere`.
 (e) `singular`: ν(X∖X°) = 0 by the tightness 6.3(d), uniform in j, and the points of X° are in the sheets, which are charts.
-**Uniqueness.** By section 9 every equilibrium measure is carried by K, has mass d, and ν/d is the weak limit of β_k^{μ,φ}, tested with the functions of C_c(ℂᵐ) (those of C_c(M) may be too few, because M need not be locally compact).
+**Uniqueness** (only X closed, K compact, φ continuous, V locally bounded on X). Let ν, ν' be two equilibrium measures. Around each point of a chart F there are a ball b and smooth psh functions w_i on b decreasing to V*∘F (4.4). By `isMongeAmpere` with this sequence, ∫f d(F⁻¹ν) = ∫f d(F⁻¹ν') for f ∈ C_c(b), so ν = ν' on F(b/2), an open subset of X. Countably many of these sets cover the points that are in charts (Lindelöf), and the rest has no mass by `singular`. (Found by the final referee.)
 **Convex domains.** M = ℝⁿ, X = ℂⁿ, the chart id; V is locally bounded because K has interior points (`hasGrowthBound_of_interior` for the polynomials; for the functions of the Lelong class, `IsLelong.le_of_bernsteinWalsh`, or 1-dimensional discs through the interior of K); Bernstein-Markov: `IsSmoothConvexDomain.bernsteinMarkov`.

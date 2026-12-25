@@ -48,7 +48,7 @@ variable {K : Set (Cn m)} {φ : Cn m → ℝ} {μ lam ν : Measure (Cn m)}
 /-! ### Increasing sequences -/
 
 /-- A covering is not empty. -/
-private theorem IsCover.nonempty (hX : IsCover X π D d) : X.Nonempty := by
+theorem IsCover.nonempty (hX : IsCover X π D d) : X.Nonempty := by
   obtain ⟨z, hz⟩ : ∃ z, polyEval D z ≠ 0 := by
     by_contra! h
     exact hX.ne_zero (MvPolynomial.funext fun x ↦ by simpa [polyEval] using h (WithLp.toLp 2 x))

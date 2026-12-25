@@ -71,8 +71,8 @@ status:
     45 main theorems, without sorry and without hypotheses from the literature. The theorem of Berman,
     Boucksom and Witt Nyström on the convergence of the Bergman measures, which the paper quotes and which
     was a hypothesis of five statements in the first version, is proved for all real algebraic varieties
-    (bermanBoucksomWittNystrom). RealSampling/: 68 files, 26226 lines; Pluripotential/: 31 files,
-    16160 lines, of which 5361 in 11 files come, with small changes, from the formalization of MR4348905.
+    (bermanBoucksomWittNystrom). RealSampling/: 68 files, 26225 lines; Pluripotential/: 32 files,
+    16276 lines, of which 5361 in 11 files come, with small changes, from the formalization of MR4348905.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -149,7 +149,7 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
       literature_dependencies: []
-    - declaration: "RealSampling.IsEquilibriumMeasure.eq_of_bernsteinMarkov"
+    - declaration: "RealSampling.IsEquilibriumMeasure.unique"
       file: "RealSampling/Variety/Existence.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -383,10 +383,11 @@ fidelity:
     proof of the paper uses at points where it is not assumed. Theorem 5 is proved for smooth compact M, as
     in the proof of the paper, and also in general (theorem5_general). In Lemma 8 the neighbourhood of M is
     {d(z, M) < 1/k}, and it holds for polynomials of every degree. The volume of a submanifold is its Hausdorff measure. The equilibrium measure is
-    characterized by the Monge–Ampère measure on the regular points of the complexification; its
-    existence and uniqueness are proved if there is a weighted measure with the Bernstein–Markov property and the
-    functions of the envelope are locally bounded on the complexification (so for the convex domains; for
-    nonsingular compact M this boundedness is proved only near M, Proposition 7).
+    characterized by the Monge–Ampère measure on the regular points of the complexification. It is unique
+    (IsEquilibriumMeasure.unique); its existence is proved if there is a weighted measure with the Bernstein–Markov
+    property, the functions of the envelope are locally bounded on the complexification, and this has a regular
+    chart of dimension n; so for the convex domains. For compact smooth M the existence is not proved, and the
+    theorems are about any measure with the defining property.
     The theorem of Berman, Boucksom and Witt Nyström is proved, not with the proof of the Acta paper: the
     complexification is treated as a branched covering of ℂⁿ, and only Monge–Ampère measures of smooth functions
     are used (blueprint/M18_Varieties.md). Theorem 10 is proved with charts and Bernstein's inequality instead of the theorems of

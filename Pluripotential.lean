@@ -31,3 +31,4 @@ public import Pluripotential.Variety.Gram
 public import Pluripotential.Variety.Mass
 public import Pluripotential.Variety.Noether
 public import Pluripotential.Variety.Tightness
+public import Pluripotential.Variety.Uniqueness

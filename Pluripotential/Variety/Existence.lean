@@ -15,8 +15,8 @@ import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 # Existence of the equilibrium measure on a variety
 
 If there is a measure on `K` with the Bernstein–Markov property and the envelope is locally bounded,
-the equilibrium measure exists and is unique (`exists_isEquilibriumOn`,
-`IsEquilibriumOn.eq_of_hasBernsteinMarkov`). It is `d` times the weak limit of the Bergman
+the equilibrium measure exists (`exists_isEquilibriumOn`); it is unique without these hypotheses
+(`Variety/Uniqueness.lean`). It is `d` times the weak limit of the Bergman
 measures, and also the weak limit on `ℂᵐ` of the Monge–Ampère measures `liftDensity X π (v j)` of a
 sequence of the class that increases to the envelope. These two limits are compared directly
 (`eventually_abs_sub_le`): for every test function `g` on `ℂᵐ` there is a smooth plurisubharmonic
@@ -389,14 +389,6 @@ private theorem tendsto_integral_of_local {ρ : Measure (Cn n)} [IsFiniteMeasure
 
 /-! ### The equilibrium measure as a weak limit -/
 
-/-- A covering with at least one sheet is not empty. -/
-private theorem nonempty_of_isCover (hX : IsCover X π D d) : X.Nonempty := by
-  obtain ⟨z, hz⟩ : ∃ z, polyEval D z ≠ 0 := by
-    by_contra! h
-    exact hX.ne_zero (MvPolynomial.funext fun x ↦ by simpa [polyEval] using h (WithLp.toLp 2 x))
-  obtain ⟨r, σ, h⟩ := hX.exists_isSheets z hz
-  exact ⟨_, h.mem ⟨0, hX.one_le⟩ z (mem_ball_self h.pos)⟩
-
 /-- The Monge–Ampère measures of the functions of the class have mass `d`. -/
 private theorem integral_liftDensity_eq (hX : IsCover X π D d) (hl : IsLift X π D d lam)
     (hμ : IsNondegenerateOn X K μ) (hφ : Continuous φ) (hb : IsLocallyBoundedOn X K φ)
@@ -520,7 +512,7 @@ private theorem exists_tendsto_integral_liftDensity (hX : IsCover X π D d)
       ∀ f : Cn m → ℝ, Continuous f → HasCompactSupport f →
         Tendsto (fun j ↦ ∫ y, f y * liftDensity X π (v j) y ∂lam) atTop (𝓝 (∫ y, f y ∂ν)) := by
   have hd : (0 : ℝ) < d := Nat.cast_pos.2 hX.one_le
-  have hXn := nonempty_of_isCover hX
+  have hXn := hX.nonempty
   choose e he using fun k ↦ (hμ.isAdmissibleOn hφ k).exists_isONBOn
   obtain ⟨β, l, hβ, hβK, hl1, hl2, hβl⟩ := exists_weak_limit hμ hφ he hXn
   have hint (f : Cn m → ℝ) : ∫ y, f y ∂((d : ℝ≥0∞) • β) = d * ∫ y, f y ∂β := by
@@ -644,26 +636,5 @@ theorem exists_isEquilibriumOn (hX : IsCover X π D d) (hμ : IsNondegenerateOn 
       (measure_compl_goodPart_eq_zero hX hl hμ hφ hb hv hvm hνK hνd hνl)
     obtain ⟨r, σ, i, hσ, hb, hi⟩ := hX.exists_sheet hyg
     exact ⟨_, _, _, hσ.isHolChart i, _, hb, hi⟩
-
-/-- **Uniqueness of the equilibrium measure**: two equilibrium measures on the real points are
-equal, in the presence of a measure on `K` with the Bernstein–Markov property. -/
-theorem IsEquilibriumOn.eq_of_hasBernsteinMarkov (hX : IsCover X π D d)
-    (hμ : IsNondegenerateOn X K μ) (hKr : K ⊆ range toCn) (hφ : Continuous φ)
-    (hb : IsLocallyBoundedOn X K φ) (hBM : HasBernsteinMarkov μ K φ) {ν' : Measure (Cn m)}
-    (hν : IsEquilibriumOn n X K φ ν) (hνr : ν (range toCn)ᶜ = 0)
-    (hν' : IsEquilibriumOn n X K φ ν') (hνr' : ν' (range toCn)ᶜ = 0) : ν = ν' := by
-  have := hν.isFiniteMeasure
-  have := hν'.isFiniteMeasure
-  have hd : (0 : ℝ) < d := Nat.cast_pos.2 hX.one_le
-  have hXn := nonempty_of_isCover hX
-  choose e he using fun k ↦ (hμ.isAdmissibleOn hφ k).exists_isONBOn
-  refine Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_
-  have h1 := (tendsto_bergmanOn hX hμ hKr hφ hb hBM (fun k _ ↦ he k) hν hνr).2 f f.continuous
-    f.hasCompactSupport
-  have h2 := (tendsto_bergmanOn hX hμ hKr hφ hb hBM (fun k _ ↦ he k) hν' hνr').2 f f.continuous
-    f.hasCompactSupport
-  rw [measureReal_univ_eq hν hX hμ hKr hφ hb hBM (fun k _ ↦ he k) hXn hνr] at h1
-  rw [measureReal_univ_eq hν' hX hμ hKr hφ hb hBM (fun k _ ↦ he k) hXn hνr'] at h2
-  exact mul_left_cancel₀ (inv_pos.2 hd).ne' (tendsto_nhds_unique h1 h2)
 
 end Pluripotential

@@ -14,7 +14,7 @@
     "RealSampling.exists_equilibrium_bounds_convex",
     "RealSampling.bermanBoucksomWittNystrom",
     "RealSampling.exists_isEquilibriumMeasure",
-    "RealSampling.IsEquilibriumMeasure.eq_of_bernsteinMarkov",
+    "RealSampling.IsEquilibriumMeasure.unique",
     "RealSampling.IsSmoothConvexDomain.exists_isEquilibriumMeasure",
     "RealSampling.IsSmoothConvexDomain.bermanBoucksomWittNystrom",
     "RealSampling.IsSampling.liminfGE",

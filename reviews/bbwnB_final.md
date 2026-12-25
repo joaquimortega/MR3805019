@@ -95,3 +95,53 @@ Small additions in 11: in (c), f under the integral against ν is f∘F⁻¹; in
 - The proofs that I did not read (Elimination, CoverDim, Algebra, Cover, BernsteinWalsh, Gram, Bergman, Comparison, parts of V/Convergence, LocalBergman): Lean checks them, I compared only the statements with the text.
 - That the exact Lean definitions `IsCover` and `IsEquilibriumMeasure` hold in the singular examples: by hand, not in Lean.
 - The comparator (F15) and a full rebuild from zero were not run.
+
+# Part 2 (commits b10028f and c771f57: existence, uniqueness, section 11, texts, quality pass)
+
+VERDICT OF PART 2: ACCEPTED. The three new main statements and `exists_isEquilibriumOn` are what they say and are proved; section 11 is right and describes the Lean proof (F1 is repaired). No correction is necessary in Lean. One improvement is recommended (H1: the uniqueness needs no Bernstein-Markov measure; proof given); the rest is wording.
+
+## Findings
+
+**H1. `IsEquilibriumMeasure.eq_of_bernsteinMarkov`: four hypotheses are superfluous** (`ha`, `hK`, `hBM`, and of `hμ` all but the compact support and the continuity of φ). The definition alone determines ν, as its docstring says. By 4.4 there is around each point of a chart a sequence w_i as in `isMongeAmpere`; the same w_i for ν and ν' gives equal integrals of the test functions of a small ball; Lindelöf; `singular`. PROVED in `scratch/ref2_uniq.lean` (about 150 lines, no `sorry`, the three standard axioms, no linter warning):
+`theorem IsEquilibriumMeasure.unique (hS : IsCompact S) (hφ : Continuous φ) (hν : IsEquilibriumMeasure n M S φ ν) (hν' : IsEquilibriumMeasure n M S φ ν') : ν = ν'`, from `Pluripotential.IsEquilibriumOn.unique` (X closed, K compact, φ continuous, `IsLocallyBoundedOn`).
+The present theorem is true, only weaker than possible. *Proposal:* put this in the Existence files, and derive the present statement from it or replace it. Then the comparator list and the sentences "exists and is unique if there is a weighted measure with the Bernstein-Markov property" (README table and section, formalization.yaml fidelity, docstring of `IsEquilibriumMeasure`, blueprint 11) change: existence under these conditions, uniqueness always.
+
+**H2. Conditions omitted in short versions of the existence statement.** The theorem has three: a Bernstein-Markov measure, local boundedness on X, a regular chart of dimension n.
+- Docstring of `IsEquilibriumMeasure`: only the first is named. Add "`locallyBounded` holds and `X` has a regular chart of dimension `n`".
+- README table and formalization.yaml (fidelity): the chart is missing. The section "The equilibrium measure" and the header of RealSampling/Variety/Existence.lean are complete.
+
+**H3. README, "The equilibrium measure", compact smooth M.** The remark is true and not exaggerated: `proposition7` asks `IsCompact M` and `IsNonsingularVariety n M` and bounds the extremal function only on `complexTube M r`; I found nothing in the repository that gives a bound on all sheets of X. To be complete add that the existence of a regular chart is not proved in that setting either. One may add that both are true (Bernstein-Walsh on each irreducible component, each of which contains an open part of M): so Theorems 2 and 5 are not vacuous, but this is by hand.
+
+**H4. "No hypothesis from the literature" (README, Status; yaml, scope).** True for the statements. A reader of these lines alone does not see that `theorem2_density`, `theorem5` and `exists_equilibrium_bounds` speak of a given ν whose existence is not proved for compact smooth M. Add half a sentence in Status, or a link to the section above.
+
+**H5. Wording.**
+- README, "in the generality in which the paper uses it": add that (μ, φ) is a weighted measure (finite, compact support, non-degenerate).
+- NOTEBOOK 2.8: "Ours uses only smooth plurisubharmonic functions" → "uses Monge-Ampère measures only of smooth functions" (the extremal function is not smooth).
+- Blueprint 11(d): "f∘F⁻¹ extends from F(W) to C_c(ℂᵐ)" → "f∘F⁻¹, extended by 0 to X∖F(W), extends to C_c(ℂᵐ)"; without the 0 the two integrals differ.
+- Blueprint, line 4: "was not reviewed again" → "reviewed in part 2 of that report".
+
+**H6. Quality.** `nonempty_of_isCover` (V/Existence.lean:393) = `IsCover.nonempty` (V/Comparison.lean:51), both private. Otherwise Q1-Q6 are done: no proof over 60 lines and no public lemma without docstring in the new files.
+
+## What I checked
+
+**1. Statements.**
+- *`exists_isEquilibriumMeasure`.* `hb` is literally the field `locallyBounded` of the conclusion, and `hc` follows from the conclusion too (`ne_zero` with `singular`, `exists_isCover_complexification`): neither can be dropped. `hK` only names the kernel, which exists and is unique. `hBM` is the real hypothesis of the method. `M` is any subset of ℝᵐ. Nothing is hidden. (`hc` holds by hand whenever the dimension is exactly n.)
+- *`IsSmoothConvexDomain.exists_isEquilibriumMeasure`.* Only `1 ≤ n`, as in Theorem 4. It shows in Lean that `IsEquilibriumMeasure` is satisfiable and that the hypothesis `hν` of `theorem4_density` can be met; with it the existence theorem is not vacuous.
+- *`exists_isEquilibriumOn`.* Also gives ν(Kᶜ) = 0 and mass d. `hKr` (K real) is needed by the method (h = g on K). The singular examples of part 1 satisfy the hypotheses, by hand.
+- Axioms of the three theorems, of `bermanBoucksomWittNystrom` and of the five theorems: the three standard ones.
+
+**2. Section 11 against V/Existence.lean (read in full), `exists_isSmoothPsh_ge` and `IsCover.eventually_eventually_le_integral`.** Every step is right.
+- (b): h ≥ g on all of ℂᵐ, h = g on K, h ≥ -R; with f = g + R ≤ h + R, 0 ≤ f ≤ 2R, and mass exactly d, the two terms R cancel; then g and -g.
+- (c): cluster point on the compact K, total mass 1.
+- (d): equality of the measures in the chart: ≤ from the change of variables of 8.4 (null set 1.6), ≥ sheet by sheet on X°.
+- (e): ν(X°) ≥ d(1-C'/√A) for all A and total mass d.
+- (a): small balls, partition of unity, then smooth approximation. In Lean (d) comes before the globalization in (a); no difference.
+- The argument nowhere uses that the limit measure is real before (c) gives it.
+
+**3. Texts.** 1.2, 1.4, 6.2, 8.2, 8.4, 10 and the table of the blueprint: F2, F4-F14 are applied and right (N = deg D checked again in 1.4, 1.5, 3, 6.2, also for deg D = 0). The figures of README and yaml are exact (26226 lines, 68 files; 16160 lines, 31 files; 5361 lines, 11 files; 45 theorems). NOTEBOOK 1.13 is right. The docstring of `BermanBoucksomWittNystrom` is right.
+
+**4. Quality pass.** I compared by script all declarations of 30ee2d6 and b10028f: no public statement changed. Four public auxiliary lemmas disappeared (two unused, two replaced by a more general form). Defs.lean and Main.lean are identical, Equilibrium.lean differs only in docstrings. No `sorry` or option in the two folders.
+
+**5. Comparator (F15).** The log of 21:53 ends with "Your solution is okay!" for the 45 theorems; the challenge has no `hBBW` and contains the new statements; no .lean file changed since b10028f.
+
+**Only believed:** the claims of the texts about the proof in the Acta paper, and which model wrote which file.

@@ -30,7 +30,7 @@ a frame (a Riesz sequence) of `H_k(M)` with constants that do not depend on `k`.
 | (1.7), existence of the kernels | `IsKernel.isGreatest_diag`, `exists_isPolyKernel` |
 | Theorem 4: the equilibrium measure of a convex domain is comparable to `d(x)^{-1/2}dx` | `exists_equilibrium_bounds_convex` |
 | (1.8): convergence of the Bergman measures to the equilibrium measure (Berman, Boucksom, Witt Nyström), on every real algebraic variety | `bermanBoucksomWittNystrom`; for the convex domains, with a simpler proof: `IsSmoothConvexDomain.bermanBoucksomWittNystrom` |
-| The equilibrium measure exists and is unique, if there is a weighted measure with the Bernstein–Markov property and the extremal functions are locally bounded on `X`; it exists for the convex domains | `exists_isEquilibriumMeasure`, `IsEquilibriumMeasure.eq_of_bernsteinMarkov`, `IsSmoothConvexDomain.exists_isEquilibriumMeasure` |
+| The equilibrium measure is unique; it exists if there is a weighted measure with the Bernstein–Markov property, the extremal functions are locally bounded on `X`, and `X` has a regular chart of dimension `n`; in particular for the convex domains | `IsEquilibriumMeasure.unique`, `exists_isEquilibriumMeasure`, `IsSmoothConvexDomain.exists_isEquilibriumMeasure` |
 | Section 3.4: zeros of orthogonal polynomials and the sampling equality | `IsOrthogonalSeq.card_roots`, `IsOrthogonalSeq.integral_sq_eq`, `IsOrthogonalSeq.tendsto_sub` |
 | "Algebraic" in Theorem 3 cannot mean "zero set": an oval of `y² = x³ - x` | `isCompact_oval`, `isSmoothSubmanifold_oval`, `hasAlgebraicDimLE_oval`, `not_isAlgebraicSet_oval` |
 
@@ -42,7 +42,7 @@ The paper uses one deep result of the literature, its formula (1.8):
 
 > R. Berman, S. Boucksom, D. Witt Nyström, *Fekete points and convergence towards equilibrium measures on complex manifolds*, Acta Math. 207 (2011), 1–27: under the Bernstein–Markov property, `N_k⁻¹ K_k(x,x) e^{-kφ} μ` converges weakly to the normalized equilibrium measure.
 
-In the first version it was an explicit hypothesis. **It is now proved** (`bermanBoucksomWittNystrom`) in the generality in which the paper uses it: `M` any subset of `ℝᵐ` whose Zariski closure has dimension at most `n`, `φ` continuous, `μ` with the Bernstein–Markov property. The complexification `X` of `M` may be singular or reducible, and the extremal function need not be continuous. So no theorem of this repository has a hypothesis from the literature.
+In the first version it was an explicit hypothesis. **It is now proved** (`bermanBoucksomWittNystrom`) in the generality in which the paper uses it: `M` any subset of `ℝᵐ` whose Zariski closure has dimension at most `n`, `φ` continuous, `μ` finite, non-degenerate, with compact support and with the Bernstein–Markov property. The complexification `X` of `M` may be singular or reducible, and the extremal function need not be continuous. So no theorem of this repository has a hypothesis from the literature.
 
 The proof is not the one of the Acta paper, which works on compact complex manifolds with the Bedford–Taylor theory, the energy functional and its differentiability; for singular `X` one would also need a resolution of singularities. Here only Monge–Ampère measures of smooth functions appear. In short ([`blueprint/M18_Varieties.md`](blueprint/M18_Varieties.md)):
 
@@ -54,7 +54,7 @@ The proof is not the one of the Acta paper, which works on compact complex manif
 For the convex domains of Theorem 4 there is an independent simpler proof ([`blueprint/M17_ConvexEquilibrium.md`](blueprint/M17_ConvexEquilibrium.md)).
 The general files are in `Pluripotential/`; those for `ℂⁿ` come from the formalization of MR4348905.
 
-**The equilibrium measure.** It is defined by its characterization on the regular points of the complexification: the Monge–Ampère measure of the regularized extremal function, for every decreasing sequence of smooth plurisubharmonic functions. Its existence, the theorem of Bedford and Taylor, is proved together with the uniqueness if there is a weighted measure with the Bernstein–Markov property, the functions of the envelope are locally bounded on `X`, and `X` has a regular chart of dimension `n` (`exists_isEquilibriumMeasure`); in particular for the convex domains of Theorem 4. For a compact smooth `M` (Theorem 2) the local boundedness on all of `X` is not proved (Proposition 7 gives it near `M`, if `M` is nonsingular), so there the theorems are, as before, about any measure with the defining property.
+**The equilibrium measure.** It is defined by its characterization on the regular points of the complexification: the Monge–Ampère measure of the regularized extremal function, for every decreasing sequence of smooth plurisubharmonic functions. This determines it (`IsEquilibriumMeasure.unique`). Its existence, the theorem of Bedford and Taylor, is proved if there is a weighted measure with the Bernstein–Markov property, the functions of the envelope are locally bounded on `X`, and `X` has a regular chart of dimension `n` (`exists_isEquilibriumMeasure`); in particular for the convex domains of Theorem 4. For a compact smooth `M` (Theorem 2) the local boundedness on all of `X` is not proved (Proposition 7 gives it near `M`, if `M` is nonsingular), nor the existence of a regular chart, so there the theorems are, as before, about any measure with the defining property.
 
 The other results that the paper quotes are proved too: the estimates of Sadullaev, Brudnyi, Demailly, Guillemin–Stenzel and Nevai are replaced by direct proofs, and Hörmander's theorem in `ℂᵐ` is proved.
 
@@ -72,8 +72,8 @@ A corrected version of the paper is [`fixed/sampling_real_fixed.pdf`](fixed/samp
 
 ## Status
 
-**No `sorry`, and no hypothesis from the literature.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 45 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`RealSamplingChallenge.lean`](RealSamplingChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (26226 lines, 68 files, and `Pluripotential/`, 16160 lines, 31 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
+**No `sorry`, and no hypothesis from the literature.** (The theorems on the density speak of a given equilibrium measure; for compact smooth `M` its existence is not proved, see above.) The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 45 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
+[`RealSamplingChallenge.lean`](RealSamplingChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library (26225 lines, 68 files, and `Pluripotential/`, 16276 lines, 32 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 
 The files of `RealSampling/Extremal/Hormander/` (Hörmander's theorem in `ℂᵐ`) are adapted from the formalization of MR3459956. The files of `Pluripotential/` for `ℂⁿ` are copied from that of MR4348905, with small changes ([`Pluripotential/SOURCE.md`](Pluripotential/SOURCE.md)); `Pluripotential/Variety/` and the files that it needs are new.
 
